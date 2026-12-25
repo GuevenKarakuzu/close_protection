@@ -36,3 +36,4 @@ div.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12p
 @media(max-width:700px){.title{background:linear-gradient(0deg,rgba(20,18,18,.86),rgba(20,18,18,.1) 80%)}#vipbox,#me{width:150px}#vipbox b{font-size:16px}#goal b{font-size:15px}#subs{font-size:15px}div.set{grid-template-columns:minmax(0,1fr)}.seg button{font-size:14px;padding:8px 3px}}
 .touchy #me{bottom:auto;top:112px}.touchy #wpn{bottom:auto;top:112px;font-size:15px}.touchy #subs{bottom:240px}.touchy #hint{top:150px}
 @media(max-height:520px){.touchy #subs{bottom:24px}.touchy #hint{top:70px}}
+.touchy #play.walk #me{top:70px}

@@ -15,6 +15,7 @@ if (!process.env.ONLY_ANIM) for (const id of fs.readdirSync(path.join(src, 'av')
 }
 // Animationen: Drehungen als int16, Hüftweg als float, Vorwärtsbewegung herausgerechnet
 const FPS = 24, clips = [], bufs = []; let off = 0, bones = null; const keep = n => /^Bip01( (Pelvis|Spine\d?|Neck|Head|[LR] .*))?$/.test(n) && !/Nub/.test(n);
+if (process.env.ONLY_CHARS) process.exit(0);
 for (const f of fs.readdirSync(path.join(src, 'anim')).sort()) {
   const name = f.replace('.fbx', ''), d = await conv(path.join(src, 'anim', f), path.join(tmp, name)), an = d.getRoot().listAnimations()[0], ch = an.listChannels(), nodes = d.getRoot().listNodes().filter(n => keep(n.getName()));
   bones ??= nodes.map(n => n.getName()); const full = Math.max(...an.listSamplers().map(s => s.getInput().getMax([])[0])), dur = /walk|run/.test(name) ? full : Math.min(full, 12.6), N = Math.max(2, Math.round(dur * FPS)) + 1;

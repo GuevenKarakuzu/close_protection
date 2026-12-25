@@ -29,6 +29,7 @@ Gamepad und Touch werden unterstützt.
 ## Aufbau
 
 - `js/main.js` Ablauf, Eingabe, Anzeige
+- `js/audio.js` Ton, vollständig in Echtzeit erzeugt
 - `js/walk.js` Simulation zu Fuß, ohne Rendering
 - `js/walkview.js` Figuren und Kamera zu Fuß
 - `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu

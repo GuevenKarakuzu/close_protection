@@ -7,10 +7,21 @@ import { clamp, angDiff } from './world.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, ID = new Q();
 export const MODELS = {
   player: 'Business_Male_01', vip: 'Business_Female_02',
-  foes: ['Male_Adult_18', 'Male_Adult_10', 'Male_Adult_04', 'Male_Adult_12'],
-  crowd: ['Business_Female_01', 'Business_Male_04', 'Female_Adult_01', 'Female_Adult_05', 'Female_Adult_09', 'Female_Adult_11', 'Female_Adult_14', 'Female_Adult_15', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_05', 'Male_Adult_08', 'Male_Adult_14', 'Male_Adult_10', 'Male_Adult_12'],
+  // Gegner tragen Modelle, die nie als Passanten vorkommen. Je Einsatz erscheint jedes höchstens einmal.
+  foes: ['Male_Adult_10', 'Male_Adult_07', 'Male_Adult_09', 'Male_Adult_06', 'Male_Adult_11', 'Male_Adult_20'],
+  crowd: ['Female_Adult_01', 'Male_Adult_13', 'Business_Female_01', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Business_Male_07', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Male_Adult_18', 'Female_Adult_07', 'Male_Adult_14', 'Female_Adult_13', 'Business_Male_06', 'Male_Adult_03'],
 };
-let LIB = null; const proto = {};
+let LIB = null; const proto = {}, dresses = {};
+// Kleiderschrank: verteilt Passanten gleichmäßig. Muss ein Modell doppelt ran, bekommt es andere Kleiderfarben.
+const TINTS = [0x8fa6c8, 0xc98f7a, 0x9db58a, 0xd8c08a, 0x8a8f98, 0xb08fb8, 0x7fb0ad, 0xd9a0a0];
+export const wardrobe = {
+  used: {}, take(id) { const n = k => this.used[k]?.size || 0; if (!id) { const m = Math.min(...MODELS.crowd.map(n)), L = MODELS.crowd.filter(k => n(k) === m); id = L[Math.random() * L.length | 0]; } const S = this.used[id] ??= new Set(); let v = 0; while (S.has(v)) v++; S.add(v); return [id, v]; },
+  drop(r) { if (r.civ) this.used[r.id]?.delete(r.v); },
+};
+function dress(id, v, base) { // Farbe nur auf Stoff, Hauttöne bleiben
+  const k = id + v; if (dresses[k]) return dresses[k]; const m = base.clone(), tint = { value: new THREE.Color(TINTS[(v * 3 + MODELS.crowd.indexOf(id)) % TINTS.length]).multiplyScalar(1.25) }; m.onBeforeCompile = s => { s.uniforms.uTint = tint; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint;').replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 q=sqrt(diffuseColor.rgb); float sk=smoothstep(.10,.18,q.r-q.b)*smoothstep(.02,.06,q.r-q.g)*smoothstep(-.02,.03,q.g-q.b)*smoothstep(.62,.45,q.r-q.b)*smoothstep(.25,.4,q.r); diffuseColor.rgb*=mix(uTint,vec3(1.),sk); }`); }; m.customProgramCacheKey = () => 'dress'; return dresses[k] = m;
+}
 
 export async function loadActors() {
   const [meta, bin] = await Promise.all([bytes('assets/chars/anim.json').then(b => JSON.parse(new TextDecoder().decode(b))), bytes('assets/chars/anim.bin')]);
@@ -53,9 +64,10 @@ const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 const LOCO = { m: ['m_idle_neutral_01', 'm_walk_neutral', 'm_run_neutral_01', 'm_run_fast_01'], f: ['f_idle_neutral_01', 'f_walk_neutral', 'f_run_neutral_01', 'm_run_fast_01'] };
 
 export class Rig {
-  constructor(id, scale = 1) {
-    this.id = id; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
+  constructor(id, scale = 1, v = -1) {
+    this.id = id; this.v = v; this.civ = v >= 0; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
     this.map = {}; this.body.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) this.map[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; if (o.userData.part !== 'body') (this.headMeshes ??= []).push(o); } });
+    if (v > 0) this.body.traverse(o => { if (o.isMesh && o.userData.part === 'body') o.material = dress(id, v, o.material); });
     this.list = LIB.bones.map(n => this.map[n]); this.hip = this.list[LIB.bones.indexOf('Bip01')]; this.k = this.hip.position.y / .898;
     this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0;
   }

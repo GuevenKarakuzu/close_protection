@@ -5,7 +5,7 @@ const V3 = THREE.Vector3;
 
 // Passanten und Schützen: feste Zahl vorbereiteter Figuren, die an die nächsten Personen vergeben werden
 class People {
-  constructor(sc) { this.sc = sc; this.dt = .016; this.pool = { civ: [], foe: [] }; const gun = new THREE.BoxGeometry(.035, .13, .2).translate(0, 0, -.06), gm = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: .4, metalness: .6 }); const mk = (id, k) => { const r = new Rig(id); r.root.visible = false; sc.add(r.root); r.own = null; if (k === 'foe') { r.gun = new THREE.Mesh(gun, gm); r.gun.visible = false; sc.add(r.gun); } this.pool[k].push(r); }; for (let i = 0; i < 15; i++) mk(MODELS.crowd[i % MODELS.crowd.length], 'civ'); for (let i = 0; i < 4; i++) mk(MODELS.foes[i], 'foe'); }
+  constructor(sc) { this.sc = sc; this.dt = .016; this.pool = { civ: [], foe: [] }; const gun = new THREE.BoxGeometry(.035, .13, .2).translate(0, 0, -.06), gm = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: .4, metalness: .6 }); const mk = (id, k) => { const r = new Rig(id); r.root.visible = false; sc.add(r.root); r.own = null; if (k === 'foe') { r.gun = new THREE.Mesh(gun, gm); r.gun.visible = false; sc.add(r.gun); } this.pool[k].push(r); }; for (let i = 0; i < 15; i++) mk(MODELS.crowd[i * 2 % MODELS.crowd.length], 'civ'); for (let i = 0; i < 4; i++) mk(MODELS.foes[i], 'foe'); }
   begin() { this.want = { civ: [], foe: [] }; }
   draw(a) { this.want[a.role === 'foe' ? 'foe' : 'civ'].push(a); }
   end(cam) {
