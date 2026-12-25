@@ -1,0 +1,103 @@
+// Figuren: Rocketbox-Körper, Mocap-Clips, eigener Pose-Mischer, Arm-IK und Blickführung.
+import * as THREE from 'three';
+import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
+import { tex, bytes, loadGlb } from './assets.js';
+import { clamp, angDiff } from './world.js';
+
+const V = THREE.Vector3, Q = THREE.Quaternion, ID = new Q();
+export const MODELS = {
+  player: 'Business_Male_01', vip: 'Business_Female_02',
+  foes: ['Male_Adult_18', 'Male_Adult_10', 'Male_Adult_04', 'Male_Adult_12'],
+  crowd: ['Business_Female_01', 'Business_Male_04', 'Female_Adult_01', 'Female_Adult_05', 'Female_Adult_09', 'Female_Adult_11', 'Female_Adult_14', 'Female_Adult_15', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_05', 'Male_Adult_08', 'Male_Adult_14', 'Male_Adult_10', 'Male_Adult_12'],
+};
+let LIB = null; const proto = {};
+
+export async function loadActors() {
+  const [meta, bin] = await Promise.all([bytes('assets/chars/anim.json').then(b => JSON.parse(new TextDecoder().decode(b))), bytes('assets/chars/anim.bin')]);
+  const nb = meta.bones.length, clips = {};
+  for (const c of meta.clips) clips[c.name] = { ...c, loco: c.speed > 0, pos: new Float32Array(bin, c.p, c.n * 3), rot: new Int16Array(bin, c.q, c.n * nb * 4), phase: 0 };
+  LIB = { bones: meta.bones.map(b => THREE.PropertyBinding.sanitizeNodeName(b)), nb, clips };
+  await Promise.all([...new Set([MODELS.player, MODELS.vip, ...MODELS.foes, ...MODELS.crowd])].map(async id => {
+    const s = await loadGlb(`assets/chars/${id}.glb`), T = (k, c) => { const t = tex(`assets/chars/${id}_${k}.webp`, c); t.flipY = false; return t; };
+    const M = {
+      body: () => new THREE.MeshStandardMaterial({ map: T('body_color', true), normalMap: T('body_normal'), roughness: .82, envMapIntensity: .9 }),
+      head: () => new THREE.MeshPhysicalMaterial({ map: T('head_color', true), normalMap: T('head_normal'), roughness: .56, sheen: .15, sheenRoughness: .6, sheenColor: new THREE.Color(.5, .2, .14), specularIntensity: .7 }),
+      opacity: () => new THREE.MeshStandardMaterial({ map: T('opacity_color', true), alphaTest: .42, roughness: .6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+    };
+    const made = {}; s.traverse(o => { if (!o.isMesh) return; const k = Object.keys(M).find(k => o.material.name.includes(k)) || 'body'; o.material = made[k] ??= M[k](); o.userData.part = k; o.castShadow = o.receiveShadow = true; });
+    proto[id] = s;
+  }));
+  // Schrittphase angleichen: Bei Phase 0 steht der linke Fuß am weitesten vorn
+  const r = new Rig(MODELS.player), foot = r.b('Bip01_L_Foot'), p = new V();
+  for (const c of Object.values(clips)) if (c.loco) { let best = -9; for (let i = 0; i < 40; i++) { r.write([[c, i / 40 * c.dur, 1]]); r.root.updateMatrixWorld(true); p.setFromMatrixPosition(foot.matrixWorld); if (-p.z > best) { best = -p.z; c.phase = i / 40; } } }
+  return LIB;
+}
+
+const T0 = .6; // Überblendung am Schleifenende langer Clips
+const acc = new Float32Array(64 * 4), pos = new Float32Array(3);
+function addFrame(c, t, w) {
+  const nb = LIB.nb, f = clamp(t / c.dur, 0, 1) * (c.n - 1), i = Math.min(c.n - 2, f | 0), k = f - i, R = c.rot, a = i * nb * 4, b = a + nb * 4, wa = w * (1 - k) / 32767, wb = w * k / 32767;
+  for (let j = 0; j < nb * 4; j += 4) {
+    let x = R[a + j], y = R[a + j + 1], z = R[a + j + 2], q = R[a + j + 3]; const X = R[b + j], Y = R[b + j + 1], Z = R[b + j + 2], W = R[b + j + 3], s = x * X + y * Y + z * Z + q * W < 0 ? -wb : wb;
+    x = x * wa + X * s; y = y * wa + Y * s; z = z * wa + Z * s; q = q * wa + W * s;
+    const g = acc[j] * x + acc[j + 1] * y + acc[j + 2] * z + acc[j + 3] * q < 0 ? -1 : 1; acc[j] += x * g; acc[j + 1] += y * g; acc[j + 2] += z * g; acc[j + 3] += q * g;
+  }
+  for (let j = 0; j < 3; j++) pos[j] += w * (c.pos[i * 3 + j] * (1 - k) + c.pos[i * 3 + 3 + j] * k);
+}
+function addClip(c, t, w) {
+  if (w < .004) return; if (c.loco) return addFrame(c, ((t % c.dur) + c.dur) % c.dur, w);
+  const L = c.dur - T0, u = t % L, over = u - (L - T0); if (over > 0) { const k = over / T0; addFrame(c, u + T0, w * (1 - k)); addFrame(c, over, w * k); } else addFrame(c, u + T0, w);
+}
+const q1 = new Q(), q2 = new Q(), q3 = new Q(), a = new V(), b = new V(), c = new V(), d = new V(), e = new V(), UP = new V(0, 1, 0);
+const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
+const LOCO = { m: ['m_idle_neutral_01', 'm_walk_neutral', 'm_run_neutral_01', 'm_run_fast_01'], f: ['f_idle_neutral_01', 'f_walk_neutral', 'f_run_neutral_01', 'm_run_fast_01'] };
+
+export class Rig {
+  constructor(id, scale = 1) {
+    this.id = id; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
+    this.map = {}; this.body.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) this.map[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; if (o.userData.part !== 'body') (this.headMeshes ??= []).push(o); } });
+    this.list = LIB.bones.map(n => this.map[n]); this.hip = this.list[LIB.bones.indexOf('Bip01')]; this.k = this.hip.position.y / .898;
+    this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0;
+  }
+  b(n) { return this.map[n]; }
+  write(list) {
+    acc.fill(0); pos.fill(0); for (const [cl, t, w] of list) addClip(cl, t, w);
+    for (let i = 0; i < LIB.nb; i++) { const o = this.list[i]; if (!o) continue; const j = i * 4, l = 1 / (Math.hypot(acc[j], acc[j + 1], acc[j + 2], acc[j + 3]) || 1); o.quaternion.set(acc[j] * l, acc[j + 1] * l, acc[j + 2] * l, acc[j + 3] * l); }
+    this.hip.position.set(pos[0] * this.k, pos[1] * this.k, pos[2] * this.k);
+  }
+  // s: { speed, back, act (Clipname), crouch 0..1, look {x,y,z}, near }
+  update(dt, s) {
+    const C = LIB.clips, L = LOCO[this.f ? 'f' : 'm'].map(n => C[n]), sp = Math.max(0, s.speed), V0 = [0, 1.35, 2.85, 5.6]; this.t += dt;
+    const g = [0, 0, 0, 0]; if (sp < .08) g[0] = 1; else if (sp < .7) { g[1] = clamp(sp / .7, 0, 1); g[0] = 1 - g[1]; } else if (sp <= V0[1] * 1.35) g[1] = 1; else if (sp <= V0[2]) { g[2] = (sp - V0[1] * 1.35) / (V0[2] - V0[1] * 1.35); g[1] = 1 - g[2]; } else { g[3] = clamp((sp - V0[2]) / (V0[3] - V0[2]), 0, 1); g[2] = 1 - g[3]; }
+    let rate = 0, wl = 0; for (let i = 0; i < 4; i++) { this.w[i] = damp(this.w[i], g[i], 11, dt); if (i) { rate += this.w[i] * (sp / Math.max(.4, L[i].speed)) / L[i].dur; wl += this.w[i]; } }
+    if (wl > .02) { this.ph += clamp(rate / wl, .35, 2.4) * dt * (s.back ? -1 : 1); this.ph -= Math.floor(this.ph); }
+    const actClip = s.act && C[(this.f ? 'f' : 'm') + s.act] || s.act && C[s.act]; if (actClip && actClip !== this.act) { if (this.aw < .05 || !this.act) this.act = actClip; else this.aw = damp(this.aw, 0, 12, dt); }
+    this.aw = damp(this.aw, actClip && actClip === this.act ? 1 : 0, 7, dt); if (!actClip && this.aw < .01) this.act = null; this.crouch = damp(this.crouch, s.crouch || 0, 9, dt);
+    if (s.lod && (this.skip = (this.skip + 1) % s.lod)) return;
+    const list = []; let base = (1 - this.crouch) * (1 - this.aw); for (let i = 0; i < 4; i++) list.push([L[i], i ? (this.ph + L[i].phase) * L[i].dur : this.t, this.w[i] * base]);
+    if (this.act) list.push([this.act, this.t, this.aw * (1 - this.crouch)]); if (this.crouch > .01) list.push([C[(this.f ? 'f' : 'm') + '_crouch_idle'], this.t, this.crouch]);
+    this.write(list); this.body.position.y = 0;
+    if (!s.near) return;
+    this.root.updateMatrixWorld(true);
+    // Neigung des Oberkörpers (Beschleunigen, Kurven, Taumeln)
+    if (Math.abs(this.lean) + Math.abs(this.leanF) > .01) { this.bend('Bip01_Spine', this.leanF, this.lean); }
+    // Blick
+    let ty = 0, tp = 0; if (s.look) { const h = this.b('Bip01_Head'); a.setFromMatrixPosition(h.matrixWorld); const dx = s.look.x - a.x, dy = s.look.y - a.y, dz = s.look.z - a.z; ty = angDiff(Math.atan2(-dx, -dz), this.root.rotation.y); if (Math.abs(ty) > 1.75) ty = 0; else { ty = clamp(ty, -1.15, 1.15); tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -.6, .5); } }
+    this.ly = damp(this.ly, ty, 6, dt); this.lp = damp(this.lp, tp, 6, dt);
+    if (Math.abs(this.ly) + Math.abs(this.lp) > .02) { this.turn('Bip01_Spine2', this.ly * .22, 0); this.turn('Bip01_Neck', this.ly * .33, this.lp * .4); this.turn('Bip01_Head', this.ly * .45, this.lp * .6); }
+  }
+  // Drehung im Weltraum auf einen Knochen: yaw um die Hochachse, pitch um die Querachse der Figur
+  turn(n, yaw, pitch) { const o = this.b(n); a.set(Math.cos(this.root.rotation.y), 0, -Math.sin(this.root.rotation.y)); q1.setFromAxisAngle(UP, yaw).multiply(q2.setFromAxisAngle(a, pitch)); this.world(o, q1); }
+  bend(n, fwd, side) { const o = this.b(n), y = this.root.rotation.y; a.set(Math.cos(y), 0, -Math.sin(y)); b.set(-Math.sin(y), 0, -Math.cos(y)); q1.setFromAxisAngle(a, -fwd).multiply(q2.setFromAxisAngle(b, side)); this.world(o, q1); }
+  world(o, q) { o.parent.getWorldQuaternion(q3); const inv = q3.clone().invert(); o.quaternion.premultiply(q3).premultiply(q).premultiply(inv); o.updateMatrixWorld(true); }
+  // Zwei-Knochen-IK: Hand zum Ziel führen
+  reach(side, target, w, elbowOut = .35) {
+    if (w < .01) return; const S = this.b(`Bip01_${side}_UpperArm`), E = this.b(`Bip01_${side}_Forearm`), H = this.b(`Bip01_${side}_Hand`); a.setFromMatrixPosition(S.matrixWorld); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld);
+    d.copy(target).sub(c).multiplyScalar(w).add(c).sub(a); const l1 = a.distanceTo(b), l2 = b.distanceTo(c), D = clamp(d.length(), Math.abs(l1 - l2) + .02, (l1 + l2) * .985); d.normalize();
+    const cos = clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), y = this.root.rotation.y, s = side === 'R' ? 1 : -1; e.set(Math.cos(y) * s * elbowOut, -1, -Math.sin(y) * s * elbowOut); e.addScaledVector(d, -e.dot(d)).normalize();
+    const el = d.clone().multiplyScalar(cos).addScaledVector(e, Math.sqrt(1 - cos * cos)), goal = a.clone().addScaledVector(d, D);
+    this.world(S, q1.setFromUnitVectors(b.clone().sub(a).normalize(), el)); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); this.world(E, q1.setFromUnitVectors(c.sub(b).normalize(), goal.sub(b).normalize()));
+  }
+  place(x, z, yaw) { this.root.position.set(x, 0, z); this.root.rotation.y = yaw; }
+}
+export { damp };

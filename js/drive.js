@@ -1,7 +1,7 @@
 // Fahrphase: autoritative Simulation ohne Grafik. Alle Fahrzeuge nutzen dieselbe Physik.
 import { rng, clamp, yawTo, angDiff, dist } from './world.js';
 import { DN, DE, DADJ, HARD, DBLOCKS, POLICE, ROUTES, dpath, dedge, nearNode, losRoad, WALK } from './roads.js';
-import { CLIENTS } from './data.js'; import { randomLook, rate } from './sim.js';
+import { CLIENTS } from './data.js'; import { randomLook, rate } from './looks.js';
 const FX = c => -Math.sin(c.yaw), FZ = c => -Math.cos(c.yaw);
 const COLORS = [0x8c1c22, 0xd8d8d4, 0x2a3b52, 0x6e7376, 0x1d1f22, 0x3e5a4a, 0xb9a98a, 0x34607a];
 

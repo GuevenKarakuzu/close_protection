@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Close Protection</title>
-<meta name="claude:search" content="Ein spielbares 3D-Actionspiel im Browser: Als Personenschützer plant man auf einer Stadtkarte Route und Fluchtpunkte und begleitet dann in First Person eine eigenwillige Schutzperson durch eine Altstadt. Danach folgt die Fahrphase im Cockpit: Verfolger, Motorradschützen, Rammangriffe, Straßensperren, Konvoi. Sechs Aufträge, Fahrtraining, zufällige Nebenaufträge, Ausrüstung und Training. Bodyguard game, first person, stealth, tactical, escort mission, driving, car chase.">
+<meta name="claude:search" content="Ein 3D-Actionspiel im Browser: Als Personenschützer begleitet man eine Bürgermeisterin durch eine Altstadt in der Abendsonne, wehrt Angreifer ab oder deckt sie mit dem eigenen Körper, dann folgt die Fahrt im Wagen mit Verfolgern. Realistische Figuren, nasses Kopfsteinpflaster, Lichtschächte, Schulter- oder Ego-Ansicht. Maus und Tastatur, Gamepad oder Touch. Bodyguard game, third person, first person, escort mission, driving, three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
-<div id="load"><h1>Close Protection</h1><p id="loadt">Die Stadt wird aufgebaut …</p><i><b id="loadb"></b></i></div>
+<div id="load"><h1>Close Protection</h1><p id="loadt">Die Altstadt wird geladen …</p><i><b id="loadb"></b></i></div>
 <main id="ui"></main>
 <section id="play" hidden>
-  <div id="vipbox"><b id="vn"></b><span id="vs"></span><i class="bar"><u id="vhp"></u></i><small>Vertrauen</small><i class="bar thin"><u id="vtr"></u></i></div>
+  <div id="vipbox"><b id="vn"></b><span id="vs"></span><i class="bar"><u id="vhp"></u></i></div>
   <div id="goal"><b id="gt"></b><span id="gs"></span></div>
-  <div id="hint" hidden></div><div id="notes"></div><div id="subs"></div><div id="ctx" hidden><kbd>E</kbd><span></span></div>
+  <div id="hint" hidden></div><div id="notes"></div><div id="subs"></div>
   <div id="me"><i class="bar"><u id="php"></u></i><i class="bar thin"><u id="pst"></u></i></div><div id="wpn"></div>
   <div id="mapw" hidden><canvas id="mmap"></canvas></div>
   <div id="touch" hidden></div>

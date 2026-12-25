@@ -1,1 +1,9 @@
-{"name":"close-protection","private":true,"type":"module"}
+{
+  "name": "close-protection",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node test/start.cjs",
+    "test": "node test/walkbot.mjs gut 10 && node test/walkbot.mjs schild 10 && node test/drivebot.mjs go 5"
+  }
+}
