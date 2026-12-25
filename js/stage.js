@@ -8,6 +8,7 @@ export const QUALITY = {
   ultra: { px: 2, shadow: 6144, ao: 'High', vol: 40, mirror: .6, msaa: 4 }, hoch: { px: 1.5, shadow: 4096, ao: 'Medium', vol: 28, mirror: .5, msaa: 4 },
   mittel: { px: 1.15, shadow: 4096, ao: 'Low', vol: 18, mirror: .35, msaa: 2 }, niedrig: { px: .85, shadow: 2048, ao: null, vol: 0, mirror: 0, msaa: 0 },
 };
+const level = { base: null, q: 'hoch', scale: 1 };
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}';
 
 // Lichtschächte: entlang des Sehstrahls die Schattenkarte abtasten
@@ -72,22 +73,26 @@ export class Stage {
   }
   // Zwei Szenen teilen sich einen WebGL-Kontext, nur die aktive hält Bildpuffer
   sleep() { this.comp?.renderTarget1.dispose(); this.comp?.renderTarget2.dispose(); this.ao?.dispose?.(); this.mrt?.dispose(); this.sun?.shadow.map?.dispose(); if (this.sun) this.sun.shadow.map = null; this.comp = null; }
-  wake(q) { this.scale = 1; this.ms = 16; this.cool = 5; this.setQuality(q || this.qName); }
+  // Die gefundene Stufe gilt für beide Phasen und bleibt, bis jemand eine andere Grafikstufe wählt
+  wake(q = level.base || this.qName) { if (level.base !== q) Object.assign(level, { base: q, q, scale: 1 }); this.ms = 16; this.cool = 5; if (this.comp) this.next = true; else this.apply(); }
+  apply() { this.next = false; this.scale = level.scale; if (this.comp && this.qName === level.q) this.build(); else this.setQuality(level.q); }
   size() { const cv = this.r.domElement, w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, p = Math.min(devicePixelRatio || 1, this.q.px) * this.scale; this.cw = w; this.ch = h; this.W = Math.max(2, Math.round(w * p)); this.H = Math.max(2, Math.round(h * p)); this.r.setPixelRatio(1); this.r.setSize(this.W, this.H, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   resize() { const cv = this.r.domElement; if (this.comp && (cv.clientWidth !== this.cw || cv.clientHeight !== this.ch)) this.build(); }
   reflect(hide) {
     const { cam, mcam: m, r, scene } = this; cam.updateMatrixWorld(); const p = new V().setFromMatrixPosition(cam.matrixWorld), f = new V(0, 0, -1).transformDirection(cam.matrixWorld), u = new V(0, 1, 0).transformDirection(cam.matrixWorld); for (const v of [p, f, u]) v.y *= -1; m.position.copy(p); m.up.copy(u).negate(); m.lookAt(p.clone().add(f)); m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrixInverse.copy(cam.projectionMatrixInverse); m.updateMatrixWorld();
     // Alles unter der Straße abschneiden (schiefe Nahebene)
     const pl = new THREE.Plane(new V(0, 1, 0), -.005).applyMatrix4(m.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), P = m.projectionMatrix, e = P.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); mirror.mat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(m.matrixWorldInverse); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w;
-    const tm = r.toneMapping, au = r.shadowMap.autoUpdate; r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = false; const vis = hide.map(o => o.visible); for (const o of hide) o.visible = false; r.setRenderTarget(this.mrt); r.clear(); r.render(scene, m); r.setRenderTarget(null); hide.forEach((o, i) => { o.visible = vis[i]; }); r.toneMapping = tm; r.shadowMap.autoUpdate = au;
+    const tm = r.toneMapping, au = r.shadowMap.autoUpdate; r.toneMapping = THREE.NoToneMapping; if (this.sun.shadow.map) r.shadowMap.autoUpdate = false; const vis = hide.map(o => o.visible); for (const o of hide) o.visible = false; r.setRenderTarget(this.mrt); r.clear(); r.render(scene, m); r.setRenderTarget(null); hide.forEach((o, i) => { o.visible = vis[i]; }); r.toneMapping = tm; r.shadowMap.autoUpdate = au;
   }
   render(dt, hide) {
-    this.t += dt; uTime.value = this.t; this.resize(); this.r.info.reset(); const g = this.grade.uniforms; g.time.value = this.t % 10; g.danger.value = this.danger; g.hurt.value = this.hurt; g.dir.value.copy(this.dir); g.fade.value = this.fade; if (this.shafts) this.shafts.u.f.value = (this.shafts.u.f.value + 1) % 8;
-    if (this.q.mirror && this.sun.shadow.map) this.reflect(hide); this.comp.render(dt); this.adapt(dt);
+    this.t += dt; uTime.value = this.t; if (this.next) this.apply(); this.resize(); this.r.info.reset(); const g = this.grade.uniforms; g.time.value = this.t % 10; g.danger.value = this.danger; g.hurt.value = this.hurt; g.dir.value.copy(this.dir); g.fade.value = this.fade; if (this.shafts) this.shafts.u.f.value = (this.shafts.u.f.value + 1) % 8;
+    if (this.q.mirror) this.reflect(hide); this.comp.render(dt); this.adapt(dt);
   }
   // Hält die Bildrate: erst Auflösung, dann Stufe senken
   adapt(dt) {
     if (!this.auto || document.hidden) return; this.ms += (Math.min(dt * 1000, 120) - this.ms) * .04; this.cool = (this.cool ?? 4) - dt; if (this.cool > 0) return;
-    if (this.ms > 23) { this.cool = 2.5; if (this.scale > .72) this.scale -= .14; else { const k = Object.keys(QUALITY), i = k.indexOf(this.qName); if (i === k.length - 1) return; this.scale = 1; this.ms = 16; this.cool = 4; return this.setQuality(k[i + 1]); } this.ms = 16; this.build(); }
+    if (this.ms <= 23) return; const k = Object.keys(QUALITY), i = k.indexOf(this.qName); level.q = this.qName;
+    // Nur vormerken: Umgebaut wird zu Beginn des nächsten Bildes, sonst bliebe die Zeichenfläche ein Bild lang leer
+    if (this.scale > .7) level.scale = Math.max(.68, Math.min(this.scale - .1, this.scale * Math.sqrt(18 / this.ms))); else if (i < k.length - 1) { level.q = k[i + 1]; level.scale = .9; } else return; this.ms = 16; this.cool = 4; this.next = true;
   }
 }
