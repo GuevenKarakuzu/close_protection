@@ -37,7 +37,7 @@ function fuller(g, k = 1.5) { const p = g.attributes.position; for (let i = 0; i
 const col = (h, k = 1) => new C(h).multiplyScalar(k), WHITE = col(0xffffff);
 const TINTS = [0xf2dcae, 0xe9b98c, 0xf5ead2, 0xd99a78, 0xe7cfa0, 0xc9d2c0, 0xf0c9a4, 0xe8dccb, 0xc98a6a, 0xb9c6cc, 0xefe0b8, 0xd8a590], WOOD = [0x2f4a3f, 0x6b2f2a, 0x34495a, 0x5a4632, 0x7a7466, 0x274049], AWN = [0x8e1f2f, 0x2f5a4a, 0x2b4560, 0xa8642a];
 // Mitte aller Schaufenster samt Außennormale, dort bleibt die Schutzperson gern stehen
-export const WINDOWS = [];
+export const WINDOWS = [], DOORS = []; // DOORS: Ladentüren mit Namen
 const SHOPS = ['Bäckerei Sommer', 'Buchhandlung Linde', 'Uhren Falk', 'Feinkost Rosso', 'Café Kranz', 'Atelier Nord', 'Hutmacher Eck', 'Weinkeller Adler', 'Blumen Iris', 'Antiquariat', 'Schneiderei Voss', 'Teehaus Mandel', 'Goldschmied Rau', 'Papeterie Blau', 'Konditorei Amsel', 'Optik Hell'];
 const FL = 3.15, G0 = 3.7, WW = 1.08, WH = 1.72, DEP = .26;
 
@@ -87,7 +87,7 @@ export async function buildTown(props) {
       if (h.t === 'door') { F.box(K.stone, a - .2, 0, a, 2.65, -.02, .08, WHITE); F.box(K.stone, b, 0, b + .2, 2.65, -.02, .08, WHITE); F.box(K.stone, a - .2, 2.65, b + .2, 2.92, -.02, .11, WHITE); F.box(K.stone, a - .1, 0, b + .1, .13, -.3, .3, WHITE); const dc = wood; for (const s of [0, 1]) { const x = a + s * w / 2; F.box(K.paint, x + .01, .13, x + w / 2 - .01, 2.2, D - .05, D, dc); for (const [p0, p1] of [[.3, .85], [.98, 2.05]]) F.box(K.paint, x + .13, p0, x + w / 2 - .13, p1, D, D + .03, dc.clone().multiplyScalar(1.25)); } F.box(K.paint, a, 2.2, b, 2.29, D - .05, D + .04, dc); inst(K, F, u, 2.29, D, K.pn, { p: [w, .36, R(), 1] }); F.box(K.metal, u + .06, 1.06, u + .085, 1.17, D, D + .05, col(0xa8874a)); }
     }
     if (shop) { // Schild, Markise
-      const n = Math.floor(R() * SHOPS.length), v = 1 - (n + 1) / 16, s0 = us.find(u => u !== dU), i0 = us.indexOf(s0), last = us.filter(u => u !== dU).at(-1), a = Math.max(.3, s0 - st / 2 + .15), b = Math.min(W - .3, last + st / 2 - .15); F.box(K.paint, a, 2.98, b, 3.42, -.02, .07, wood);
+      const n = Math.floor(R() * SHOPS.length), v = 1 - (n + 1) / 16, dp = F.at(dU, 0, 0), s0 = us.find(u => u !== dU), i0 = us.indexOf(s0), last = us.filter(u => u !== dU).at(-1), a = Math.max(.3, s0 - st / 2 + .15), b = Math.min(W - .3, last + st / 2 - .15); DOORS.push({ x: dp[0], z: dp[2], nx: F.n[0], nz: F.n[1], name: SHOPS[n] }); F.box(K.paint, a, 2.98, b, 3.42, -.02, .07, wood);
       const sw = Math.min(3.6, b - a - .1), m = (a + b) / 2, q = K.sign, A = m - sw / 2, B = m + sw / 2; q.quad(F.at(A, 3.02, .078), F.at(B, 3.02, .078), F.at(B, 3.38, .078), F.at(A, 3.38, .078), [F.n[0], 0, F.n[1]], [[.5 - sw / 8, v], [.5 + sw / 8, v], [.5 + sw / 8, v + 1 / 16], [.5 - sw / 8, v + 1 / 16]], WHITE);
       if (o.awn) { const c = col(o.awn), nn = new V(F.n[0] * .45, .9, F.n[1] * .45).normalize().toArray(), out = 1.25, y0 = 2.98, y1 = 2.5; const seg = Math.round((b - a) / .3); for (let i = 0; i < seg; i++) { const x0 = a + (b - a) * i / seg, x1 = a + (b - a) * (i + 1) / seg, cc = i % 2 ? col(0xf4ecdc) : c, uv = [[.3, 0], [.4, 0], [.4, 1], [.3, 1]]; K.awn.quad(F.at(x0, y1, out), F.at(x1, y1, out), F.at(x1, y0, .08), F.at(x0, y0, .08), nn, uv, cc); K.awn.quad(F.at(x0, y1 - .2, out + .01), F.at(x1, y1 - .2, out + .01), F.at(x1, y1, out), F.at(x0, y1, out), [F.n[0], 0, F.n[1]], uv, cc); } for (const x of [a + .05, b - .05]) F.box(K.metal, x - .015, y1 - .02, x + .015, y1 + .01, .05, out, col(0x444444)); }
     }

@@ -6,6 +6,12 @@ export const CLIENTS = {
       start: ['Heute Waage, morgen K. o. Bleib locker, Kleiner.', 'Wehe, du ruinierst mir den Auftritt.'], obey: ['Ja, ja.', 'Schon gut.'], panic: ['Ey, was soll das?!', 'Alter!'], hurt: ['Ah! Mein Auge!', 'Der hat mich erwischt!'], thanks: ['Nicht schlecht. Du hast ja Hände.', 'Okay. Respekt.'], done: ['Home sweet home. Jetzt eine Pizza. Nur eine kleine.'], leg: ['Auf Gewicht! Ab nach Hause. Ich kenne eine Abkürzung.'],
     },
   },
+  lena: {
+    name: 'Lena Vogt', short: 'Lena', model: 'Female_Adult_13',
+    lines: {
+      start: ['Drei Läden, ein Kaffee, null Drama. Okay?', 'Du siehst gar nicht aus wie ein Bodyguard. Perfekt.'], obey: ['Okay.', 'Alles klar.'], panic: ['Was ist los?!', 'Oh Gott, ist er das?'], hurt: ['Lass mich los!', 'Hilfe!'], thanks: ['Danke. Ich zittere immer noch.', 'Du hast was gut bei mir.'], done: ['Geschafft. Das Video wird super. Und danke, wirklich.'], leg: ['Weiter! Der nächste Laden wartet.', 'So, und jetzt da lang.'],
+    },
+  },
   anja: {
     name: 'Bürgermeisterin Anja Sommer', short: 'Frau Sommer', model: 'Business_Female_02', role: 'Wahlkampf mit Anti-Korruptions-Kurs', gehorsam: 60, eigensinn: 55, nerven: 65, fitness: 60, oeff: 95,
     look: { h: .98, b: .96, f: 1, skin: 0xe6b795, hair: 0x7a2f1c, hs: 'bob', top: 'suit', tc: 0x2c5f8a, front: 0xf6f3ec, legs: 0x23303f, shoes: 0x17181b },

@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { Stage, TIMES } from './stage.js'; import { GEAR, kitFor } from './kit.js'; import { buildPlaces } from './arena.js'; import { buildTown } from './town.js'; import { Rig, MODELS, wardrobe, loadActors } from './actors.js'; import { texturesReady } from './assets.js';
 import { outfit } from './actors.js'; import { CARS, clamp, angDiff, yawTo, dist } from './world.js'; import { carGeo } from './cars.js';
-const V = THREE.Vector3, damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt)), T = new V(), U = new V();
+const V = THREE.Vector3, damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt)), T = new V(), U = new V(), T2 = new V();
 
 const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // Ego-Ansicht oder Kamera an der Wand: Figur unsichtbar, Schatten bleibt
 
 export class WalkView {
-  constructor(canvas, quality) { this.stage = new Stage(canvas, quality); this.rigs = new Map(); this.yaw = Math.PI / 2; this.pitch = -.06; this.mode = 'schulter'; this.pv = new V(); this.cd = 2.7; this.shake = 0; this.fov = 62; this.side = 1; this.off = .5; this.steps = []; }
+  constructor(canvas, quality) { this.stage = new Stage(canvas, quality); this.rigs = new Map(); this.yaw = Math.PI / 2; this.pitch = -.06; this.mode = 'schulter'; this.pv = new V(); this.cd = 2.7; this.shake = 0; this.fov = 62; this.side = 1; this.off = .5; this.steps = []; this.bagM = {}; this.bagB = new THREE.BoxGeometry(1, 1, 1); this.bagH = new THREE.TorusGeometry(.065, .005, 5, 14, Math.PI); this.bagS = new THREE.MeshStandardMaterial({ color: 0xe8dfcc, roughness: .8 }); }
   async load(props, nav, time) {
     this.nav = nav; const [, town] = await Promise.all([this.stage.sky(time), buildTown(props), loadActors()]); this.town = town; this.stage.scene.add(town); this.places = buildPlaces(); this.stage.scene.add(this.places.group); this.hide = [...town.userData.grounds, ...(town.userData.tiny || [])]; this.wagon = new THREE.Group(); this.scene.add(this.wagon); this.tools(); this.dust(); this.extras(props); this.lamps(); await texturesReady();
   }
@@ -46,10 +46,11 @@ export class WalkView {
   frame(sim, dt, o) {
     const st = this.stage, p = sim.player, v = sim.vip, cam = this.cam, th = sim.near(), slow = sim.free > 0 ? .15 : 1; sim.free = Math.max(0, (sim.free || 0) - dt); const seen = new Set(), title = o.title; T.setFromMatrixPosition(cam.matrixWorld); const cy = Math.cos(cam.rotation.y), sy = Math.sin(cam.rotation.y);
     for (const e of sim.ents) {
-      seen.add(e.id); const r = this.rig(e), d = Math.hypot(e.x - T.x, e.z - T.z), dy = angDiff(e.yaw, r.ay); r.ay = e.yaw; r.place(e.x, e.z, e.yaw); r.root.position.y = e.y || 0; r.root.visible = d < 95 && (d > .75 || e === p || title); if (!r.root.visible) continue; const behind = d > 7 && ((e.x - T.x) * -sy + (e.z - T.z) * -cy) < -3;
+      seen.add(e.id); const r = this.rig(e), d = Math.hypot(e.x - T.x, e.z - T.z), dy = angDiff(e.yaw, r.ay); r.ay = e.yaw; r.place(e.x, e.z, e.yaw); r.root.position.y = e.y || 0; r.root.visible = d < 95 && !e.inside && (d > .75 || e === p || title); if (!r.root.visible) continue; const behind = d > 7 && ((e.x - T.x) * -sy + (e.z - T.z) * -cy) < -3;
       r.leanF = damp(r.leanF, clamp(e.spd - 2.6, 0, 3) * .012, 8, dt); if (e.jolt) { e.jolt = 0; r.jolt = 1; r.js = -r.js; } r.lean = damp(r.lean, clamp(dy / Math.max(dt, .004) * Math.min(1, e.spd / 4) * -.035, -.16, .16), 7, dt);
       const main = e.role !== 'civ', kn = Math.hypot(e.kx, e.kz), rec = e.stag > 0 && !e.mv, sp = rec ? Math.max(0, kn * .8 - .3) : e.mv && e !== p ? 0 : e.spd, m = e.mv, down = m && (m.k === 'fall' || m.k === 'getup'), fight = e.role === 'foe' ? e.state === 'rush' && !e.grab && (e.duel > 0 || dist(e, v) < 4) : th && (e === p ? !sim.shield && !sim.drawn && !sim.tool && dist(p, th) < 4 && !p.sprint : e.role === 'ally' ? dist(e, th) < 3.5 : e === v && sim.m?.boxer && !sim.shield && !v.crouch && dist(v, th) < 3);
       r.update(dt * slow, { speed: sp, act: e.gest, shot: m && { k: m.k, t: m.t, full: down }, guard: fight && !down, back: rec || e.back, crouch: e.crouch, near: main || d < 16, look: down ? null : e === p ? (th ? { x: th.x, y: 1.5, z: th.z } : dist(p, v) < 6 && p.spd < .2 ? { x: v.x, y: 1.5, z: v.z } : null) : e.look && { x: e.look.x, y: 1.55, z: e.look.z }, lod: behind ? 4 : d > 45 ? 3 : d > 24 ? 2 : 0 });
+      if (e.bags) this.carry(r, e, dt);
       // Hände: Stoß, Griff, Decken
       const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), rx = -fz, rz = fx, hand = (s, f, side, h, w) => r.reach(s, U.set(e.x + fx * f + rx * side, h, e.z + fz * f + rz * side), w);
       if (e === p) { r.arm[1] = damp(r.arm[1], sim.shield ? 1 : 0, 10, dt); if (r.arm[1] > .02) { hand('R', .42, .42, 1.32, r.arm[1]); hand('L', .42, -.42, 1.32, r.arm[1]); } if (!title) this.gearFrame(sim, r, p, dt); else for (const o of Object.values(this.held)) o.visible = false;
@@ -62,6 +63,11 @@ export class WalkView {
     this.fxFrame(dt); if (this.hz) { const on = Math.sin(st.t * 7) > 0; for (const h of this.hz) h.visible = on; }
     title ? this.titleCam(sim, dt) : this.camera(sim, dt, o); this.motes.material.uniforms.t.value = st.t; this.motes.material.uniforms.c.value.copy(cam.position); this.motes.material.uniforms.h.value = st.H;
     st.danger = damp(st.danger, th ? clamp(1.25 - dist(th, v) / 11, .2, 1) : 0, 5, dt); if (th) { const a = angDiff(yawTo(th.x - p.x, th.z - p.z), this.yaw); st.dir.set(-Math.sin(a), Math.cos(a) * .6); } st.hurt = Math.max(0, st.hurt - dt * 1.3); st.fade = damp(st.fade, o.black ? 1 : 0, 3, dt); st.render(dt, this.hide);
+  }
+  // Einkaufstüten hängen senkrecht an der Hand und schwingen beim Gehen leicht mit
+  carry(r, e, dt) {
+    if (r.nb !== e.bags) { r.nb = e.bags; r.bagG?.removeFromParent(); const G = r.bagG = new THREE.Group(); G.scale.setScalar(1 / r.root.scale.x); r.root.add(G); for (let i = 0; i < e.bags; i++) { const w = [.26, .2, .3][i], h = [.32, .24, .36][i], c = [0x2f5a4a, 0xd9b25e, 0x8e1f2f][(i + (e.bys ? e.id : 0)) % 3], b = new THREE.Group(), m = this.bagM[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: .55 }), box = new THREE.Mesh(this.bagB, m); box.scale.set(.1, h, w); box.position.y = -.17 - h / 2; box.castShadow = true; b.add(box); for (const s of [-1, 1]) { const t = new THREE.Mesh(this.bagH, this.bagS); t.scale.set(1, 1.55, w / .26); t.position.set(s * .045, -.175, 0); t.rotation.y = Math.PI / 2; b.add(t); } G.add(b); } }
+    const L = r.b('Bip01_L_Hand'), R = r.b('Bip01_R_Hand'); r.bagG.visible = !/_sit/.test(e.gest || ''); r.root.updateWorldMatrix(true, false); r.bagG.children.forEach((b, i) => { const H = i % 2 ? R : L; H.updateWorldMatrix(true, false); T2.setFromMatrixPosition(H.matrixWorld); T2.y -= .06; r.bagG.worldToLocal(T2); b.position.copy(T2); if (i > 1) b.position.x -= .09; b.rotation.x = Math.sin(r.ph * Math.PI * 2 + i) * .09 * Math.min(1, e.spd); });
   }
   solid(x, z) { if (Math.abs(x) > 99.6 || z < -56.6 || z > 59.6) return true; for (const r of this.nav.near(x, z)) if ((r.block || r.tall) && x > r.x0 - .22 && x < r.x1 + .22 && z > r.z0 - .22 && z < r.z1 + .22) return true; return false; }
   camera(sim, dt, o) {
