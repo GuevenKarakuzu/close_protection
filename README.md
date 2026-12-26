@@ -40,7 +40,7 @@ Gamepad und Touch werden unterstützt.
 - `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu
 - `js/stage.js` Bildpipeline: HDR-Himmel, Spiegelung, Umgebungsverdeckung, Lichtschächte, Bloom, AgX
 - `js/materials.js` Pflaster mit Parallax und Pfützen, Glas mit berechneten Innenräumen, Laub
-- `js/town.js` Altstadt, `js/roadcity.js` Fahrstadt, `js/cars.js` Fahrzeuge
+- `js/town.js` Altstadt, `js/roadcity.js` Fahrstadt, `js/cityhall.js` Bürgermeisteramt, `js/cars.js` Fahrzeuge
 - `js/actors.js` Figuren, Mocap-Überblendung, Arm-IK
 - `tools/` Aufbereitung der Quelldaten zu `assets/`
 
