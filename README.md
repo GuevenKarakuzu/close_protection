@@ -75,7 +75,7 @@ Gamepad und Touch werden unterstützt.
 npm test
 ```
 
-`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `node test/night.mjs wach 4` die Kampfnacht, `node test/club.mjs wach 6` die Clubnacht in allen Planvarianten, `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright).
+`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `node test/night.mjs wach 4` die Kampfnacht, `node test/club.mjs wach 6` die Clubnacht in allen Planvarianten, `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright), Szene `cslide` prüft je Auftrag, dass niemand gleitet.
 
 ## Quellen und Lizenzen
 

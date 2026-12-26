@@ -167,23 +167,24 @@ export class Rig {
     let rate = 0, wl = 0; for (let i = 0; i < 4; i++) { this.w[i] = damp(this.w[i], g[i], 11, dt); if (i) { rate += this.w[i] * (sp / Math.max(.4, L[i].speed)) / L[i].dur; wl += this.w[i]; } }
     if (wl > .02) { this.ph += clamp(rate / wl, .35, 2.4) * dt * (s.back ? -1 : 1); this.ph -= Math.floor(this.ph); }
     const want = s.act && /take_picture/.test(s.act) ? '_idle_neutral_01' : s.act, actClip = want && C[(this.f ? 'f' : 'm') + want] || want && C[want]; if (actClip && actClip !== this.act) { if (this.aw < .05 || !this.act) this.act = actClip; else this.aw = damp(this.aw, 0, 12, dt); }
-    this.aw = damp(this.aw, actClip && actClip === this.act ? 1 : 0, 7, dt); if (!actClip && this.aw < .01) this.act = null; this.crouch = damp(this.crouch, s.crouch || 0, 9, dt);
+    this.aw = damp(this.aw, actClip && actClip === this.act ? 1 : 0, 7, dt); if (!actClip && this.aw < .01) this.act = null; this.mw = damp(this.mw || 0, clamp((sp - .2) / .4, 0, 1), 10, dt); this.crouch = damp(this.crouch, s.crouch || 0, 9, dt);
     if (s.shot) { this.sh = s.shot; this.sf = s.shot.full; } this.sw = damp(this.sw, s.shot ? 1 : 0, s.shot ? 26 : 10, dt); this.gw = damp(this.gw, s.guard ? 1 : 0, 9, dt); this.jolt *= Math.exp(-9 * dt);
     if (s.lod && (this.skip = (this.skip + 1) % s.lod)) return;
-    const list = []; let base = (1 - this.crouch) * (1 - this.aw); for (let i = 0; i < 4; i++) list.push([L[i], i ? (this.ph + L[i].phase) * L[i].dur : this.t, this.w[i] * base]);
-    if (this.act) list.push([this.act, this.t, this.aw * (1 - this.crouch)]); if (this.crouch > .01) list.push([C[(this.f ? 'f' : 'm') + '_crouch_idle'], this.t, this.crouch]);
+    // Wer geht, behält den Gang in den Beinen: Gesten wirken dann nur im Oberkörper, reine Standposen gar nicht
+    const up = this.aw * (this.act && /_idle_|_sit_/.test(this.act.name) ? 1 - this.mw : 1), low = this.aw * (1 - this.mw), cr = 1 - this.crouch, list = []; for (let i = 0; i < 4; i++) list.push([L[i], i ? (this.ph + L[i].phase) * L[i].dur : this.t, this.w[i] * cr * (1 - up), this.w[i] * cr * (1 - low)]);
+    if (this.act) list.push([this.act, this.t, up * cr, low * cr]); if (this.crouch > .01) list.push([C[(this.f ? 'f' : 'm') + '_crouch_idle'], this.t, this.crouch]);
     // Kampf: Schlag und Deckung oben immer, unten nur im Stand. Stürze übernehmen den ganzen Körper
     if (this.sw > .01 || this.gw > .01) {
-      const still = 1 - clamp(sp / .7, 0, 1), sD = this.sf ? 1 : still, gU = this.gw * (1 - this.sw), gD = this.gw * still * (1 - this.sw * sD); for (const q of list) { q[3] = q[2] * (1 - this.gw * still) * (1 - this.sw * sD); q[2] *= (1 - this.gw) * (1 - this.sw); }
+      const still = 1 - clamp(sp / .7, 0, 1), sD = this.sf ? 1 : still, gU = this.gw * (1 - this.sw), gD = this.gw * still * (1 - this.sw * sD); for (const q of list) { q[3] = (q[3] ?? q[2]) * (1 - this.gw * still) * (1 - this.sw * sD); q[2] *= (1 - this.gw) * (1 - this.sw); }
       const G = C.c_guard, u = (this.t * .55 % 2 + 2) % 2; list.push([G, G.dur * (u > 1 ? 2 - u : u), gU, gD]); if (this.sh) list.push([C['c_' + this.sh.k], this.sh.t, this.sw, this.sw * sD]);
     }
-    this.write(list); this.body.position.y = 0; if (this.act && this.aw > .02 && this.act.name.includes('_sit_')) this.sit(this.aw);
+    this.write(list); this.body.position.y = 0; if (this.act && this.aw > .02 && this.act.name.includes('_sit_')) this.sit(low);
     const pic = s.act && /take_picture/.test(s.act), tel = s.act && /cell_phone/.test(s.act); this.pw = damp(this.pw || 0, pic ? 1 : 0, 8, dt); const hold = this.pw > .02 || tel; if (this.phone) this.phone.visible = hold; if (!s.near && !hold) return;
     this.root.updateMatrixWorld(true);
     // Neigung des Oberkörpers (Beschleunigen, Kurven, Taumeln)
     if (Math.abs(this.lean) + Math.abs(this.leanF) > .01) { this.bend('Bip01_Spine', this.leanF, this.lean); }
     // Rennen: Brust aufrichten, Schultern senken, Blick geradeaus statt Buckel
-    const run = (this.w[2] + this.w[3]) * (1 - this.aw) * (1 - this.crouch) * (1 - this.sw); if (run > .03) { this.bend('Bip01_Spine', -.02 * run, 0); this.bend('Bip01_Spine1', -.08 * run, 0); this.bend('Bip01_Spine2', -.07 * run, 0); this.bend('Bip01_L_Clavicle', 0, -.2 * run); this.bend('Bip01_R_Clavicle', 0, .2 * run); this.bend('Bip01_Neck', -.1 * run, 0); this.bend('Bip01_Head', .1 * run, 0); }
+    const run = (this.w[2] + this.w[3]) * (1 - up) * (1 - this.crouch) * (1 - this.sw); if (run > .03) { this.bend('Bip01_Spine', -.02 * run, 0); this.bend('Bip01_Spine1', -.08 * run, 0); this.bend('Bip01_Spine2', -.07 * run, 0); this.bend('Bip01_L_Clavicle', 0, -.2 * run); this.bend('Bip01_R_Clavicle', 0, .2 * run); this.bend('Bip01_Neck', -.1 * run, 0); this.bend('Bip01_Head', .1 * run, 0); }
     // Treffer: Kopf und Brust schnellen kurz zurück
     if (this.jolt > .02) { const j = Math.sin(Math.min(1, (1 - this.jolt) * 5) * Math.PI / 2) * this.jolt; this.bend('Bip01_Spine1', -.34 * j, .1 * j * this.js); this.turn('Bip01_Spine2', .3 * j * this.js, 0); this.turn('Bip01_Neck', .45 * j * this.js, .4 * j); }
     // Blick
