@@ -18,11 +18,11 @@ Dann http://localhost:8080 öffnen. Jeder andere statische Webserver geht auch, 
 |---|---|---|
 | W A S D | Gehen | Gas, Bremse, Lenken |
 | Maus | Umsehen | Umsehen |
-| Umschalt | Sprinten | |
+| Umschalt | Rennen | |
 | Linke Taste | Schlagen, dreimal für die Kombination | |
 | E | Person im Blick ansprechen oder abweisen | |
 | F | Gespräch beenden, weiterführen | Ducken |
-| 1 2 3 4 | Schutzperson: folgen, halt, runter, zum Wagen | |
+| 1 2 3 4 | Schutzperson: folgen, halt, runter, eigener Weg | |
 | Rechte Taste, Leertaste | Decken (halten) | Handbremse (Leertaste) |
 | V | Schulter- oder Ego-Ansicht | Cockpit oder Außenansicht |
 | Q | Schulter wechseln | Nach hinten sehen |

@@ -7,7 +7,7 @@ export function cues(e, vip) {
   if (e.fan) return [`Geht direkt auf ${vip} zu`, ...FAN[e.fan.kind]];
   if (e.act) return [...(ACT[e.act] || ACT[e.act.slice(2)] || ACT._idle_neutral_01), 'Unauffällig'];
   if (e.role === 'foe') return [e.id % 2 ? `Geht direkt auf ${vip} zu` : `Folgt ${vip} mit Abstand`, e.id % 3 ? 'Lässt sie nicht aus den Augen' : 'Hält eine Hand verborgen', 'Verdächtig'];
-  return [e.pace > 1.4 ? 'Hat es eilig' : e.pace < 1.2 ? 'Schlendert durch die Gasse' : 'Ist auf dem Heimweg', e.id % 3 ? 'Achtet nicht auf euch' : `Erkennt ${vip} und schaut herüber`, 'Unauffällig'];
+  return [e.pace > 1.17 ? 'Hat es eilig' : e.pace < 1.03 ? 'Schlendert durch die Gasse' : 'Ist auf dem Heimweg', e.id % 3 ? 'Achtet nicht auf euch' : `Erkennt ${vip} und schaut herüber`, 'Unauffällig'];
 }
 // Wer steht im Blick? Kleiner Öffnungswinkel, freie Sicht, der Mitte am nächsten
 export function target(sim, fixed, nav, cam, yaw, old) {

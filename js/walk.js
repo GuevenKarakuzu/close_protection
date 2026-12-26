@@ -1,7 +1,7 @@
 // Laufphase als reine Simulation: gehen, begleiten, abwehren, decken. Kein Rendering, läuft auch in Node (test/walkbot.mjs).
 import { rng, clamp, dist, yawTo, angDiff, NODES, ADJ, edgeOf, BOUNDS, shortest } from './world.js'; import { STYLES, DEFAULT, walkOf, footPath, spot, measure, along } from './plan.js';
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
-export const SPEED = { stroll: 1.35, walk: 2.35, sprint: 5.5, shield: 1.5 };
+export const SPEED = { walk: 1.5, vip: 1.15, sprint: 5.5, shield: 1.3 };
 
 // Bewegungen aus den Aufnahmen: Dauer, Trefferzeitpunkt, Abspieltempo
 export const MOVES = { jab: { dur: .567, hit: .27, rate: 1.5 }, cross: { dur: .667, hit: .34, rate: 1.5 }, upper: { dur: .867, hit: .43, rate: 1.4 }, fall: { dur: 1.067, rate: 1.25, stay: .7 }, getup: { dur: 4.367, rate: 1.75 } };
@@ -10,12 +10,16 @@ const COMBO = ['jab', 'cross', 'upper'];
 // Bürger mit Anliegen: wie lange es dauert und was es der Bürgernähe bringt
 export const MEETS = { photo: { dur: 5, gain: 20 }, chat: { dur: 7, gain: 20 }, gripe: { dur: 8.5, gain: 24 } };
 
+// Marktstände von vorn und hinten
+export const stands = props => props.filter(p => p.type === 'stall').flatMap(p => [-1, 1].map(n => ({ x: p.x, z: p.z, nx: 0, nz: n, d: 1.95, stall: 1 })));
+
 export class Walk {
-  constructor({ nav, seed = 1, crowd = 30, plan = DEFAULT }) {
-    Object.assign(this, { nav, R: rng(seed), t: 0, events: [], ents: [], over: null, id: 0, alarm: 0, cmd: 'follow', stats: { shoved: 0, hits: 0, bumped: 0, spotted: 0, prevented: 0, met: 0, folk: 20 }, meet: null, cool: 0, free: 0 });
+  constructor({ nav, seed = 1, crowd = 30, plan = DEFAULT, windows = [] }) {
+    Object.assign(this, { nav, R: rng(seed), t: 0, events: [], ents: [], over: null, id: 0, alarm: 0, cmd: 'free', windows, stats: { shoved: 0, hits: 0, bumped: 0, spotted: 0, prevented: 0, met: 0, folk: 20 }, meet: null, cool: 0, free: 0 });
     this.car = plan.car; this.style = STYLES[plan.walk]; this.path = footPath(walkOf(plan).p); this.len = this.path.at(-1).s; this.prog = 0; this.goal = this.path.at(-1);
     const a = this.path[0]; this.player = this.ent('player', a.x + .2, a.z + 1.6, { hp: 100, stam: 1 }); this.vip = this.ent('vip', a.x + 1.5, a.z + 1.2, { hp: 100 }); this.player.yaw = this.vip.yaw = Math.PI * .5;
-    this.nfoe = seed % 6; this.waves = walkOf(plan).waves.map(([s, n]) => ({ s: Math.max(12, s + this.R.range(-8, 8)), n })); const M = Math.min(this.style.meets, Math.floor((this.len - 12) / 15)), kinds = ['photo', 'chat', 'gripe'], k0 = this.R() * 3 | 0; this.meets = Array.from({ length: M }, (_, i) => ({ s: 8 + (this.len - 26) * (i + .15 + this.R() * .5) / M, kind: kinds[(k0 + i) % 3] })); if (plan.prep === 'mira') this.ally = this.ent('ally', a.x - .8, a.z + 2.6, { yaw: Math.PI * .5, cool: 0 }); for (let i = 0; i < crowd; i++) this.addWalker(true);
+    this.nfoe = seed % 6; this.waves = [{ s: this.len * this.R.range(.25, .85), n: 1 }]; // ein einziger Angreifer, irgendwo unterwegs
+    this.stops = this.pickStops(); const M = Math.min(this.style.meets, Math.floor((this.len - 12) / 15)), kinds = ['photo', 'chat', 'gripe'], k0 = this.R() * 3 | 0; this.meets = Array.from({ length: M }, (_, i) => ({ s: 8 + (this.len - 26) * (i + .15 + this.R() * .5) / M, kind: kinds[(k0 + i) % 3] })); if (plan.prep === 'mira') this.ally = this.ent('ally', a.x - .8, a.z + 2.6, { yaw: Math.PI * .5, cool: 0 }); for (let i = 0; i < crowd; i++) this.addWalker(true);
   }
   ent(role, x, z, o = {}) { const e = { id: ++this.id, role, x, z, vx: 0, vz: 0, kx: 0, kz: 0, yaw: 0, spd: 0, r: .3, stag: 0, crouch: 0, act: null, look: null, state: '', ...o }; this.ents.push(e); return e; }
   ev(k, o = {}) { this.events.push({ k, ...o }); }
@@ -24,17 +28,17 @@ export class Walk {
   addWalker(first, e) {
     const R = this.R, P = this.player; for (let k = 0; k < 40; k++) {
       const n = R.pick(Object.keys(NODES)), o = R.pick(ADJ[n]); if (R() > o.e.crowd + .12) continue; const A = NODES[n], B = NODES[o.to], u = R(), w = Math.min(o.e.w, 13) / 2 - 1.2, off = R.range(-w, w), L = o.e.len, x = A[0] + (B[0] - A[0]) * u - (B[1] - A[1]) / L * off, z = A[1] + (B[1] - A[1]) * u + (B[0] - A[0]) / L * off, d = Math.hypot(x - P.x, z - P.z);
-      if (!this.nav.free(x, z) || d > 62 || d < (first ? 4 : 26) || (!first && d < 48 && this.nav.sight(P.x, P.z, x, z))) continue; e ??= this.ent('civ', x, z); Object.assign(e, { x, z, to: o.to, from: n, pace: R.range(1.05, 1.55), vx: 0, vz: 0, path: null, state: 'walk' }); this.aim(e); return e;
+      if (!this.nav.free(x, z) || d > 62 || d < (first ? 4 : 26) || (!first && d < 48 && this.nav.sight(P.x, P.z, x, z))) continue; e ??= this.ent('civ', x, z); Object.assign(e, { x, z, to: o.to, from: n, pace: R.range(.85, 1.3), vx: 0, vz: 0, path: null, state: 'walk' }); this.aim(e); return e;
     } if (first) return null; e.wait = 1; return e;
   }
   aim(e) { const ed = edgeOf(e.from, e.to), B = NODES[e.to], w = Math.min(ed?.w ?? 6, 13) / 2 - 1.3; e.gx = clamp(B[0] + this.R.range(-w, w), -98, 98); e.gz = clamp(B[1] + this.R.range(-w, w), -55.5, 47); }
   go(e, x, z, speed, dt, stop = .35, acc = 7) {
     const d = Math.hypot(x - e.x, z - e.z); if (d < stop) { this.steer(e, 0, 0, dt, acc); return true; } e.pt = (e.pt ?? 0) - dt;
-    if (e.pt <= 0 || Math.hypot((e.px ?? 1e9) - x, (e.pz ?? 1e9) - z) > 2) { e.pt = .5 + (e.id % 7) * .05; e.px = x; e.pz = z; e.path = this.nav.walkLine(e.x, e.z, x, z) ? null : this.nav.path(e.x, e.z, x, z); }
+    if (e.pt <= 0 && !(e.path?.length && e.pt > -3 && Math.hypot(e.px - x, e.pz - z) < .6) || Math.hypot((e.px ?? 1e9) - x, (e.pz ?? 1e9) - z) > 2) { e.pt = .5 + (e.id % 7) * .05; e.px = x; e.pz = z; e.path = this.nav.walkLine(e.x, e.z, x, z) ? null : this.nav.path(e.x, e.z, x, z); for (const q = e.path; q?.length > 1 && this.nav.walkLine(e.x, e.z, q[1].x, q[1].z);) q.shift(); }
     let tx = x, tz = z; if (e.path?.length) { while (e.path.length > 1 && Math.hypot(e.path[0].x - e.x, e.path[0].z - e.z) < .8) e.path.shift(); tx = e.path[0].x; tz = e.path[0].z; } const q = Math.hypot(tx - e.x, tz - e.z) || 1; this.steer(e, (tx - e.x) / q * speed, (tz - e.z) / q * speed, dt, acc); return false;
   }
   steer(e, vx, vz, dt, acc) {
-    const m = Math.hypot(vx, vz); if (m > .1) for (const b of this.ents) { if (b === e || b.gone || (e.role === 'foe' && b === this.vip) || (e === this.vip && b === this.player) || (e.fan && b === this.vip)) continue; const dx = b.x - e.x, dz = b.z - e.z, d = Math.hypot(dx, dz); if (d > 2.3 || d < .01) continue; const f = (dx * vx + dz * vz) / (d * m); if (f < .25) continue; const side = (dx * -vz + dz * vx) >= 0 ? 1 : -1, k = (2.3 - d) * .75 * f; vx += side * vz / m * k; vz += -side * vx / m * k; }
+    const m = Math.hypot(vx, vz); if (m > .1) for (const b of this.ents) { if (b === e || b.gone || (e.role === 'foe' && b === this.vip) || (e === this.vip && b === this.player && this.cmd !== 'free') || (e.fan && b === this.vip)) continue; const dx = b.x - e.x, dz = b.z - e.z, d = Math.hypot(dx, dz); if (d > 2.3 || d < .01) continue; const f = (dx * vx + dz * vz) / (d * m); if (f < .25) continue; const side = (dx * -vz + dz * vx) >= 0 ? 1 : -1, k = (2.3 - d) * .75 * f; vx += side * vz / m * k; vz += -side * vx / m * k; }
     const a = 1 - Math.exp(-acc * dt); e.vx += (vx - e.vx) * a; e.vz += (vz - e.vz) * a;
   }
   turn(e, yaw, k, dt) { e.yaw += angDiff(yaw, e.yaw) * (1 - Math.exp(-k * dt)); }
@@ -65,8 +69,20 @@ export class Walk {
     if (t.hits < 3) { t.kx += nx * 3.4; t.kz += nz * 3.4; return; } t.state = 'down'; t.grab = false; t.stag = 0; t.kx = nx * 1.6; t.kz = nz * 1.6; this.move1(t, 'fall'); if (by.role === 'ally') this.stats.mira = (this.stats.mira || 0) + 1; else this.stats.shoved++; this.ev('beaten', { x: t.x, z: t.z });
   }
   // Anweisungen an die Schutzperson
-  order(k) { if (this.over) return; if (this.meet && k !== 'halt') this.cut(); if (this.cmd === k) return; this.cmd = k; if (k === 'car') this.vs = this.nearestS(this.vip); this.ev('order', { k }); }
-  nearestS(e) { let b = 1e9, r = this.prog; for (let s = 0; s <= this.len; s += 1) { const d = dist(e, this.at(s)); if (d < b) { b = d; r = s; } } return r; }
+  order(k) { if (this.over) return; if (this.meet && (k === 'follow' || k === 'down')) this.cut(); if (this.cmd === k) return; this.cmd = k; this.ev('order', { k }); }
+// Schaufenster und Marktstände am Weg, etwa alle 30 Meter eines
+  pickStops() {
+    const L = [], R = this.R, C = []; for (const w of this.windows) { const x = w.x + w.nx * (w.d || 1.25), z = w.z + w.nz * (w.d || 1.25); if (!this.nav.free(x, z)) continue; let b = 8.5, s = -1; for (let q = 0; q <= this.len; q += 1.5) { const c = this.at(q), d = Math.hypot(c.x - x, c.z - z); if (d < b) { b = d; s = q; } } if (s >= 0 && this.nav.walkLine(this.at(s).x, this.at(s).z, x, z)) C.push({ s, x, z, wx: w.x, wz: w.z, stall: w.stall }); }
+    for (let s = R.range(12, 22); s < this.len - 14; s += R.range(26, 38)) { const o = C.filter(c => Math.abs(c.s - s) < 8 && c.s < this.len - 10 && !L.some(l => Math.abs(l.s - c.s) < 12)); if (o.length) L.push({ ...R.pick(o), dur: R.range(4, 7), t: 0, w: 0 }); } return L.sort((a, b) => a.s - b.s);
+  }
+  // Eigener Weg: schlendert mit leichtem Schlenker, bleibt vor Schaufenstern stehen, geht auf Bürger zu
+  stroll(dt) {
+    const v = this.vip, V = SPEED.vip; if (v.spd > .3) { v.hx = damp(v.hx ?? v.vx, v.vx / v.spd, 3, dt); v.hz = damp(v.hz ?? v.vz, v.vz / v.spd, 3, dt); }
+    const f = this.ents.find(e => e.fan?.said && e.fan.kind !== 'gripe'); if (f) { v.look = f; if (dist(f, v) > 1.5) this.go(v, f.x, f.z, V, dt, 1.4, 6); else { this.steer(v, 0, 0, dt, 8); this.turn(v, yawTo(f.x - v.x, f.z - v.z), 6, dt); } return; }
+    while (this.stops[0]?.s < this.prog - 14) this.stops.shift(); const s = this.stops[0];
+    if (s && this.prog >= s.s - 3) { s.w += dt; if (s.w > 24 || s.t > s.dur) this.stops.shift(); else if (s.t || Math.hypot(s.x - v.x, s.z - v.z) < .6) { if (!s.t) this.ev('window', { stall: s.stall }); s.t += dt; v.look = { x: s.wx, z: s.wz }; this.steer(v, 0, 0, dt, 7); this.turn(v, yawTo(s.wx - v.x, s.wz - v.z), 5, dt); } else this.go(v, s.x, s.z, V, dt, .35, 6); return; }
+    const q = this.prog + 3; let g = this.goal; if (q < this.len - 2) { const a = this.at(q), b = this.at(q + 1), k = Math.sin(this.t * .17 + 1) * 1.3, x = a.x - (b.z - a.z) * k, z = a.z + (b.x - a.x) * k; g = this.nav.free(x, z) ? { x, z } : a; } this.go(v, g.x, g.z, V, dt, .5, 6);
+  }
   // Ansprechen: Wer ertappt ist, dreht oft ab. Sonst greift er sofort an
   talk(e) {
     if (!e || dist(e, this.player) > 6) return; if (e.fan?.st === 'come') { this.liked(-5); this.bye(e); e.wait2 = 1.4; return this.ev('refuse', { e }); } if (e.role !== 'foe') { e.obs = 9; e.wait2 = 1.6; return this.ev('talk', { e, r: 'civ' }); } if (e.state !== 'stalk') return; e.obs = 9;
@@ -89,7 +105,7 @@ export class Walk {
       if (f.t >= MEETS[f.kind].dur) { const kind = f.kind; this.liked(MEETS[kind].gain); this.stats.met++; this.bye(e); this.ev('met', { e, kind }); } return;
     }
     f.wait += dt; if (d < 8 && !f.said) { f.said = 1; this.ev('call', { e, kind: f.kind, x: e.x, z: e.z }); } if (f.wait > 28) { if (f.said) this.liked(-4); this.bye(e); if (f.said) this.ev('missed', { e }); return; }
-    const busy = this.shield || this.cmd === 'down' || (this.meet && this.meet !== e); if (this.go(e, v.x, v.z, d > 5 ? 2 + v.spd * .4 : 1.5 + v.spd * .7, dt, busy ? 2.6 : 1.4, 6)) this.turn(e, yawTo(v.x - e.x, v.z - e.z), 8, dt);
+    const busy = this.shield || this.cmd === 'down' || (this.meet && this.meet !== e); if (this.go(e, v.x, v.z, d > 5 ? 1.5 + v.spd * .4 : 1.2 + v.spd * .6, dt, busy ? 2.6 : 1.4, 6)) this.turn(e, yawTo(v.x - e.x, v.z - e.z), 8, dt);
     if (!busy && d < 1.75) { f.st = 'with'; f.t = 0; this.meet = e; const w = this.waves[0]; if (w && w.s - this.prog < 30 && this.R() < .5) w.s = this.prog; this.ev('meet', { e, kind: f.kind }); }
   }
   end(win, why = '') { if (this.over) return; const s = this.stats; this.over = { win, why, vip: Math.round(this.vip.hp), time: this.t, ...s }; this.ev('over', { win }); }
@@ -98,7 +114,7 @@ export class Walk {
   playerStep(dt, i) {
     const p = this.player; this.cool = Math.max(0, this.cool - dt); let l = Math.min(1, Math.hypot(i.mx, i.mz)), fx = -Math.sin(i.yaw), fz = -Math.cos(i.yaw), dx = 0, dz = 0;
     if (l > .05) { const n = Math.hypot(i.mx, i.mz); dx = (Math.cos(i.yaw) * i.mx + fx * i.mz) / n; dz = (-Math.sin(i.yaw) * i.mx + fz * i.mz) / n; } else l = 0;
-    p.sprint = i.sprint && l > .5 && p.stam > (p.sprint ? 0 : .15) && !i.shield; p.stam = clamp(p.stam + (p.sprint ? -dt / 9 : dt / 5), 0, 1); p.stag = Math.max(0, p.stag - dt); if (!this.alarm) p.hp = Math.min(100, p.hp + dt * 7); const m = p.mv, top = m ? 1.1 : p.stag ? .9 : i.shield ? SPEED.shield : p.sprint ? SPEED.sprint : i.stroll ? SPEED.stroll : SPEED.walk, v = top * l;
+    p.sprint = i.sprint && l > .5 && p.stam > (p.sprint ? 0 : .15) && !i.shield; p.stam = clamp(p.stam + (p.sprint ? -dt / 9 : dt / 5), 0, 1); p.stag = Math.max(0, p.stag - dt); if (!this.alarm) p.hp = Math.min(100, p.hp + dt * 7); const m = p.mv, top = m ? 1.1 : p.stag ? .9 : i.shield ? SPEED.shield : p.sprint ? SPEED.sprint : SPEED.walk, v = top * l;
     this.shield = !!i.shield && dist(p, this.vip) < 6 && this.vip.hp > 0; const th = this.near();
     if (this.shield) { // zwischen Angreifer und Schutzperson stellen
       const V = this.vip, a = th ? Math.atan2(th.x - V.x, th.z - V.z) : Math.atan2(p.x - V.x, p.z - V.z), tx = V.x + Math.sin(a) * .62, tz = V.z + Math.cos(a) * .62, k = 9; let ux = (tx - p.x) * k, uz = (tz - p.z) * k; const s = Math.hypot(ux, uz); if (s > 6.4) { ux *= 6.4 / s; uz *= 6.4 / s; } p.vx = damp(p.vx, ux, 18, dt); p.vz = damp(p.vz, uz, 18, dt); V.push = [dx * v, dz * v]; this.turn(p, th ? yawTo(th.x - p.x, th.z - p.z) : yawTo(Math.sin(a), Math.cos(a)), 14, dt);
@@ -122,24 +138,23 @@ export class Walk {
     if (this.shield) { v.gest = null; const [x, z] = v.push || [0, 0]; this.steer(v, x * .8, z * .8, dt, 8); if (th) this.turn(v, yawTo(v.x - th.x, v.z - th.z), 6, dt); return; }
     const m = this.meet; v.gest = null; if (m && this.cmd === 'down') this.cut(); else if (m) { v.look = m; this.turn(v, yawTo(m.x - v.x, m.z - v.z), 7, dt); v.gest = m.fan.kind === 'photo' ? null : m.fan.t % 5 > 2.6 ? '_gestic_talk_neutral_01' : null; return this.steer(v, 0, 0, dt, 8); }
     if (this.cmd === 'halt' || this.cmd === 'down') { if (th && this.alarm) this.turn(v, yawTo(v.x - th.x, v.z - th.z), 5, dt); return this.steer(v, 0, 0, dt, 8); }
-    if (this.cmd === 'car') { // geht den Weg allein weiter, im Notfall rennend
-      this.vs = Math.min(this.vs ?? this.prog, this.len); while (this.vs < this.len && dist(v, this.at(this.vs)) < 2.4) this.vs += .5; const g = this.vs >= this.len ? this.goal : this.at(this.vs); this.go(v, g.x, g.z, this.alarm ? 4.6 : 2.35, dt, .6, 7); return;
-    }
+    if (this.cmd === 'free' && !this.alarm) return this.stroll(dt);
+    if (!this.alarm && dist(v, this.goal) < 5 && dist(p, this.goal) < 5) return void this.go(v, this.goal.x, this.goal.z, SPEED.vip, dt, .5, 6); // die letzten Meter geht sie selbst zur Tür
     // Geht neben dem Spieler auf der kamerafernen Seite, wird es eng, dahinter
     const mv = p.spd > .35; if (mv) { v.hx = damp(v.hx ?? p.vx, p.vx / p.spd, 3, dt); v.hz = damp(v.hz ?? p.vz, p.vz / p.spd, 3, dt); } const hx = v.hx ?? -1, hz = v.hz ?? 0; const sd = -(this.side ?? 1); let tx = p.x - hx * .1 - hz * .92 * sd, tz = p.z - hz * .1 + hx * .92 * sd; if (!this.nav.free(tx, tz)) { tx = p.x - hx * 1.15; tz = p.z - hz * 1.15; } if (!this.nav.free(tx, tz)) { tx = p.x; tz = p.z; }
-    const q = Math.hypot(tx - v.x, tz - v.z), sp = clamp(p.spd + (q - .25) * 1.7, 0, this.alarm ? 5.4 : 5.2); if (!mv && q < .9) { this.steer(v, 0, 0, dt, 8); } else this.go(v, tx, tz, sp, dt, .22, 8);
+    const q = Math.hypot(tx - v.x, tz - v.z), sp = clamp(p.spd + (q - .25) * 1.7, 0, p.sprint ? 5.2 : this.alarm ? 3.4 : 1.8); if (!mv && q < .9) { this.steer(v, 0, 0, dt, 8); } else this.go(v, tx, tz, sp, dt, .22, 8);
   }
   // Kollegin: geht versetzt voraus, stellt sich dem nächsten Angreifer entgegen, braucht zwischen zwei Stößen Zeit
   allyStep(e, dt) {
     const p = this.player, v = this.vip, th = this.near(); e.cool = Math.max(0, e.cool - dt); e.look = th;
     if (th) { if (dist(e, th) < 1.3) { this.steer(e, 0, 0, dt, 9); this.turn(e, yawTo(th.x - e.x, th.z - e.z), 14, dt); if (!e.cool) { e.cool = 2.4; this.move1(e, this.R() < .5 ? 'jab' : 'cross', th); } } else this.go(e, th.x, th.z, 4.4, dt, .9, 7); return; }
-    const hx = v.hx ?? -1, hz = v.hz ?? 0, sd = -(this.side ?? 1); let tx = p.x + hx * 2.3 - hz * 1.7 * sd, tz = p.z + hz * 2.3 + hx * 1.7 * sd; if (!this.nav.free(tx, tz)) { tx = p.x + hx * 2.4; tz = p.z + hz * 2.4; } if (!this.nav.free(tx, tz)) { tx = v.x; tz = v.z; } const q = Math.hypot(tx - e.x, tz - e.z);
-    if (p.spd < .35 && q < 1.6) this.steer(e, 0, 0, dt, 8); else this.go(e, tx, tz, clamp(p.spd + (q - .4) * 1.2, 0, 5.4), dt, .3, 7);
+    const hx = v.hx ?? -1, hz = v.hz ?? 0, sd = -(this.side ?? 1); let a = this.cmd === 'free' ? v : p, tx = a.x + hx * 2.3 - hz * 1.7 * sd, tz = a.z + hz * 2.3 + hx * 1.7 * sd; if (!this.nav.free(tx, tz)) { tx = a.x + hx * 2.4; tz = a.z + hz * 2.4; } if (!this.nav.free(tx, tz)) { tx = v.x; tz = v.z; } const q = Math.hypot(tx - e.x, tz - e.z);
+    if (a.spd < .35 && q < 1.6) this.steer(e, 0, 0, dt, 8); else this.go(e, tx, tz, clamp(a.spd + (q - .4) * 1.2, 0, p.sprint && a === p ? 5.4 : 1.8), dt, .3, 7);
   }
   // Wer die Route verlässt, bekommt vom Standort aus eine neue. Offene Angriffe wandern mit
   reroute() {
-    const p = this.player, C = Object.entries(NODES).map(([k, q]) => ({ k, d: Math.hypot(q[0] - p.x, q[1] - p.z) })).sort((a, b) => a.d - b.d).slice(0, 5).map(o => ({ ...o, c: o.d + shortest(o.k, this.car).len + (this.nav.walkLine(p.x, p.z, ...NODES[o.k]) ? 0 : 60) })).sort((a, b) => a.c - b.c)[0]; const rest = Math.max(1, this.len - this.prog), W = this.waves.map(w => ({ n: w.n, f: clamp((w.s - this.prog) / rest, .12, .9) }));
-    this.path = measure([{ x: p.x, z: p.z }, ...shortest(C.k, this.car).path.map(spot)]); this.len = this.path.at(-1).s; this.goal = this.path.at(-1); this.prog = 0; this.vs = 0; this.waves = W.map(w => ({ n: w.n, s: w.f * this.len })); this.meets = this.meets.map((m, i) => ({ kind: m.kind, s: this.len * (i + .5) / this.meets.length })); this.ev('reroute');
+    const p = this.vip, C = Object.entries(NODES).map(([k, q]) => ({ k, d: Math.hypot(q[0] - p.x, q[1] - p.z) })).sort((a, b) => a.d - b.d).slice(0, 5).map(o => ({ ...o, c: o.d + shortest(o.k, this.car).len + (this.nav.walkLine(p.x, p.z, ...NODES[o.k]) ? 0 : 60) })).sort((a, b) => a.c - b.c)[0]; const rest = Math.max(1, this.len - this.prog), W = this.waves.map(w => ({ n: w.n, f: clamp((w.s - this.prog) / rest, .12, .9) }));
+    this.path = measure([{ x: p.x, z: p.z }, ...shortest(C.k, this.car).path.map(spot)]); this.len = this.path.at(-1).s; this.goal = this.path.at(-1); this.prog = 0; this.stops = this.pickStops(); this.waves = W.map(w => ({ n: w.n, s: w.f * this.len })); this.meets = this.meets.map((m, i) => ({ kind: m.kind, s: this.len * (i + .5) / this.meets.length })); this.ev('reroute');
   }
   civStep(e, dt) {
     if (e.fixed) return; if (e.wait) { e.wait -= dt; if (e.wait <= 0) { e.wait = 0; this.addWalker(false, e); } return; } const d = dist(e, this.player); e.stag = Math.max(0, e.stag - dt); if (e.stag) return this.steer(e, 0, 0, dt, 6); if (e.wait2 > 0) { e.wait2 -= dt; e.look = this.player; this.turn(e, yawTo(this.player.x - e.x, this.player.z - e.z), 7, dt); return this.steer(e, 0, 0, dt, 7); }
@@ -150,7 +165,7 @@ export class Walk {
     const v = this.vip, d = dist(e, v); e.stag = Math.max(0, e.stag - dt); e.look = e.state === 'flee' ? null : v; if (e.stag) { this.steer(e, 0, 0, dt, 5); return; }
     if (e.state === 'down') { e.look = null; return this.steer(e, 0, 0, dt, 9); }
     if (e.state === 'flee') { if (this.go(e, e.gx, e.gz, 5, dt, 1.5, 6) || dist(e, this.player) > 45) e.gone = 1; return; }
-    if (e.state === 'stalk') { this.go(e, v.x, v.z, 1.3, dt, .5, 5); if (d < e.trig || e.hits) { e.state = 'rush'; this.ev('alarm', { x: e.x, z: e.z }); } return; }
+    if (e.state === 'stalk') { this.go(e, v.x, v.z, d > 9 ? 1.5 : 1.2, dt, .5, 5); if (d < e.trig || e.hits) { e.state = 'rush'; this.ev('alarm', { x: e.x, z: e.z }); } return; }
     // Angriff
     if (this.shield && dist(e, this.player) < 1.25) { const k = dist(e, this.player) || 1; e.kx += (e.x - this.player.x) / k * 5; e.kz += (e.z - this.player.z) / k * 5; e.stag = .7; e.jolt = 1; e.grab = false; e.hits = (e.hits || 0) + .75; this.ev('blocked', { x: e.x, z: e.z }); if (e.hits >= 3) this.wound(e, this.player, 0); return; }
     if (e.duel > 0) { // Wer getroffen wurde, geht erst einmal auf dich los
@@ -160,13 +175,13 @@ export class Walk {
   }
   director(dt) {
     // Fortschritt entlang der Route: nächster Punkt voraus
-    for (let s = this.prog, b = dist(this.player, this.at(s)); s < Math.min(this.len, this.prog + 9); s += .75) { const d = dist(this.player, this.at(s)); if (d < b) { b = d; this.prog = s; } }
-    this.off = dist(this.player, this.at(this.prog)) > 15 && !this.alarm ? (this.off || 0) + dt : 0; if (this.off > 2.5) { this.off = 0; this.reroute(); }
+    for (let s = this.prog, b = dist(this.vip, this.at(s)); s < Math.min(this.len, this.prog + 9); s += .75) { const d = dist(this.vip, this.at(s)); if (d < b) { b = d; this.prog = s; } }
+    this.off = dist(this.vip, this.at(this.prog)) > 15 && !this.alarm ? (this.off || 0) + dt : 0; if (this.off > 2.5) { this.off = 0; this.reroute(); }
     const w = this.waves[0]; if (w && this.prog >= w.s && !this.foes().length) { this.waves.shift(); for (let i = 0; i < w.n; i++) this.spawn(i); this.ev('spotted', { n: w.n }); }
     const m = this.meets[0]; if (m && this.prog >= m.s && !this.alarm && !this.meet && !this.ents.some(e => e.fan)) { this.meets.shift(); this.callFan(m.kind); }
     const on = this.foes().some(f => f.state === 'rush'); if (on) this.alarm = .8; else if (this.alarm > 0) { this.alarm = Math.max(0, this.alarm - dt); if (!this.alarm) this.ev('clear'); }
   }
-  spawn(i) { for (let k = 0; k < 30; k++) { const back = i % 2 === 1, c = this.at(clamp(this.prog + (back ? -13 : this.style.look) + this.R.range(-2, 3), 0, this.len)), x = c.x + this.R.range(-4, 4), z = c.z + this.R.range(-3.6, 3.6); if (this.nav.free(x, z) && Math.hypot(x - this.vip.x, z - this.vip.z) > 8 && this.nav.walkLine(x, z, c.x, c.z)) return this.ent('foe', x, z, { n: this.nfoe++, state: 'stalk', trig: this.R.range(...this.style.trig), yaw: yawTo(this.vip.x - x, this.vip.z - z) }); } }
+  spawn(i) { for (let k = 0; k < 30; k++) { const back = this.R() < .3, c = this.at(clamp(this.prog + (back ? -13 : this.style.look) + this.R.range(-2, 3), 0, this.len)), x = c.x + this.R.range(-4, 4), z = c.z + this.R.range(-3.6, 3.6); if (this.nav.free(x, z) && Math.hypot(x - this.vip.x, z - this.vip.z) > 8 && this.nav.walkLine(x, z, c.x, c.z)) return this.ent('foe', x, z, { n: this.nfoe++, state: 'stalk', trig: this.R.range(...this.style.trig), yaw: yawTo(this.vip.x - x, this.vip.z - z) }); } }
   move(e, dt) {
     if (e.fixed) return; e.x += (e.vx + e.kx) * dt; e.z += (e.vz + e.kz) * dt; const f = Math.exp(-5.5 * dt); e.kx *= f; e.kz *= f; this.nav.collide(e, e.r); e.spd = Math.hypot(e.vx, e.vz);
     if (e.role !== 'player' && e.spd > .3 && !e.stag && !(e === this.vip && this.shield)) this.turn(e, yawTo(e.vx, e.vz), 9, dt);

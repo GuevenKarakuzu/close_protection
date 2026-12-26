@@ -36,6 +36,8 @@ class Face {
 function fuller(g, k = 1.5) { const p = g.attributes.position; for (let i = 0; i + 3 < p.count; i += 4) { for (const [f, h] of [['getX', 'setX'], ['getY', 'setY'], ['getZ', 'setZ']]) { let c = 0; for (let j = 0; j < 4; j++) c += p[f](i + j) / 4; for (let j = 0; j < 4; j++) p[h](i + j, c + (p[f](i + j) - c) * k); } } }
 const col = (h, k = 1) => new C(h).multiplyScalar(k), WHITE = col(0xffffff);
 const TINTS = [0xf2dcae, 0xe9b98c, 0xf5ead2, 0xd99a78, 0xe7cfa0, 0xc9d2c0, 0xf0c9a4, 0xe8dccb, 0xc98a6a, 0xb9c6cc, 0xefe0b8, 0xd8a590], WOOD = [0x2f4a3f, 0x6b2f2a, 0x34495a, 0x5a4632, 0x7a7466, 0x274049], AWN = [0x8e1f2f, 0x2f5a4a, 0x2b4560, 0xa8642a];
+// Mitte aller Schaufenster samt Außennormale, dort bleibt die Schutzperson gern stehen
+export const WINDOWS = [];
 const SHOPS = ['Bäckerei Sommer', 'Buchhandlung Linde', 'Uhren Falk', 'Feinkost Rosso', 'Café Kranz', 'Atelier Nord', 'Hutmacher Eck', 'Weinkeller Adler', 'Blumen Iris', 'Antiquariat', 'Schneiderei Voss', 'Teehaus Mandel', 'Goldschmied Rau', 'Papeterie Blau', 'Konditorei Amsel', 'Optik Hell'];
 const FL = 3.15, G0 = 3.7, WW = 1.08, WH = 1.72, DEP = .26;
 
@@ -81,7 +83,7 @@ export async function buildTown(props) {
     F.box(K.trim, 0, G0 - .2, W, G0 - .06, -.02, .1, tc); F.box(K.trim, 0, G0 - .06, W, G0 + .06, -.02, .2, tc);
     for (const h of holes) {
       const a = h.u0, b = h.u1, u = (a + b) / 2, w = b - a, D = -DEP; if (h.t === 'win') { inst(K, F, u, h.v0, D + .02, K.fr, { c: o.frame }); inst(K, F, u, h.v0, D, K.pn, { p: [WW, WH, R(), R() < .3 ? 1 : 0] }); F.box(K.trim, a - .1, h.v0 - .13, b + .1, h.v0, -.02, .13, tc); if (o.shut) inst(K, F, u, h.v0, .045, K.sh, { c: wood }); }
-      if (h.t === 'shop') { const t = .085, q = h.v1 - h.v0; for (const [x0, y0, x1, y1] of [[0, 0, w, t], [0, q - t, w, q], [0, 0, t, q], [w - t, 0, w, q], [w / 2 - .03, 0, w / 2 + .03, q], [0, q * .76, w, q * .76 + .05]]) F.box(K.paint, a + x0, h.v0 + y0, a + x1, h.v0 + y1, D - .02, D + .08, wood); inst(K, F, u, h.v0, D, K.pn, { p: [w, q, R(), 2] }); F.box(K.trim, a - .06, h.v0 - .1, b + .06, h.v0, -.02, .1, tc); }
+      if (h.t === 'shop') { const wc = F.at(u, 0, 0); WINDOWS.push({ x: wc[0], z: wc[2], nx: F.n[0], nz: F.n[1] }); const t = .085, q = h.v1 - h.v0; for (const [x0, y0, x1, y1] of [[0, 0, w, t], [0, q - t, w, q], [0, 0, t, q], [w - t, 0, w, q], [w / 2 - .03, 0, w / 2 + .03, q], [0, q * .76, w, q * .76 + .05]]) F.box(K.paint, a + x0, h.v0 + y0, a + x1, h.v0 + y1, D - .02, D + .08, wood); inst(K, F, u, h.v0, D, K.pn, { p: [w, q, R(), 2] }); F.box(K.trim, a - .06, h.v0 - .1, b + .06, h.v0, -.02, .1, tc); }
       if (h.t === 'door') { F.box(K.stone, a - .2, 0, a, 2.65, -.02, .08, WHITE); F.box(K.stone, b, 0, b + .2, 2.65, -.02, .08, WHITE); F.box(K.stone, a - .2, 2.65, b + .2, 2.92, -.02, .11, WHITE); F.box(K.stone, a - .1, 0, b + .1, .13, -.3, .3, WHITE); const dc = wood; for (const s of [0, 1]) { const x = a + s * w / 2; F.box(K.paint, x + .01, .13, x + w / 2 - .01, 2.2, D - .05, D, dc); for (const [p0, p1] of [[.3, .85], [.98, 2.05]]) F.box(K.paint, x + .13, p0, x + w / 2 - .13, p1, D, D + .03, dc.clone().multiplyScalar(1.25)); } F.box(K.paint, a, 2.2, b, 2.29, D - .05, D + .04, dc); inst(K, F, u, 2.29, D, K.pn, { p: [w, .36, R(), 1] }); F.box(K.metal, u + .06, 1.06, u + .085, 1.17, D, D + .05, col(0xa8874a)); }
     }
     if (shop) { // Schild, Markise
