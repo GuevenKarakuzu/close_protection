@@ -1,6 +1,18 @@
 # Close Protection
 
-Personenschutz als 3D-Actionspiel im Browser. Du bringst eine Bürgermeisterin zu Fuß durch die Altstadt zum Wagen, wehrst Angreifer ab oder deckst sie mit dem eigenen Körper, dann folgt die Fahrt mit Verfolgern.
+Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser nach oben: Erst begleitest du einen großspurigen Boxer zum Wiegen, später eine Bürgermeisterin samt Fahrt mit Verfolgern.
+
+## Aufträge
+
+| | Auftrag | Stand |
+|---|---|---|
+| 1.1 | Wiegetermin, Kevin Brandt | spielbar |
+| 1.2 | Shoppingtour, Lena Vogt | offen |
+| 1.3 | Baustellenbesuch, Dieter Hallmann | offen |
+| 1.4 | Kampfnacht, Kevin Brandt | offen |
+| 4.1 | Weg ins Bürgermeisteramt, Anja Sommer | spielbar als Probeeinsatz |
+
+Ein neuer Auftrag ist ein Eintrag in `js/missions.js` und in `STAGES` (`js/career.js`).
 
 Three.js r180, reine ES-Module, kein Build-Schritt.
 
@@ -21,7 +33,7 @@ Dann http://localhost:8080 öffnen. Jeder andere statische Webserver geht auch, 
 | Umschalt | Rennen | |
 | Linke Taste | Schlagen, dreimal für die Kombination | |
 | E | Person im Blick ansprechen oder abweisen | |
-| F | Gespräch beenden, weiterführen | Ducken |
+| F | Gespräch oder Streit beenden, weiterführen | Ducken |
 | 1 2 3 4 | Schutzperson: folgen, halt, runter, eigener Weg | |
 | Rechte Taste, Leertaste | Decken (halten) | Handbremse (Leertaste) |
 | V | Schulter- oder Ego-Ansicht | Cockpit oder Außenansicht |
@@ -33,6 +45,9 @@ Gamepad und Touch werden unterstützt.
 
 - `js/main.js` Ablauf, Eingabe, Anzeige
 - `js/audio.js` Ton, vollständig in Echtzeit erzeugt
+- `js/missions.js` Aufträge als Daten: Etappen, Texte, Leute am Weg
+- `js/career.js` Karrierestufen, Wertung, Ruf und Honorar
+- `js/arena.js`, `js/places.js` Hotel, Sporthalle, Bühne mit Waage
 - `js/plan.js` Planung: Abholpunkte, Wege, Vorbereitungen
 - `js/walk.js` Simulation zu Fuß, ohne Rendering
 - `js/scan.js` Personenanalyse: was jemand tut und ob er verdächtig ist
@@ -50,7 +65,7 @@ Gamepad und Touch werden unterstützt.
 npm test
 ```
 
-`test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright).
+`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright).
 
 ## Quellen und Lizenzen
 

@@ -7,7 +7,7 @@ import { clamp, angDiff } from './world.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, ID = new Q();
 export const MODELS = {
   player: 'Business_Male_01', vip: 'Business_Female_02',
-  ally: 'Business_Female_01',
+  ally: 'Business_Female_01', vips: ['Business_Female_02', 'Sports_Male_04'],
   // Gegner tragen Modelle, die nie als Passanten vorkommen. Je Einsatz erscheint jedes höchstens einmal.
   foes: ['Male_Adult_10', 'Male_Adult_07', 'Male_Adult_09', 'Male_Adult_06', 'Male_Adult_11', 'Male_Adult_20'],
   crowd: ['Female_Adult_01', 'Male_Adult_13', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Business_Male_07', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Male_Adult_18', 'Female_Adult_07', 'Male_Adult_14', 'Female_Adult_13', 'Business_Male_06', 'Male_Adult_03'],
@@ -29,7 +29,7 @@ export async function loadActors() {
   const nb = meta.bones.length, clips = {};
   for (const c of meta.clips) clips[c.name] = { ...c, loco: c.speed > 0, pos: new Float32Array(bin, c.p, c.n * 3), rot: new Int16Array(bin, c.q, c.n * nb * 4), phase: 0 };
   LIB = { bones: meta.bones.map(b => THREE.PropertyBinding.sanitizeNodeName(b)), nb, clips }; UPPER = meta.bones.map(n => /Spine|Neck|Head|Clavicle|Arm|Hand|Finger/.test(n));
-  await Promise.all([...new Set([MODELS.player, MODELS.vip, MODELS.ally, ...MODELS.foes, ...MODELS.crowd])].map(async id => {
+  await Promise.all([...new Set([MODELS.player, ...MODELS.vips, MODELS.ally, ...MODELS.foes, ...MODELS.crowd])].map(async id => {
     const s = await loadGlb(`assets/chars/${id}.glb`), T = (k, c) => { const t = tex(`assets/chars/${id}_${k}.webp`, c); t.flipY = false; return t; };
     const M = {
       body: () => new THREE.MeshStandardMaterial({ map: T('body_color', true), normalMap: T('body_normal'), roughness: .82, envMapIntensity: .9 }),

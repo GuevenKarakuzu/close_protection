@@ -1,6 +1,6 @@
 // Ansicht der Laufphase: Figuren an die Simulation binden, Kamera (Schulter oder Ego), Partikel.
 import * as THREE from 'three';
-import { Stage } from './stage.js'; import { buildTown } from './town.js'; import { Rig, MODELS, wardrobe, loadActors } from './actors.js'; import { texturesReady } from './assets.js';
+import { Stage, TIMES } from './stage.js'; import { buildPlaces } from './arena.js'; import { buildTown } from './town.js'; import { Rig, MODELS, wardrobe, loadActors } from './actors.js'; import { texturesReady } from './assets.js';
 import { CARS, clamp, angDiff, yawTo, dist } from './world.js'; import { carGeo } from './cars.js';
 const V = THREE.Vector3, damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt)), T = new V(), U = new V();
 
@@ -8,9 +8,12 @@ const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false
 
 export class WalkView {
   constructor(canvas, quality) { this.stage = new Stage(canvas, quality); this.rigs = new Map(); this.yaw = Math.PI / 2; this.pitch = -.06; this.mode = 'schulter'; this.pv = new V(); this.cd = 2.7; this.shake = 0; this.fov = 62; this.side = 1; this.off = .5; this.steps = []; }
-  async load(props, nav) {
-    this.nav = nav; const [, town] = await Promise.all([this.stage.sky(), buildTown(props), loadActors()]); this.town = town; this.stage.scene.add(town); this.hide = [...town.userData.grounds, ...(town.userData.tiny || [])]; this.car(); this.dust(); this.extras(props); await texturesReady();
+  async load(props, nav, time) {
+    this.nav = nav; const [, town] = await Promise.all([this.stage.sky(time), buildTown(props), loadActors()]); this.town = town; this.stage.scene.add(town); this.places = buildPlaces(); this.stage.scene.add(this.places.group); this.hide = [...town.userData.grounds, ...(town.userData.tiny || [])]; this.car(); this.dust(); this.extras(props); this.lamps(); await texturesReady();
   }
+  lamps() { const k = TIMES[this.stage.kind].lamps; for (const m of this.town.userData.lit) m.emissiveIntensity = m.userData.on * k; this.motes.visible = k > .5; }
+  // Auftrag wechseln: Tageszeit, Kulisse, begehbare Fläche
+  async mission(m, nav) { this.nav = nav; for (const [k, o] of Object.entries(this.places.sets)) o.visible = !!m.props?.includes(k); await this.stage.time(m.time); this.lamps(); }
   get scene() { return this.stage.scene; } get cam() { return this.stage.cam; }
   car() { const { body, rest } = carGeo(), g = new THREE.Group(), p = new THREE.MeshPhysicalMaterial({ color: 0x0b0c0f, roughness: .28, metalness: .5, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.3 }), d = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .3 }); for (const [k, m] of [[body, p], [rest, d]]) { const o = new THREE.Mesh(k, m); o.castShadow = o.receiveShadow = true; g.add(o); } this.wagon = g; this.scene.add(g);
     this.hz = [-1, 1].flatMap(s => [-1, 1].map(z => { const m = new THREE.Mesh(new THREE.BoxGeometry(.16, .06, .05), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 3.4, .4) })); m.position.set(s * .62, z < 0 ? .72 : .84, z * 2.45); g.add(m); return m; })); }
@@ -22,15 +25,15 @@ export class WalkView {
     for (const [x, z, k] of [[19.6, 8.7, 2], [-10.5, 9.2, 3], [-24, 1.9, 2], [48.5, -15, 3], [40, 2.2, 2], [-34.2, 21, 2]]) for (let j = 0; j < k; j++) { const a = j / k * 6.28 + x, r = .58; add(pick(), x + Math.sin(a) * r, z + Math.cos(a) * r, yawTo(-Math.sin(a), -Math.cos(a)), j ? '_idle_neutral_01' : '_gestic_talk_neutral_01'); }
     add('Male_Adult_05', 5.4, 1.25, Math.PI, 'm_cell_phone_talk_01'); add('Female_Adult_14', 59.3, -15.4, yawTo(4.7, -3.6), 'f_take_picture'); add('Male_Adult_08', 64.8, -13.6, 0, 'm_take_picture'); add('Male_Adult_03', -17, 10.6, 0, 'm_cell_phone_textmessage'); add('Business_Male_04', 29.6, -1.4, 2.6, 'm_cell_phone_talk_01');
   }
-  reset(sim) { for (const r of this.rigs.values()) { this.scene.remove(r.root); wardrobe.drop(r); } this.rigs.clear(); const c = CARS[sim.car]; this.wagon.position.set(c.x, -.06, c.z); this.wagon.rotation.y = c.rot; this.pv.set(sim.player.x, 0, sim.player.z); this.stage.fade = 1; this.nPlayer = null; }
-  rig(e) { let r = this.rigs.get(e.id); if (r) return r; const [id, v] = e.role === 'player' ? [MODELS.player] : e.role === 'vip' ? [MODELS.vip] : e.role === 'ally' ? [MODELS.ally] : e.role === 'foe' ? [MODELS.foes[e.n % MODELS.foes.length]] : wardrobe.take(); r = new Rig(id, e.role === 'player' ? 1.03 : .97 + (e.id * 37 % 10) / 130, v); this.rigs.set(e.id, r); this.scene.add(r.root); r.ay = e.yaw; return r; }
+  reset(sim) { for (const r of this.rigs.values()) { this.scene.remove(r.root); wardrobe.drop(r); } this.rigs.clear(); const c = CARS[sim.car]; this.wagon.visible = !!c; if (c) { this.wagon.position.set(c.x, -.06, c.z); this.wagon.rotation.y = c.rot; } this.places.show('00,0'); this.pv.set(sim.player.x, 0, sim.player.z); this.stage.fade = 1; this.nPlayer = null; }
+  rig(e) { let r = this.rigs.get(e.id); if (r) return r; const [id, v] = e.role === 'player' ? [MODELS.player] : e.role === 'vip' ? [this.model || MODELS.vip] : e.role === 'ally' ? [MODELS.ally] : e.role === 'foe' ? [MODELS.foes[e.n % MODELS.foes.length]] : wardrobe.take(e.model); r = new Rig(id, e.role === 'player' ? 1.03 : .97 + (e.id * 37 % 10) / 130, v); this.rigs.set(e.id, r); this.scene.add(r.root); r.ay = e.yaw; return r; }
 
   frame(sim, dt, o) {
     const st = this.stage, p = sim.player, v = sim.vip, cam = this.cam, th = sim.near(), slow = sim.free > 0 ? .15 : 1; sim.free = Math.max(0, (sim.free || 0) - dt); const seen = new Set(), title = o.title; T.setFromMatrixPosition(cam.matrixWorld); const cy = Math.cos(cam.rotation.y), sy = Math.sin(cam.rotation.y);
     for (const e of sim.ents) {
-      seen.add(e.id); const r = this.rig(e), d = Math.hypot(e.x - T.x, e.z - T.z), dy = angDiff(e.yaw, r.ay); r.ay = e.yaw; r.place(e.x, e.z, e.yaw); r.root.visible = d < 95 && (d > .75 || e === p || title); if (!r.root.visible) continue; const behind = d > 7 && ((e.x - T.x) * -sy + (e.z - T.z) * -cy) < -3;
+      seen.add(e.id); const r = this.rig(e), d = Math.hypot(e.x - T.x, e.z - T.z), dy = angDiff(e.yaw, r.ay); r.ay = e.yaw; r.place(e.x, e.z, e.yaw); r.root.position.y = e.y || 0; r.root.visible = d < 95 && (d > .75 || e === p || title); if (!r.root.visible) continue; const behind = d > 7 && ((e.x - T.x) * -sy + (e.z - T.z) * -cy) < -3;
       r.leanF = damp(r.leanF, clamp(e.spd - 2.6, 0, 3) * .045, 8, dt); if (e.jolt) { e.jolt = 0; r.jolt = 1; r.js = -r.js; } r.lean = damp(r.lean, clamp(dy / Math.max(dt, .004) * Math.min(1, e.spd / 4) * -.035, -.16, .16), 7, dt);
-      const main = e.role !== 'civ', kn = Math.hypot(e.kx, e.kz), rec = e.stag > 0 && !e.mv, sp = rec ? Math.max(0, kn * .8 - .3) : e.mv && e !== p ? 0 : e.spd, m = e.mv, down = m && (m.k === 'fall' || m.k === 'getup'), fight = e.role === 'foe' ? e.state === 'rush' && !e.grab && (e.duel > 0 || dist(e, v) < 4) : th && (e === p ? !sim.shield && dist(p, th) < 4 && !p.sprint : e.role === 'ally' && dist(e, th) < 3.5);
+      const main = e.role !== 'civ', kn = Math.hypot(e.kx, e.kz), rec = e.stag > 0 && !e.mv, sp = rec ? Math.max(0, kn * .8 - .3) : e.mv && e !== p ? 0 : e.spd, m = e.mv, down = m && (m.k === 'fall' || m.k === 'getup'), fight = e.role === 'foe' ? e.state === 'rush' && !e.grab && (e.duel > 0 || dist(e, v) < 4) : th && (e === p ? !sim.shield && dist(p, th) < 4 && !p.sprint : e.role === 'ally' ? dist(e, th) < 3.5 : e === v && sim.m?.boxer && !sim.shield && !v.crouch && dist(v, th) < 3);
       r.update(dt * slow, { speed: sp, act: e.gest, shot: m && { k: m.k, t: m.t, full: down }, guard: fight && !down, back: rec || e.back, crouch: e.crouch, near: main || d < 16, look: down ? null : e === p ? (th ? { x: th.x, y: 1.5, z: th.z } : dist(p, v) < 6 && p.spd < .2 ? { x: v.x, y: 1.5, z: v.z } : null) : e.look && { x: e.look.x, y: 1.55, z: e.look.z }, lod: behind ? 4 : d > 45 ? 3 : d > 24 ? 2 : 0 });
       // Hände: Stoß, Griff, Decken
       const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), rx = -fz, rz = fx, hand = (s, f, side, h, w) => r.reach(s, U.set(e.x + fx * f + rx * side, h, e.z + fz * f + rz * side), w);
@@ -45,7 +48,7 @@ export class WalkView {
     title ? this.titleCam(sim, dt) : this.camera(sim, dt, o); this.motes.material.uniforms.t.value = st.t; this.motes.material.uniforms.c.value.copy(cam.position); this.motes.material.uniforms.h.value = st.H;
     st.danger = damp(st.danger, th ? clamp(1.25 - dist(th, v) / 11, .2, 1) : 0, 5, dt); if (th) { const a = angDiff(yawTo(th.x - p.x, th.z - p.z), this.yaw); st.dir.set(-Math.sin(a), Math.cos(a) * .6); } st.hurt = Math.max(0, st.hurt - dt * 1.3); st.fade = damp(st.fade, o.black ? 1 : 0, 3, dt); st.render(dt, this.hide);
   }
-  solid(x, z) { for (const r of this.nav.near(x, z)) if ((r.block || r.tall) && x > r.x0 - .22 && x < r.x1 + .22 && z > r.z0 - .22 && z < r.z1 + .22) return true; return false; }
+  solid(x, z) { if (Math.abs(x) > 99.6 || z < -56.6 || z > 59.6) return true; for (const r of this.nav.near(x, z)) if ((r.block || r.tall) && x > r.x0 - .22 && x < r.x1 + .22 && z > r.z0 - .22 && z < r.z1 + .22) return true; return false; }
   camera(sim, dt, o) {
     const p = sim.player, cam = this.cam; this.shake = Math.max(0, this.shake - dt * 2.4); const sh = this.shake * this.shake; cam.rotation.order = 'YXZ'; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     if (o.fp) { const r = this.rig(p), b = r.b('Bip01_Head'); T.setFromMatrixPosition(b.matrixWorld); this.hy = damp(this.hy ?? T.y, T.y, 14, dt); cam.position.set(p.x - s * .13, clamp(this.hy + .07, 1.2, 1.8), p.z - c * .13); this.pv.set(p.x, 0, p.z); }
@@ -55,5 +58,5 @@ export class WalkView {
     }
     cam.rotation.set(this.pitch + (Math.random() - .5) * sh * .03, this.yaw + (Math.random() - .5) * sh * .03, (Math.random() - .5) * sh * .02); const f = this.fov + (o.fp ? 8 : 0) + (p.sprint && p.spd > 4 ? 8 : 0) - (sim.shield ? 3 : 0); if (Math.abs(cam.fov - f) > .05) { cam.fov = damp(cam.fov, f, 6, dt); cam.updateProjectionMatrix(); }
   }
-  titleCam(sim, dt) { const p = sim.player, t = this.stage.t * .16, wide = innerWidth > 900, a = 2.45 + Math.sin(t) * .1; this.cam.rotation.order = 'YXZ'; this.cam.position.set(p.x + 1 + Math.sin(a) * -3.1, 1.5 + Math.sin(t * .7) * .05, p.z + Math.cos(a) * -3.1); this.cam.lookAt(p.x + (wide ? .9 : .5), 1.38, p.z + (wide ? -1.5 : 0)); if (this.cam.fov !== 46) { this.cam.fov = 46; this.cam.updateProjectionMatrix(); } this.pv.set(p.x, 0, p.z); }
+  titleCam(sim, dt) { const p = sim.player, t = this.stage.t * .16, wide = innerWidth > 900, a = 2.45 + Math.sin(t) * .1; this.cam.rotation.order = 'YXZ'; this.cam.position.set(p.x + 1 + Math.sin(a) * -3.1, 1.5 + Math.sin(t * .7) * .05, p.z + Math.cos(a) * -3.1); this.cam.lookAt(p.x + (wide ? .9 : .5), 1.38, p.z + (wide ? -1.5 : 0)); if (wide) this.cam.rotateY(.17); if (this.cam.fov !== 46) { this.cam.fov = 46; this.cam.updateProjectionMatrix(); } this.pv.set(p.x, 0, p.z); }
 }

@@ -1,7 +1,13 @@
 // Schutzperson und Auftrag
 export const CLIENTS = {
+  kevin: {
+    name: 'Kevin „The Hammer“ Brandt', short: 'Kevin', model: 'Sports_Male_04',
+    lines: {
+      start: ['Heute Waage, morgen K. o. Bleib locker, Kleiner.', 'Wehe, du ruinierst mir den Auftritt.'], obey: ['Ja, ja.', 'Schon gut.'], panic: ['Ey, was soll das?!', 'Alter!'], hurt: ['Ah! Mein Auge!', 'Der hat mich erwischt!'], thanks: ['Nicht schlecht. Du hast ja Hände.', 'Okay. Respekt.'], done: ['Home sweet home. Jetzt eine Pizza. Nur eine kleine.'], leg: ['Auf Gewicht! Ab nach Hause. Ich kenne eine Abkürzung.'],
+    },
+  },
   anja: {
-    name: 'Bürgermeisterin Anja Sommer', short: 'Frau Sommer', role: 'Wahlkampf mit Anti-Korruptions-Kurs', gehorsam: 60, eigensinn: 55, nerven: 65, fitness: 60, oeff: 95,
+    name: 'Bürgermeisterin Anja Sommer', short: 'Frau Sommer', model: 'Business_Female_02', role: 'Wahlkampf mit Anti-Korruptions-Kurs', gehorsam: 60, eigensinn: 55, nerven: 65, fitness: 60, oeff: 95,
     look: { h: .98, b: .96, f: 1, skin: 0xe6b795, hair: 0x7a2f1c, hs: 'bob', top: 'suit', tc: 0x2c5f8a, front: 0xf6f3ec, legs: 0x23303f, shoes: 0x17181b },
     lines: {
       start: ['Die Leute sollen mich anfassen können. Das ist der ganze Punkt.', 'Kein Panzerglas. Kein Theater. Los.'], detour: ['Guten Tag! Schön, dass Sie da sind.', 'Moment, dort drüben winkt jemand.'], fan: ['Natürlich, was liegt Ihnen auf dem Herzen?', 'Gern! Und bitte wählen gehen.'],

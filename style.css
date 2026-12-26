@@ -59,3 +59,11 @@ div.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12p
 @media(min-width:701px) and (max-width:1150px){#vipbox{width:180px}}
 #cmd>div{flex-wrap:wrap;justify-content:center}#cmd .tips span{flex:none}
 .touchy #vipbox small{display:none}.touchy #vipbox{gap:2px}
+
+/* Karriere, Auftragsmappe, Rang */
+.job{display:flex;gap:12px;align-items:baseline;font-size:22px;border-left:5px solid var(--tie);padding-left:12px}.job i{font-style:normal;color:var(--sky);font-weight:700;font-size:17px}.mast{gap:14px}.acts.small{align-items:center}.acts.small span{color:var(--dim)}
+.sheet.one{grid-template-columns:minmax(0,1fr);max-width:960px;gap:20px}.stage h3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.stage h3 i{font-style:normal;width:32px;height:32px;display:grid;place-items:center;background:var(--coat);color:var(--shirt);font-size:17px}.stage small{font-weight:500;font-size:15px;color:#55534e;font-stretch:100%}.stage.far h3{color:#77746d}.stage.far h3 i{background:#a9a69d}
+.jobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.jobs>*{display:grid;gap:4px;align-content:start;padding:12px;border:1px solid #c9c5ba;border-radius:4px;line-height:1.25;font-weight:400}.jobs>div{background:#e6e2d8;color:#6a675f}.jobs button{background:#fff;color:var(--coat)}.jobs button:hover:not(:disabled){border-color:var(--coat)}.jobs button[aria-pressed=true]{border-color:var(--tie);box-shadow:inset 0 5px 0 var(--tie);padding-top:17px}.jobs span{font-size:14px}.jobs em{font-style:normal;font-weight:700;font-size:14px;margin-top:6px}.jobs button em{color:var(--tie)}
+.about{margin:4px 0 0;display:grid;gap:12px}.about dt{font-weight:800}.about dd{margin:0;color:#45433e}.legend{display:flex;gap:20px;font-size:14px}.legend i{display:inline-block;width:22px;height:5px;margin-right:7px;vertical-align:middle}.legend .a{background:#2f7fa8}.legend .b{background:#8e1f2f}#proute{cursor:default;height:clamp(200px,40vh,420px)}
+.rank{display:flex;gap:18px;align-items:center}.rank b{flex:none;width:74px;height:74px;display:grid;place-items:center;background:var(--tie);color:#fff;font-size:48px;font-weight:900;line-height:1}.rank+p{margin-top:-6px}
+@media(max-width:760px){.jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.jobs{grid-template-columns:minmax(0,1fr)}}
