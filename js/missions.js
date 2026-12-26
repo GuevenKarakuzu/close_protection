@@ -1,6 +1,6 @@
 // Aufträge als reine Daten: Klient, Etappen, Leute am Weg, Texte. Neue Aufträge kommen hier dazu.
 // Etappe: p = Weg, to = Knoten für Umwege, foe = Bereich, in dem der Angreifer lauert, rivals = Anteil am Weg, an dem Pöbler stehen
-import { legs as clubLegs, DEFAULT as CLUB_PLAN } from './clubplan.js';
+import { legs as clubLegs, DEFAULT as CLUB_PLAN } from './clubplan.js'; import { legs as witLegs, DEFAULT as WIT_PLAN } from './witplan.js';
 const HALL = { x: 94.4, z: -20 };
 export const SCALE = { x: 91.95, z: -20, y: .42, from: HALL };
 // Halte der Einkaufstour: vor den Ladentüren, am freien Stuhl im Café, am Taxi
@@ -166,6 +166,26 @@ export const MISSIONS = {
       back: 'Weiter geht es ab dem letzten Halt.', foe: 'Falks Leute! <kbd>Linke Taste</kbd> schlägt zu, drei Treffer schicken einen zu Boden. <kbd>G</kbd> sprüht, <kbd>Leertaste</kbd> halten deckt Sami.', tfoe: 'Falks Leute! „Schlag“ trifft, drei Treffer schicken einen zu Boden. „Mittel“ sprüht, „Decken“ halten schützt Sami.',
     },
   },
+  zeugin: {
+    id: 'zeugin', name: 'Dr. Reiter', lagen: 3, real: [.9, .9], wit: true, build: witLegs, legs: witLegs(WIT_PLAN), no: '2.2', stage: 2, title: 'Zeugin', client: 'reiter', time: 'rain', yaw: Math.PI / 2, pay: 2000, rep: 650, crowd: 26,
+    pace: 1.3, gap: [400, 500], kinds: ['photo'], style: { crowd: 26, meets: 0, look: 19, trig: [5, 7] }, props: ['court'],
+    intro: 'Bring Dr. Claudia Reiter von ihrer Wohnung zum Landgericht. Ihr früherer Konzern hätte gern, dass sie nie dort ankommt.',
+    brief: 'Dr. Reiter sagt heute gegen ihren früheren Konzern aus. In fünf Minuten ist Einlass. Man will sie nicht töten, man will sie verschwinden lassen.',
+    about: [['Klientin', 'Dr. Claudia Reiter, 48, Pharma-Managerin und Kronzeugin. Sie tut, was du sagst. Ihre Nerven sind dünn, seit nachts das Telefon klingelt.'], ['Was man hört', 'Die Nachbarin hat sich über einen Lieferwagen beschwert, der hier seit Tagen parkt. Geliefert hat er nie etwas.'], ['Worauf es ankommt', 'In einer engen Gasse seid ihr allein. Auf einer breiten Straße kann jeder neben euch anhalten. Such dir aus, was du besser im Griff hast.']],
+    he: 'Sie', way: 'Der Weg', again: 'Noch einmal', capped: '', met: 'Endlich weg', legend: ['Weg', ''],
+    hud: { meter: 'Nerven', own: 'geht zum Gericht', car: false }, end: { win: 'Dr. Reiter sitzt im Zeugenstand.', down: 'Du bist zu Boden gegangen.', lost: 'Dr. Reiter ist verletzt. Heute sagt sie nicht mehr aus.', van: 'Die Schiebetür ist zu. Dr. Reiter ist weg.' }, status: { photo: 'wird fotografiert', pushy: 'wird bedrängt' }, tips: {},
+    street: { answer: { hand: 'Ich warte auf meine Frau.' } },
+    own: { msg: { ask: ['Dr. Reiter bekommt eine Nachricht', 'Sieh dir die Leute ringsum an'], ok: 'Niemand Auffälliges. Sie steckt das Handy weg', bad: 'Du hast dich kaum umgesehen. Sie bleibt nervös' } },
+    hint: {
+      start: 'Bring Dr. Reiter zu Fuß zum Gericht. Sie geht euren geplanten Weg, mit <kbd>1</kbd> folgt sie dir genau. Sieh dir auch an, was am Straßenrand steht, nicht nur wer.', tstart: 'Bring Dr. Reiter zu Fuß zum Gericht. Sie geht euren geplanten Weg, mit „Folgen“ folgt sie dir genau. Sieh dir auch an, was am Straßenrand steht, nicht nur wer.',
+      order: 'Mit <kbd>2</kbd> wartet sie, bevor ihr auf eine breite Straße tretet. Dann siehst du zuerst, was kommt.', torder: 'Mit „Halt“ wartet sie, bevor ihr auf eine breite Straße tretet. Dann siehst du zuerst, was kommt.',
+      pushy: 'Der Anwalt des Konzerns will sie einschüchtern. Halte ihn mit <kbd>E</kbd> auf Abstand.', tpushy: 'Der Anwalt des Konzerns will sie einschüchtern. Sieh ihn an und tippe „Ansprechen“.', fan: 'Ein Fotograf. Das kostet Dr. Reiter Nerven. <kbd>E</kbd> weist ihn ab, <kbd>F</kbd> führt sie weiter.', tfan: 'Ein Fotograf. Das kostet Dr. Reiter Nerven. „Folgen“ führt sie weiter.',
+      truck: 'Der Transporter kommt. Bring sie von der Fahrbahn weg, je weiter, desto besser. <kbd>1</kbd> folgt sie dir.', ttruck: 'Der Transporter kommt. Bring sie von der Fahrbahn weg, je weiter, desto besser. Mit „Folgen“ geht sie mit dir.',
+      taken: 'Sie ziehen sie zum Wagen! Schlag auf den, der sie festhält. Mit <kbd>3</kbd> macht sie sich schwer, das bremst ihn.', ttaken: 'Sie ziehen sie zum Wagen! Schlag auf den, der sie festhält. Mit „Runter“ macht sie sich schwer, das bremst ihn.',
+      foe: 'Entführung! <kbd>Linke Taste</kbd> schlägt zu, <kbd>G</kbd> sprüht, <kbd>Leertaste</kbd> halten: Du stellst dich vor sie, dann kommt keiner heran.', tfoe: 'Entführung! „Schlag“ trifft, „Mittel“ sprüht, „Decken“ halten: Du stellst dich vor sie, dann kommt keiner heran.',
+      nerv: 'Ihr versagen die Nerven. Mit <kbd>1</kbd> nimmst du sie mit.', tnerv: 'Ihr versagen die Nerven. Mit „Folgen“ nimmst du sie mit.', back: '',
+    },
+  },
   sommer: {
     id: 'sommer', no: '4.1', stage: 4, title: 'Weg ins Bürgermeisteramt', client: 'anja', time: 'evening', plan: true, intro: 'Bring Bürgermeisterin Anja Sommer durch die Altstadt zum Wagen. Nicht jeder hier meint es gut.',
     hud: { meter: 'Bürgernähe', own: 'geht ihren Weg', car: true }, end: { win: 'Am Wagen. Alle vollzählig.', down: 'Du bist zu Boden gegangen.', lost: 'Sie sind an ihr drangekommen.' }, status: { photo: 'macht ein Foto', chat: 'plaudert', gripe: 'hört zu' }, hint: {},
@@ -178,6 +198,16 @@ export const STREET = {
   answer: { runner: 'Mein Bus! Lassen Sie mich!', gift: 'Schade. Dann eben nicht.', way: 'Ah, am Markt links. Danke!', shadow: 'Ich? Ich wohne hier vorne.', hand: 'Ich wollte nur ein Bild machen.' }, ask: { runner: 'Langsam! Hier lang, bitte.', gift: 'Danke, wir nehmen nichts an.', way: 'Am Markt links, dann sehen Sie es.', shadow: 'Kann ich Ihnen helfen?', hand: 'Hände bitte so, dass ich sie sehe.' },
 };
 export const TALK = {
+  reiter: {
+    call: { photo: ['Frau Dr. Reiter! Ein Bild für die Zeitung!', 'Hierher schauen, bitte! Frau Doktor!'], chat: ['Frau Dr. Reiter?'], pushy: ['Frau Doktor. Ein Wort, bevor Sie da hineingehen.', 'Claudia. Schön, dass wir uns noch einmal sehen.'] },
+    talk: { photo: ['Wie fühlen Sie sich? Haben Sie Angst?', 'Noch eins, mit Blick zum Gericht.'], chat: ['Viel Glück heute.'], pushy: ['Denken Sie an Ihre Abfindung. Und an Ihre Tochter.', 'Sie waren immer vernünftig. Seien Sie es auch heute.'] },
+    bye: { photo: ['Danke, das reicht schon.', 'Morgen auf Seite eins!'], chat: ['Alles Gute.'], pushy: ['Überlegen Sie es sich gut. Guten Tag.', 'Wir sehen uns drinnen.'] },
+    vip: { window: ['Einen Moment.'], stall: ['Einen Moment.'], photo: ['Bitte, nicht jetzt.', 'Kein Kommentar.'], chat: ['Danke.'], pushy: ['Lassen Sie mich in Ruhe.', 'Ich habe Ihnen nichts mehr zu sagen.'], cut: ['Ich muss weiter.', 'Bitte. Ich kann das jetzt nicht.'], refuse: ['Keine Fotos, bitte. Treten Sie zurück.', 'Frau Dr. Reiter sagt heute nur vor Gericht etwas.'] },
+    civ: ['Alles gut, ich will nur ins Trockene.', 'Ja? Ich wohne hier.', 'Bei dem Wetter? Ich bin gleich weg.'], who: ['Fotografin', 'Fotograf'], ward: ['Abstand. Das Gespräch ist beendet.', 'Alles Weitere vor dem Richter. Gehen Sie.'], deny: ['Ich brauche einen Moment.'],
+    msg: ['Sie schreiben mir schon wieder. „Noch können Sie umdrehen.“', '„Schönes Foto von Ihrer Tochter.“ Woher haben die das?'], gift: ['Frau Dr. Reiter? Das soll ich Ihnen geben.', 'Eine Sendung für Sie. Nur kurz in die Hand nehmen.'], given: ['Da ist ein Foto drin. Von meinem Haus.', 'Kein Absender. Bitte nehmen Sie das weg.'],
+    nerv: ['Ich kann das nicht. Ich kann da nicht hinein.', 'Und wenn sie recht haben? Wenn ich einfach umdrehe?', 'Ich brauche einen Moment.'],
+    eye: ['Weißer Transporter, biegt gerade in die Altstadt ein. Das ist er.', 'Der Transporter ist wieder da. Er kommt zu euch, wenige Sekunden.'], taken: ['Lassen Sie mich los!', 'Hilfe! Nein, nein, nein!'], men: ['Rein mit ihr! Schnell!', 'Schnapp sie dir, ich nehme den Aufpasser!'], off: ['Weg hier! Fahr, fahr, fahr!'], lurk: ['Sie warten auf euch. Ihr müsst nicht dort entlang.'],
+  },
   anja: {
     call: { photo: ['Frau Sommer! Ein schnelles Foto?', 'Darf ich ein Bild machen? Meine Mutter glaubt mir das nie.'], chat: ['Frau Sommer, haben Sie eine Minute?', 'Schön, Sie mal ohne Bühne zu sehen!'], gripe: ['Frau Sommer, so geht das nicht weiter!', 'Moment mal, Sie sind doch die Bürgermeisterin?'] },
     talk: { photo: ['Einmal lächeln, bitte.', 'Noch eins, zur Sicherheit.'], chat: ['Der neue Spielplatz ist wirklich schön geworden.', 'Meine Tochter will jetzt auch in die Politik.'], gripe: ['Seit März ist die Straße aufgerissen. Seit März!', 'Drei Anträge, keine Antwort. Das ist doch kein Zustand.'] },

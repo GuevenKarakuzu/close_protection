@@ -19,7 +19,7 @@ export const loadSet = ids => Promise.all(ids.map(id => LIB.load(id)));
 // Kleiderschrank: verteilt Passanten gleichmäßig. Muss ein Modell doppelt ran, bekommt es andere Kleiderfarben.
 const TINTS = [0x8fa6c8, 0xc98f7a, 0x9db58a, 0xd8c08a, 0x8a8f98, 0xb08fb8, 0x7fb0ad, 0xd9a0a0];
 export const wardrobe = {
-  used: {}, worn: null, take(id) { const n = k => this.used[k]?.size || 0; if (!id) { const C = MODELS.crowd.filter(k => k !== this.worn), m = Math.min(...C.map(n)), L = C.filter(k => n(k) === m); id = L[Math.random() * L.length | 0]; } const S = this.used[id] ??= new Set(); let v = 0; while (S.has(v)) v++; S.add(v); return [id, v]; },
+  used: {}, worn: null, vip: null, take(id) { const n = k => this.used[k]?.size || 0; if (!id) { const C = MODELS.crowd.filter(k => k !== this.worn && k !== this.vip), m = Math.min(...C.map(n)), L = C.filter(k => n(k) === m); id = L[Math.random() * L.length | 0]; } const S = this.used[id] ??= new Set(); let v = 0; while (S.has(v)) v++; S.add(v); return [id, v]; },
   drop(r) { if (r.civ) this.used[r.id]?.delete(r.v); },
 };
 function dress(id, v, base, hex) { // Farbe nur auf Stoff, Hauttöne bleiben

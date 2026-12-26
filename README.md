@@ -11,6 +11,7 @@ Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser na
 | 1.3 | Baustellenbesuch, Dieter Hallmann | spielbar |
 | 1.4 | Kampfnacht, Kevin Brandt (Prüfung) | spielbar |
 | 2.1 | Clubnacht, Sami Aydın (erster Einsatzplan) | spielbar |
+| 2.2 | Zeugin, Dr. Claudia Reiter (Risiko-Karte, Entführungsversuch) | spielbar |
 | 4.1 | Weg ins Bürgermeisteramt, Anja Sommer | spielbar als Probeeinsatz |
 
 Was du trägst und dabeihast, richtet sich nach der Stufe des Auftrags. Ein neuer Auftrag ist ein Eintrag in `js/missions.js` und in `STAGES` (`js/career.js`).
@@ -66,6 +67,7 @@ Gamepad und Touch werden unterstützt.
 - `js/materials.js` Pflaster mit Parallax und Pfützen, Glas mit berechneten Innenräumen, Laub
 - `js/town.js` Altstadt, `js/roadcity.js` Fahrstadt, `js/cityhall.js` Bürgermeisteramt, `js/cars.js` Fahrzeuge
 - `js/clubmap.js`, `js/clubplan.js`, `js/club.js`, `js/clubscene.js` Clubnacht: Grundrisse, Einsatzplan mit Etappen, Verhalten (Lärm, Falk, Stromausfall, Überfall je nach Plan), Ansicht
+- `js/witplan.js`, `js/wit.js` Zeugin: Wegplanung mit Risiko-Ebenen und Fahrspuren, Transporter und Entführungsversuch
 - `js/actors.js` Figuren, Mocap-Überblendung, Arm-IK
 - `tools/` Aufbereitung der Quelldaten zu `assets/`
 
@@ -75,7 +77,7 @@ Gamepad und Touch werden unterstützt.
 npm test
 ```
 
-`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `node test/night.mjs wach 4` die Kampfnacht, `node test/club.mjs wach 6` die Clubnacht in allen Planvarianten, `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright), Szene `cslide` prüft je Auftrag, dass niemand gleitet.
+`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `node test/night.mjs wach 4` die Kampfnacht, `node test/club.mjs wach 6` die Clubnacht in allen Planvarianten, `node test/wit.mjs wach 18` die Zeugin auf verschiedenen Wegen, `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright), Szene `cslide` prüft je Auftrag, dass niemand gleitet.
 
 ## Quellen und Lizenzen
 

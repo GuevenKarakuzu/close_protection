@@ -5,6 +5,7 @@ export const bx = (w, h, d, x, y, z, c) => { const g = new THREE.BoxGeometry(w, 
 export const mesh = (L, o = {}) => { const m = new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, ...o })); m.castShadow = m.receiveShadow = true; return m; };
 export const sign = (t, w, h, x, y, z, ry, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .6, ...o })); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; return m; };
 export const text = (g, s, x, y, max, font, c) => { g.font = font; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y, max); };
+const COURT = { z: -33.9, b: -52.02 }; // Vorder- und Rückseite des Gerichts
 export function buildPlaces() {
   const all = new THREE.Group(), E = Math.PI / 2;
   // Altenburger Hof: Vordach, Teppich, Schild
@@ -35,5 +36,9 @@ export function buildPlaces() {
   // Taxi am Ring
   const tx = new THREE.Group(), { body, rest } = carGeo('sedan'), T = SOLID.taxi; for (const [g, m] of [[body, new THREE.MeshPhysicalMaterial({ color: 0xe9ddb4, roughness: .35, metalness: .05, clearcoat: 1, clearcoatRoughness: .08 })], [rest, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .3 })]]) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; tx.add(o); }
   const bb = new THREE.Box3().setFromObject(tx), tp = plate(256, 84, (g, w, h) => { g.fillStyle = '#ffd23c'; g.fillRect(0, 0, w, h); text(g, 'TAXI', w / 2, h / 2 + 4, w - 40, '900 62px Archivo, Arial, sans-serif', '#15161a'); }); for (const s of [0, Math.PI]) { const q = sign(tp, .5, .165, 0, bb.max.y + .08, s ? -.071 : .071, s, { emissive: 0xffffff, emissiveMap: tp, emissiveIntensity: .7 }); tx.add(q); } tx.add(mesh([bx(.53, .18, .13, 0, bb.max.y + .08, 0, 0x15161a)])); tx.position.set(T.x, -.06, T.z); tx.rotation.y = E; tx.visible = false; all.add(tx);
-  return { group: all, sets: { podium: st, shops: sh, taxi: tx }, show };
+  // Landgericht: Schriftzug, Wappentafel und Seiteneingang
+  const ct = new THREE.Group(); ct.visible = false; all.add(ct); const lt = plate(1536, 170, (g, w, h) => { g.fillStyle = '#2b2d33'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b8924a'; g.lineWidth = 6; g.strokeRect(9, 9, w - 18, h - 18); text(g, 'LANDGERICHT ALTENBURG', w / 2, h / 2 + 6, w - 90, '700 104px Georgia, serif', '#f0e3c4'); }); ct.add(mesh([bx(7.4, .92, .12, 56, 4.05, COURT.z, 0x2b2d33)]), sign(lt, 7.3, .81, 56, 4.05, COURT.z + .07, 0));
+  const tb = plate(512, 640, (g, w, h) => { g.fillStyle = '#d9d4c6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2b2d33'; g.lineWidth = 10; g.strokeRect(16, 16, w - 32, h - 32); text(g, 'Landgericht', w / 2, 110, w - 80, '700 64px Georgia, serif', '#1c1d22'); g.fillStyle = '#a3263a'; g.fillRect(90, 165, w - 180, 8); text(g, 'Saal 1', w / 2, 255, w - 80, '700 58px Georgia, serif', '#1c1d22'); text(g, 'Einlass mit', w / 2, 380, w - 80, '500 44px Archivo, Arial, sans-serif', '#3a3b40'); text(g, 'Ausweiskontrolle', w / 2, 440, w - 80, '500 44px Archivo, Arial, sans-serif', '#3a3b40'); text(g, 'Keine Aufnahmen', w / 2, 545, w - 80, '700 42px Archivo, Arial, sans-serif', '#a3263a'); }); ct.add(sign(tb, .8, 1, 58.6, 1.75, COURT.z + .06, 0), sign(tb, .7, .875, 57.7, 1.8, COURT.b - .06, Math.PI));
+  ct.add(mesh([bx(1.9, .12, 1.0, 56, 2.72, COURT.b - .5, 0x2b2d33), bx(1.5, 2.5, .08, 56, 1.25, COURT.b - .04, 0x3a2a20), bx(.03, 2.4, .1, 56, 1.25, COURT.b - .05, 0x17110d), bx(1.8, .1, .5, 56, .05, COURT.b - .25, 0x8a8780), bx(.05, .24, .06, 56.12, 1.1, COURT.b - .11, 0xb8924a)]));
+  return { group: all, sets: { podium: st, shops: sh, taxi: tx, court: ct }, show };
 }

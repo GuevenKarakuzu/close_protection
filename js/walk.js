@@ -1,5 +1,5 @@
 // Laufphase als reine Simulation: gehen, begleiten, abwehren, decken. Kein Rendering, läuft auch in Node (test/walkbot.mjs).
-import { rng, clamp, dist, yawTo, angDiff, NODES, ADJ, edgeOf, BOUNDS, shortest } from './world.js'; import { SCALE } from './missions.js'; import { tour, BYS } from './tour.js'; import { lagen } from './lagen.js'; import { bau } from './bau.js'; import { night } from './night.js'; import { club } from './club.js'; import { GEAR, kitFor } from './kit.js'; import { STYLES, DEFAULT, walkOf, footPath, spot, measure, along } from './plan.js';
+import { rng, clamp, dist, yawTo, angDiff, NODES, ADJ, edgeOf, BOUNDS, shortest } from './world.js'; import { SCALE } from './missions.js'; import { tour, BYS } from './tour.js'; import { lagen } from './lagen.js'; import { bau } from './bau.js'; import { night } from './night.js'; import { club } from './club.js'; import { wit } from './wit.js'; import { GEAR, kitFor } from './kit.js'; import { STYLES, DEFAULT, walkOf, footPath, spot, measure, along } from './plan.js';
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 export const CREW = ['Male_Adult_17', 'Male_Adult_12', 'Male_Adult_16', 'Male_Adult_04'];
 export const SPEED = { walk: 1.5, vip: 1.15, sprint: 5.5, shield: 1.3 };
@@ -20,7 +20,7 @@ export class Walk {
     const kit = this.kit = kitFor(mission); this.gear = kit.gear.map(([k, n]) => ({ k, n })); this.sel = 0; this.drawn = null; this.tool = null; this.aimYaw = 0; this.busy = 0;
     this.car = mission ? null : plan.car; this.style = mission?.style || STYLES[plan.walk]; this.legs = mission?.build?.(plan) || mission?.legs || [{ p: walkOf(plan).p, to: plan.car, foe: [.25, .85] }]; const a = spot(this.legs[0].p[0]);
     this.player = this.ent('player', a.x + .2, a.z + 1.6, { hp: 100, stam: 1 }); this.vip = this.ent('vip', a.x + 1.5, a.z + 1.2, { hp: 100 }); this.player.yaw = this.vip.yaw = mission?.yaw ?? Math.PI * .5;
-    this.nfoe = seed % 6; if (!mission) nav.wipe(); this.setLeg(0); if (mission?.weigh) this.audience(); if (mission?.tour) this.setupTour(); if (mission?.real) this.setupLagen(); if (mission?.site) this.setupSite(hat); if (mission?.night) this.setupNight(plan); if (!mission && plan.prep === 'mira') this.ally = this.ent('ally', a.x - .8, a.z + 2.6, { yaw: Math.PI * .5, cool: 0 }); for (let i = 0; i < crowd; i++) this.addWalker(true);
+    this.nfoe = seed % 6; if (!mission) nav.wipe(); this.setLeg(0); if (mission?.weigh) this.audience(); if (mission?.tour) this.setupTour(); if (mission?.real) this.setupLagen(); if (mission?.site) this.setupSite(hat); if (mission?.night) this.setupNight(plan); if (mission?.wit) this.setupWit(plan); if (!mission && plan.prep === 'mira') this.ally = this.ent('ally', a.x - .8, a.z + 2.6, { yaw: Math.PI * .5, cool: 0 }); for (let i = 0; i < crowd; i++) this.addWalker(true);
   }
   // Eine Etappe: Weg, Schaufenster, Begegnungen, Pöbler und höchstens ein Angreifer
   setLeg(i) {
@@ -69,7 +69,7 @@ export class Walk {
 
   step(dt, inp) {
     this.t += dt; this.cam = inp.yaw; if (this.over) { for (const e of this.ents) { this.moveStep(e, dt); this.steer(e, 0, 0, dt, 5); this.move(e, dt); } return; }
-    for (const e of this.ents) this.moveStep(e, dt); this.playerStep(dt, inp); if (this.crane) this.siteStep(dt); this.crewStep(dt); if (this.real) this.lageStep(dt); this.scene ? this.scene.k ? this.stopStep(dt) : this.weighStep(dt) : this.vipStep(dt); if (this.m?.night) this.nightStep(dt); for (const e of this.ents) { if (e.role === 'civ') this.civStep(e, dt); else if (e.role === 'foe') this.foeStep(e, dt); else if (e.role === 'ally') this.allyStep(e, dt); }
+    for (const e of this.ents) this.moveStep(e, dt); this.playerStep(dt, inp); if (this.crane) this.siteStep(dt); this.crewStep(dt); if (this.real) this.lageStep(dt); this.scene ? this.scene.k ? this.stopStep(dt) : this.weighStep(dt) : this.vipStep(dt); if (this.m?.night) this.nightStep(dt); if (this.m?.wit) this.witStep(dt); for (const e of this.ents) { if (e.role === 'civ') this.civStep(e, dt); else if (e.role === 'foe') this.foeStep(e, dt); else if (e.role === 'ally') this.allyStep(e, dt); }
     for (const e of this.ents) this.move(e, dt); this.separate(); this.ents = this.ents.filter(e => !e.gone); this.director(dt);
     if (this.vip.hp <= 0) this.end(false); else if (dist(this.vip, this.goal) < 2.6 && dist(this.player, this.goal) < 4.5 && !this.alarm && !this.scene && !this.hot && !(this.real && !this.struck && this.leg === this.real.leg)) { if (this.leg < this.legs.length - 1) this.legs[this.leg].scene ? this.startStop() : this.startWeigh(); else this.end(true); }
   }
@@ -130,11 +130,11 @@ export class Walk {
   // Ansprechen: Wer ertappt ist, dreht oft ab. Sonst greift er sofort an
   talk(e) {
     if (!e || dist(e, this.player) > 6) return; if (this.m?.night && this.nightTalk(e)) return; if (e.lage) return this.answer(e); if (e.state === 'lurk' || e.bys && e.stand) return this.confront(e); if (e.crew && e.crew === this.hot) { if (this.hot.rage) return this.sooth(e); if (dist(this.player, e.crew.lead) < 3.4 && e.crew.heat < .85) this.settle('calm'); else this.ev('late', { near: e.crew.heat < .85 }); return; }
-    if (e.state === 'watch') { e.obs = 9; this.suspect = { n: e.n, known: 1, back: false }; this.stats.prevented++; this.leave(e); return this.ev('talk', { e, r: 'gone', tip: this.tip() }); } if (e.fan?.kind === 'pushy') { this.liked(3); this.bye(e); e.wait2 = 1.2; return this.ev('ward', { e }); } if (e.fan?.st === 'come') { this.liked(-5); this.bye(e); e.wait2 = 1.4; return this.ev('refuse', { e }); } if (e.role !== 'foe') { e.obs = 9; e.wait2 = 1.6; return this.ev('talk', { e, r: 'civ' }); } if (e.state !== 'stalk') return; e.obs = 9;
+    if (e.state === 'watch') { e.obs = 9; this.suspect = { n: e.n, known: 1, back: false }; this.stats.prevented++; this.leave(e); return this.ev('talk', { e, r: 'gone', tip: this.tip() }); } if (e.fan?.kind === 'pushy') { this.liked(3); this.bye(e); e.wait2 = 1.2; return this.ev('ward', { e }); } if (e.fan?.st === 'come') { this.liked(this.m?.wit ? 3 : -5); this.bye(e); e.wait2 = 1.4; return this.ev('refuse', { e }); } if (this.m?.wit && e.fan?.st === 'with') return this.cut(); if (e.role !== 'foe') { e.obs = 9; e.wait2 = 1.6; return this.ev('talk', { e, r: 'civ' }); } if (e.state !== 'stalk') return; e.obs = 9;
     e.known = 1; this.ev('talk', { e, r: 'attack' }); this.rush(e, 5);
   }
   liked(n) { this.stats.folk = clamp(this.stats.folk + n, 0, 100); }
-  bye(e) { e.fan = null; e.gest = null; e.obs = 0; if (this.meet === e) this.meet = null; }
+  bye(e) { e.fan = null; e.gest = null; e.obs = 0; if (this.meet === e) this.meet = null; if (e === this.lenz || e.lead) this.walkOff(e); }
   // Gespräch abbrechen: anteilig etwas gewonnen, aber es wirkt unhöflich
   cut() { if (this.hot) return this.hot.rage ? this.order('follow') : void this.pull(); const e = this.meet; if (!e) return; if (e.fan.kind === 'pushy') { this.bye(e); return this.ev('cut', { e }); } const M = MEETS[e.fan.kind]; this.liked(M.gain * e.fan.t / M.dur * .6 - 6); this.bye(e); this.ev('cut', { e }); }
   // Ein Passant in der Nähe entdeckt sie. Nur wenn keiner da ist, kommt jemand dazu
@@ -146,8 +146,8 @@ export class Walk {
   fanStep(e, dt) {
     const v = this.vip, f = e.fan, d = dist(e, v); e.look = v; if (this.alarm) { this.bye(e); return; }
     if (f.st === 'with') {
-      f.t += dt; this.steer(e, 0, 0, dt, 9); this.turn(e, yawTo(v.x - e.x, v.z - e.z), 9, dt); e.gest = f.kind === 'photo' || f.kind === 'pushy' ? '_take_picture' : f.kind === 'gripe' ? 'm_gestic_talk_angry_01' : '_gestic_talk_neutral_01';
-      if (f.t >= MEETS[f.kind].dur) { const kind = f.kind; this.liked(MEETS[kind].gain); if (kind !== 'pushy') this.stats.met++; this.bye(e); this.ev('met', { e, kind }); } return;
+      f.t += dt; this.steer(e, 0, 0, dt, 9); this.turn(e, yawTo(v.x - e.x, v.z - e.z), 9, dt); e.gest = e === this.lenz ? '_gestic_talk_neutral_01' : f.kind === 'photo' || f.kind === 'pushy' ? '_take_picture' : f.kind === 'gripe' ? 'm_gestic_talk_angry_01' : '_gestic_talk_neutral_01';
+      if (f.t >= MEETS[f.kind].dur) { const kind = f.kind; this.liked(MEETS[kind].gain); if (kind !== 'pushy') this.stats.met++; if (this.m?.wit && kind !== 'pushy') this.liked(-26); this.bye(e); this.ev('met', { e, kind }); } return;
     }
     f.wait += dt; if (d < 8 && !f.said) { f.said = 1; this.ev('call', { e, kind: f.kind, x: e.x, z: e.z }); } if (f.wait > 28) { if (f.said && f.kind !== 'pushy') this.liked(-4); this.bye(e); if (f.said && f.kind !== 'pushy') this.ev('missed', { e }); return; }
     const busy = this.shield || this.cmd === 'down' || (this.meet && this.meet !== e); if (this.go(e, v.x, v.z, f.kind === 'pushy' ? 2 : d > 5 ? 1.5 + v.spd * .4 : 1.2 + v.spd * .6, dt, busy ? 2.6 : 1.4, 6)) this.turn(e, yawTo(v.x - e.x, v.z - e.z), 8, dt);
@@ -199,13 +199,13 @@ export class Walk {
   }
   flee(e) { e.state = 'flee'; const n = Object.values(NODES).map(q => ({ x: q[0], z: q[1] })).filter(q => dist(q, this.player) > 40).sort((a, b) => dist(a, e) - dist(b, e))[0]; e.gx = n.x; e.gz = clamp(n.z, -55.5, 47);}
   vipStep(dt) {
-    const v = this.vip, p = this.player, d = dist(v, p); v.stag = Math.max(0, v.stag - dt); v.crouch = this.shield || this.cmd === 'down' ? 1 : 0; const th = this.near(); v.look = th && this.alarm ? th : d < 5 && p.spd < .3 ? p : null;
+    const v = this.vip, p = this.player, d = dist(v, p); v.stag = Math.max(0, v.stag - dt); if (this.held) return this.dragged(dt); v.crouch = this.shield || this.cmd === 'down' ? 1 : 0; const th = this.near(); v.look = th && this.alarm ? th : d < 5 && p.spd < .3 ? p : null;
     if (this.shield && this.meet) this.cut();
     if (this.shield) { v.gest = null; const [x, z] = v.push || [0, 0]; this.steer(v, x * .8, z * .8, dt, 8); if (th) this.turn(v, yawTo(v.x - th.x, v.z - th.z), 6, dt); return; }
     if (this.hot) { // lässt sich nicht lange bitten
       const e = this.hot.lead, d = dist(v, e); v.look = e; v.gest = d < 3.4 ? 'm_gestic_talk_angry_01' : null; if (d > 1.7 && this.cmd !== 'halt' && this.cmd !== 'down') return void this.go(v, e.x, e.z, 1.5, dt, 1.5, 7); this.steer(v, 0, 0, dt, 9); return this.turn(v, yawTo(e.x - v.x, e.z - v.z), 8, dt);
     }
-    const m = this.meet; v.gest = null; if (this.lage?.hold && !m && this.cmd === 'free' && !this.alarm) { const l = this.lage, o = l.k === 'glass' ? l : l.k === 'van' ? this.van : l.e; if (l.k === 'msg') v.gest = '_cell_phone_textmessage'; else if (o) { v.look = o; this.turn(v, yawTo(o.x - v.x, o.z - v.z), 5, dt); } return this.steer(v, 0, 0, dt, 8); }
+    const m = this.meet; v.gest = null; if (this.pause > 0) { v.gest = '_idle_look_around_01'; return this.steer(v, 0, 0, dt, 8); } if (this.lage?.hold && !m && this.cmd === 'free' && !this.alarm) { const l = this.lage, o = l.k === 'glass' ? l : l.k === 'van' ? this.van : l.e; if (l.k === 'msg') v.gest = '_cell_phone_textmessage'; else if (o) { v.look = o; this.turn(v, yawTo(o.x - v.x, o.z - v.z), 5, dt); } return this.steer(v, 0, 0, dt, 8); }
     if (m && this.cmd === 'down') this.cut(); else if (m) { v.look = m; this.turn(v, yawTo(m.x - v.x, m.z - v.z), 7, dt); v.gest = m.fan.kind === 'photo' ? null : m.fan.t % 5 > 2.6 ? '_gestic_talk_neutral_01' : null; return this.steer(v, 0, 0, dt, 8); }
     if (this.cmd === 'halt' || this.cmd === 'down') { if (th && this.alarm) this.turn(v, yawTo(v.x - th.x, v.z - th.z), 5, dt); return this.steer(v, 0, 0, dt, 8); }
     if (this.cmd === 'free' && !this.alarm) return this.stroll(dt);
@@ -223,7 +223,7 @@ export class Walk {
   }
   // Wer die Route verlässt, bekommt vom Standort aus eine neue. Offene Angriffe wandern mit
   reroute() {
-    const L = this.legs[this.leg], to = L.to, p = this.vip; if (this.m?.site || this.m?.night) { this.path = measure([{ x: p.x, z: p.z }, ...(this.nav.path(p.x, p.z, L.end.x, L.end.z) || [L.end])]); this.len = this.path.at(-1).s; this.goal = this.path.at(-1); this.prog = 0; this.stops = []; this.meets = []; this.cross = null; return this.ev('reroute'); } const C = Object.entries(NODES).map(([k, q]) => ({ k, d: Math.hypot(q[0] - p.x, q[1] - p.z) })).sort((a, b) => a.d - b.d).slice(0, 5).map(o => ({ ...o, c: o.d + shortest(o.k, to).len + (this.nav.walkLine(p.x, p.z, ...NODES[o.k]) ? 0 : 60) })).sort((a, b) => a.c - b.c)[0]; const rest = Math.max(1, this.len - this.prog), W = this.waves.map(w => ({ n: w.n, f: clamp((w.s - this.prog) / rest, .12, .9) }));
+    const L = this.legs[this.leg], to = L.to, p = this.vip; if (this.m?.site || this.m?.night || this.m?.wit) { this.path = measure([{ x: p.x, z: p.z }, ...(this.nav.path(p.x, p.z, L.end.x, L.end.z) || [L.end])]); this.len = this.path.at(-1).s; this.goal = this.path.at(-1); this.prog = 0; this.stops = []; this.meets = []; this.cross = null; return this.ev('reroute'); } const C = Object.entries(NODES).map(([k, q]) => ({ k, d: Math.hypot(q[0] - p.x, q[1] - p.z) })).sort((a, b) => a.d - b.d).slice(0, 5).map(o => ({ ...o, c: o.d + shortest(o.k, to).len + (this.nav.walkLine(p.x, p.z, ...NODES[o.k]) ? 0 : 60) })).sort((a, b) => a.c - b.c)[0]; const rest = Math.max(1, this.len - this.prog), W = this.waves.map(w => ({ n: w.n, f: clamp((w.s - this.prog) / rest, .12, .9) }));
     if (this.van) this.van.s = null; this.path = measure([{ x: p.x, z: p.z }, ...shortest(C.k, to).path.map(spot), ...(L.via || []).map(spot), ...(L.end ? [{ ...L.end }] : [])]); this.len = this.path.at(-1).s; this.goal = this.path.at(-1); this.prog = 0; this.stops = this.pickStops(); this.waves = W.map(w => ({ n: w.n, s: w.f * this.len })); this.meets = this.meets.map((m, i) => ({ kind: m.kind, s: this.len * (i + .5) / this.meets.length })); this.ev('reroute');
   }
   civStep(e, dt) {
@@ -248,9 +248,9 @@ export class Walk {
     // Angriff
     if (this.shield && dist(e, this.player) < 1.25) { const k = dist(e, this.player) || 1; e.kx += (e.x - this.player.x) / k * 5; e.kz += (e.z - this.player.z) / k * 5; e.stag = .7; e.jolt = 1; e.grab = false; e.hits = (e.hits || 0) + .75; this.ev('blocked', { x: e.x, z: e.z }); if (e.hits >= 3) this.wound(e, this.player, 0); return; }
     if (e.duel > 0) { // Wer getroffen wurde, geht erst einmal auf dich los
-      const p = this.player; e.duel -= dt; e.grab = false; e.look = p; e.wind -= dt; if (dist(e, p) > 1.05) this.go(e, p.x, p.z, 3.4, dt, .9, 7); else { this.steer(e, 0, 0, dt, 10); this.turn(e, yawTo(p.x - e.x, p.z - e.z), 14, dt); if (e.wind <= 0 && !e.mv) { e.wind = this.R.range(1.1, 1.7); this.move1(e, this.R() < .5 ? 'jab' : 'cross', p); } } return;
+      const p = this.player; e.duel = e.wache ? 9 : e.duel - dt; e.grab = false; e.back = 0; e.look = p; e.wind -= dt; if (dist(e, p) > 1.05) this.go(e, p.x, p.z, 3.4, dt, .9, 7); else { this.steer(e, 0, 0, dt, 10); this.turn(e, yawTo(p.x - e.x, p.z - e.z), 14, dt); if (e.wind <= 0 && !e.mv) { e.wind = this.R.range(1.1, 1.7); this.move1(e, this.R() < .5 ? 'jab' : 'cross', p); } } return;
     }
-    if (e.hold) return this.holdStep(e, dt);
+    if (e.hold) return this.holdStep(e, dt); if (e.kid) return this.kidStep(e, dt);
     if (d > .95) { this.go(e, v.x, v.z, 3.9, dt, .8, 6); e.wind = .38; e.grab = d < 1.7; } else { this.steer(e, v.vx, v.vz, dt, 10); this.turn(e, yawTo(v.x - e.x, v.z - e.z), 14, dt); e.grab = true; e.wind -= dt; if (e.wind <= 0) { e.wind = 1.1; v.hp -= (this.cmd === 'down' ? 10 : 17) * (e.prop === 'iron' ? 1.35 : 1); v.jolt = 1; v.stag = .5; v.kx += (v.x - e.x) * 2.5; v.kz += (v.z - e.z) * 2.5; this.stats.hits++; this.ev('hurt', { x: e.x, z: e.z }); if (this.m?.boxer && !this.m.night && v.hp > 0 && !v.mv && this.R() < .7) { this.move1(v, 'cross', e); v.hp -= 7; v.stag = 0; this.stats.self++; this.ev('fist'); } } }
   }
   director(dt) {
@@ -264,10 +264,10 @@ export class Walk {
   spawn(i) { for (let k = 0; k < 30; k++) { const back = this.R() < .3, c = this.at(clamp(this.prog + (back ? -13 : this.style.look) + this.R.range(-2, 3), 0, this.len)), x = c.x + this.R.range(-4, 4), z = c.z + this.R.range(-3.6, 3.6); if (this.nav.free(x, z) && Math.hypot(x - this.vip.x, z - this.vip.z) > 8 && this.nav.walkLine(x, z, c.x, c.z)) { const S = this.suspect; return this.ent('foe', x, z, { n: S ? S.n : this.nfoe++, known: S?.known, state: 'stalk', trig: this.R.range(...this.style.trig), yaw: yawTo(this.vip.x - x, this.vip.z - z) }); } } }
   move(e, dt) {
     if (e.fixed) return; e.x += (e.vx + e.kx) * dt; e.z += (e.vz + e.kz) * dt; const f = Math.exp(-5.5 * dt); e.kx *= f; e.kz *= f; this.nav.collide(e, e.r); e.spd = Math.hypot(e.vx, e.vz);
-    if (e.role !== 'player' && e.spd > .3 && !e.stag && !(e === this.vip && this.shield)) this.turn(e, yawTo(e.vx, e.vz), 9, dt);
+    if (e.role !== 'player' && e.spd > .3 && !e.stag && !e.back && !(e === this.vip && this.shield)) this.turn(e, yawTo(e.vx, e.vz), 9, dt);
   }
   separate() { // Der Spieler wird nie blockiert, andere weichen
     const A = this.ents, w = e => e.fixed ? 0 : e.role === 'player' ? .06 : e.role === 'vip' ? .35 : 1; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (a.state === 'down' || b.state === 'down') continue; const dx = b.x - a.x, dz = b.z - a.z, m = (this.shield && a.role !== 'civ' && b.role !== 'civ' && a.role !== 'foe' && b.role !== 'foe') ? .4 : .54, d = Math.hypot(dx, dz); if (d >= m || d < 1e-5) continue; const s = w(a) + w(b); if (!s) continue; const k = (m - d) / d / s; a.x -= dx * k * w(a); a.z -= dz * k * w(a); b.x += dx * k * w(b); b.z += dz * k * w(b); }
   }
 }
-tour(Walk); lagen(Walk); bau(Walk); night(Walk); club(Walk);
+tour(Walk); lagen(Walk); bau(Walk); night(Walk); club(Walk); wit(Walk);

@@ -1,5 +1,11 @@
 // Schutzperson und Auftrag
 export const CLIENTS = {
+  reiter: {
+    name: 'Dr. Claudia Reiter', short: 'Dr. Reiter', model: 'Business_Female_03',
+    lines: {
+      start: ['Wenn ich heute aussage, ist es vorbei. Bringen Sie mich hin.', 'Ich tue, was Sie sagen. Bitte bringen Sie mich an.'], obey: ['Verstanden.', 'Ja.'], panic: ['Sie haben mich gefunden!', 'Nein, nein, nein!'], hurt: ['Ich bin getroffen!', 'Mein Arm!'], thanks: ['Meine Hände zittern. Weiter. Bitte, weiter.', 'Danke. Bleiben Sie bitte dicht bei mir.'], done: ['Danke. Ab hier schaffe ich es allein. Jetzt reden wir einmal über den Konzern.'], leg: ['Weiter.'],
+    },
+  },
   kevin: {
     name: 'Kevin „The Hammer“ Brandt', short: 'Kevin', model: 'Sports_Male_04',
     lines: {

@@ -22,6 +22,6 @@ export function cues(e, vip) {
 // Wer steht im Blick? Kleiner Öffnungswinkel, freie Sicht, der Mitte am nächsten
 export function target(sim, fixed, nav, cam, yaw, old) {
   let best = null, b = 1; const p = sim.player; for (const e of [...sim.ents, ...fixed]) {
-    if (e === p || e.role === 'vip' || e.role === 'ally' || e.gone || e.fan?.st === 'with' && e.fan.kind !== 'pushy' || e.state && e.state !== 'walk' && e.state !== 'stalk' && e.state !== 'watch' && e.state !== 'lurk' && !['lage', 'spy', 'lot'].includes(e.state)) continue; const d = Math.hypot(e.x - cam.x, e.z - cam.z); if (d < 1.5 || d > 27) continue; const a = Math.abs(angDiff(yawTo(e.x - cam.x, e.z - cam.z), yaw)) / clamp(.42 / d, .022, .16) * (e === old ? .7 : 1); if (a < b && nav.sight(p.x, p.z, e.x, e.z)) { b = a; best = e; }
+    if (e === p || e.role === 'vip' || e.role === 'ally' || e.gone || e.fan?.st === 'with' && e.fan.kind !== 'pushy' || e.state && e.state !== 'walk' && e.state !== 'stalk' && e.state !== 'watch' && e.state !== 'lurk' && !['lage', 'spy', 'lot'].includes(e.state)) continue; const d = Math.hypot(e.x - cam.x, e.z - cam.z); if (d < 1.5 || d > (e.big ? 62 : 27)) continue; const a = Math.abs(angDiff(yawTo(e.x - cam.x, e.z - cam.z), yaw)) / clamp((e.big ? 1.9 : .42) / d, .022, .16) * (e === old ? .7 : 1); if (a < b && nav.sight(p.x, p.z, e.x, e.z)) { b = a; best = e; }
   } return best;
 }
