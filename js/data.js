@@ -30,6 +30,12 @@ export const CLIENTS = {
       start: ['Drei Clubs, eine Runde. Wie jeden Freitag.'], obey: ['Alles klar.', 'Wie du meinst.'], panic: ['Hey! Was soll das?!', 'In meinem Laden?!'], hurt: ['Ah! Meine Rippen!', 'Der hat mich erwischt!'], thanks: ['Das war knapp. Gut, dass du da bist.', 'Du bekommst ab heute Freigetränke. Für immer.'], done: ['Fahr los. Und morgen kaufe ich Feuerlöscher.'], leg: ['Weiter geht es.'],
     },
   },
+  marco: {
+    name: 'Marco Bellini', short: 'Bellini', model: 'Bellini',
+    lines: {
+      start: ['Heute eröffne ich!'], obey: ['Va bene.', 'Ist gut.'], panic: ['Hilfe! Der ist verrückt!', 'Nicht ins Gesicht!'], hurt: ['Ah! Meine Hand! Ich koche damit!', 'Der hat mich erwischt!'], thanks: ['Madonna. Mein Herz.', 'Du bekommst einen Tisch auf Lebenszeit.'], done: ['Fahr los.'], leg: ['Weiter.'],
+    },
+  },
   anja: {
     name: 'Bürgermeisterin Anja Sommer', short: 'Frau Sommer', model: 'Business_Female_02', role: 'Wahlkampf mit Anti-Korruptions-Kurs', gehorsam: 60, eigensinn: 55, nerven: 65, fitness: 60, oeff: 95,
     look: { h: .98, b: .96, f: 1, skin: 0xe6b795, hair: 0x7a2f1c, hs: 'bob', top: 'suit', tc: 0x2c5f8a, front: 0xf6f3ec, legs: 0x23303f, shoes: 0x17181b },

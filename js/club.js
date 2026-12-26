@@ -50,7 +50,7 @@ const S = {
   },
   clubGate() { this.scene.out ? this.clubLeave() : this.clubEnter(this.leg0.club); },
   // ---------- Gespräche ----------
-  chat(dt, o, end) { const s = this.scene, v = this.vip; s.t += dt; this.talkLines(); v.spd = 0; v.look = o; this.turn(v, yawTo(o.x - v.x, o.z - v.z), 6, dt); const c = s.say[s.i - 1], me = c?.[1] === 'Sami' && s.t < c[0] + 3.6; v.gest = me ? 'm_gestic_talk_neutral_01' : null; if (s.t > s.dur) { v.gest = null; end(); } },
+  chat(dt, o, end) { const s = this.scene, v = this.vip; s.t += dt; this.talkLines(); v.spd = 0; v.look = o; this.turn(v, yawTo(o.x - v.x, o.z - v.z), 6, dt); const c = s.say[s.i - 1], me = c?.[1] === this.name && s.t < c[0] + 3.6; v.gest = me ? 'm_gestic_talk_neutral_01' : null; if (s.t > s.dur) { v.gest = null; end(); } },
   out(task, sub) { this.scene = { k: 'gate', t: 0, out: 1, status: 'geht hinaus', task, sub }; },
   kasseStep(dt) { const n = this.nele; if (n) n.gest = this.scene.t % 9 < 6 ? TALK : IDLE; this.chat(dt, n || { x: -26.4, z: 19.6 }, () => this.out('Weiter in den nächsten Club', 'Sami nimmt die Hintertreppe')); },
   tischStep(dt) {

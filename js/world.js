@@ -79,6 +79,8 @@ export const CARS = {
   carW: { name: 'Ringstraße West', x: -58, z: 49.3, rot: Math.PI / 2, ex: -58, ez: 47.4 },
   clubH: { name: 'Gerbergang', x: -75.4, z: -55.6, rot: Math.PI / 2, ex: -74, ez: -53.7 },
   clubF: { name: 'Lange Gasse', x: -42, z: 6.8, rot: Math.PI / 2, ex: -42, ez: 4.7 },
+  gastroV: { name: 'Lange Gasse West', x: -25, z: 9.8, rot: Math.PI / 2, ex: -25, ez: 7.4 },
+  gastroH: { name: 'Ringstraße Süd', x: 35, z: 49.3, rot: Math.PI / 2, ex: 35, ez: 46.8 },
   carO: { name: 'Oststraße', x: 91.6, z: 28, rot: 0, ex: 93.6, ez: 28 },
 };
 
@@ -177,7 +179,7 @@ export class Nav {
     for (const r of this.rects) { if (!(r.block || r.tall || (low && r.h >= .8))) continue; if (segRect(ax, az, bx, bz, r)) return true; }
     return false;
   }
-  path(ax, az, bx, bz) {
+  path(ax, az, bx, bz, hard) {
     const s = this.freeCell(ax, az), t = this.freeCell(bx, bz), W = this.w, tx = t % W, tz = (t / W) | 0;
     if (s === t) return [{ x: bx, z: bz }];
     this.run++; const { open: G, from: F, stamp: S, run } = this;
@@ -196,7 +198,8 @@ export class Nav {
     }
     if (!ok) return null;
     const pts = []; for (let c = t; c !== -1; c = F[c]) pts.unshift({ x: BOUNDS.x0 + c % W + .5, z: BOUNDS.z0 + ((c / W) | 0) + .5 });
-    const out = [], n = pts.length; let i = 0;
+    // Steht jemand dicht an einem Hindernis, beginnt der Weg auf der freien Nachbarzelle. Die muss er erst wirklich erreichen (hard)
+    const out = !hard || this.free(ax, az) ? [] : [{ ...pts[0], hard: 1 }], n = pts.length; let i = 0;
     while (i < n - 1) { let j = Math.min(n - 1, i + 24); while (j > i + 1 && !this.walkLine(pts[i].x, pts[i].z, pts[j].x, pts[j].z)) j--; out.push(pts[j]); i = j; }
     if (this.free(bx, bz)) out[out.length - 1] = { x: bx, z: bz };
     return out;

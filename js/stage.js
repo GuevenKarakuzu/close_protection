@@ -14,6 +14,7 @@ export const TIMES = {
   night: { src: 'evening', cool: [.34, .5, 1], sun: [-.62, .66, .42], u: .5957, light: 0x9db8ff, power: .85, env: .3, fog: 0x141b2c, haze: .006, shaft: [.12, .16, .28], glow: [.02, .03, .06], disc: [0, 0, 0], gain: .2, bounce: [.16, .15, .17], ground: [.05, .05, .06], lamps: 1.25, lo: [.94, .98, 1.08], hi: [1.04, 1, .95] },
   // Club: keine Sonne, nur Lampen im Raum und Dunst in der Luft
   club: { src: 'evening', cool: [.6, .5, 1], sun: [.075, 1, .05], u: .5957, light: 0xffffff, power: 0, env: .3, fog: 0x0c0a14, haze: .02, shaft: [0, 0, 0], glow: [0, 0, 0], disc: [0, 0, 0], gain: .06, bounce: [.16, .13, .2], ground: [.08, .06, .1], lamps: .04, lo: [.97, .96, 1.07], hi: [1.03, 1, .98], box: [-62, 0, -44, 40, 7] },
+  gastro: { src: 'evening', cool: [1, .9, .78], sun: [.075, 1, .05], u: .5957, light: 0xffffff, power: 0, env: .55, fog: 0x2a1c12, haze: .004, shaft: [0, 0, 0], glow: [0, 0, 0], disc: [0, 0, 0], gain: .1, bounce: [.3, .24, .18], ground: [.2, .15, .1], lamps: .04, lo: [1, .99, 1.01], hi: [1.03, 1, .96], box: [-2, 18, 14.5, 39, 3.5] },
   hall: { src: 'evening', cool: [.55, .62, .85], sun: [.075, 1, .05], u: .5957, light: 0xf2f5ff, power: 5, env: .42, fog: 0x0b0c12, haze: .008, shaft: [.06, .07, .09], glow: [0, 0, 0], disc: [0, 0, 0], gain: .1, bounce: [.22, .2, .2], ground: [.1, .09, .09], lamps: 1, lo: [.95, .98, 1.06], hi: [1.03, 1, .97], box: [-34, 23, -53, -27, 8] },
 };
 export const QUALITY = {

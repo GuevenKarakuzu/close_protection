@@ -4,11 +4,11 @@ import { surface, groundMat, std } from './materials.js'; import { mergeGeometri
 const V = THREE.Vector3, E = Math.PI / 2, FONT = 'Archivo, Arial, sans-serif', damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt)), BPM = { 1: 122, 2: 92, 3: 128 };
 const uT = { value: 0 }, uB = { value: 0 }, uOn = { value: 1 };
 // Leuchtendes Material, dessen Farbe je Bild gesetzt wird. off: brennt auch bei Stromausfall
-const glowM = (c, k = 3, o = {}) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), ...o }); m.userData.base = m.color.clone(); return m; };
+export const glowM = (c, k = 3, o = {}) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), ...o }); m.userData.base = m.color.clone(); return m; };
 // Neonschrift: heller Kern, farbiger Hof
 const neonT = (t, w, h, c, font = `800 ${h * .5 | 0}px ${FONT}`) => plate(w, h, g => { g.clearRect(0, 0, w, h); g.shadowColor = c; for (const [b, a] of [[h * .3, .7], [h * .12, 1]]) { g.shadowBlur = b; g.globalAlpha = a; text(g, t, w / 2, h / 2, w * .88, font, c); } g.shadowBlur = 0; g.globalAlpha = .75; text(g, t, w / 2, h / 2, w * .88, font, '#fff'); });
-const neon = (t, w, h, x, y, z, ry, c, font, k = 2.2) => { const m = glowM(0xffffff, k, { map: neonT(t, 1024, 1024 * h / w | 0, c, font), transparent: true, depthWrite: false }), o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.y = ry; return o; };
-const strip = (L, m) => new THREE.Mesh(mergeGeometries(L.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z))), m);
+export const neon = (t, w, h, x, y, z, ry, c, font, k = 2.2) => { const m = glowM(0xffffff, k, { map: neonT(t, 1024, 1024 * h / w | 0, c, font), transparent: true, depthWrite: false }), o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.y = ry; return o; };
+export const strip = (L, m) => new THREE.Mesh(mergeGeometries(L.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z))), m);
 
 // ---------- Tanzende Menge ----------
 const danceMat = m => { const o = new THREE.MeshStandardMaterial({ map: m.map, alphaTest: m.alphaTest, roughness: .8 }); o.onBeforeCompile = s => { Object.assign(s.uniforms, { uB, uOn, uT }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uB,uOn,uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -19,8 +19,8 @@ let dancers = null; const poses = () => dancers ??= CROWD.map(([id, act, n]) => 
 function mob(root, areas, seed) { const R = rng(seed), L = []; for (const a of areas) for (let x = a.x - a.hw + .3; x < a.x + a.hw - .15; x += .62) for (let z = a.z - a.hd + .3; z < a.z + a.hd - .15; z += .62) L.push([x + R.range(-.12, .12), z + R.range(-.12, .12), R() * 6.28, R.range(.95, 1.04), R.range(.6, 1), L.length % CROWD.length]); const o = new THREE.Object3D(), c = new THREE.Color(); poses().forEach((P, w) => { const Q = L.filter(q => q[5] === w); if (Q.length) for (const [g, m] of P) { const I = new THREE.InstancedMesh(g, m, Q.length); Q.forEach((q, i) => { o.position.set(q[0], 0, q[1]); o.rotation.y = q[2]; o.scale.setScalar(q[3]); o.updateMatrix(); I.setMatrixAt(i, o.matrix); I.setColorAt(i, c.setScalar(q[4])); }); root.add(I); } }); }
 
 // ---------- Baukasten eines Raums ----------
-function room(n, mats, wallC, ceilC, floor) {
-  const C = CLUBS[n], [X0, Z0, X1, Z1] = C.room, g = new THREE.Group(), L = {}, add = (k, ...q) => (L[k] ??= []).push(...q), H = C.top, w = .3, fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-E).translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2), floor); fl.receiveShadow = true; g.add(fl);
+export function room(n, mats, wallC, ceilC, floor) {
+  const C = CLUBS[n] || n, [X0, Z0, X1, Z1] = C.room, g = new THREE.Group(), L = {}, add = (k, ...q) => (L[k] ??= []).push(...q), H = C.top, w = .3, fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-E).translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2), floor); fl.receiveShadow = true; g.add(fl);
   const wall = (x0, z0, x1, z1, y0 = 0, y1 = H, c = wallC, k = 'wall') => add(k, slab(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, c)); wall(X0 - w, Z0 - w, X1 + w, Z0); wall(X0 - w, Z1, X1 + w, Z1 + w); wall(X0 - w, Z0, X0, Z1); wall(X1, Z0, X1 + w, Z1); add('dark', bx(X1 - X0, .1, Z1 - Z0, (X0 + X1) / 2, H + .05, (Z0 + Z1) / 2, ceilC));
   // Tür innen: dunkles Blatt mit Griffstange, darüber das grüne Notausgangsschild. Das brennt auch ohne Strom
   const door = (d, t = 'Ausgang') => { const side = Math.abs(Math.sin(d.yaw)) > .5, x = side ? X1 - .04 : d.x, z = side ? d.z : d.yaw ? Z0 + .04 : Z1 - .04, ry = side ? -E : d.yaw ? 0 : Math.PI, W = (a, b, c, y, o, col, k = 'gloss') => add(k, side ? bx(c, b, a, x - o, y, z, col) : bx(a, b, c, x, y, z + (d.yaw ? o : -o), col)); W(2, 2.25, .06, 1.12, 0, 0x15161a); W(.05, 2.25, .09, 1.12, .01, 0x3a3d45); for (const s of [-.5, .5]) add('gloss', side ? bx(.05, .05, .7, x - .08, 1.05, z + s, 0xb9bdc2) : bx(.7, .05, .05, x + s, 1.05, z + (d.yaw ? .08 : -.08), 0xb9bdc2));
@@ -90,18 +90,25 @@ function outside(mats) {
   for (const k in L) { const m = new THREE.Mesh(mergeGeometries(L[k].map(q => q.index ? q.toNonIndexed() : q)), mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); } return { g, glow };
 }
 
+// Sieben Punktlichter: drinnen fest verteilt, draußen wandern sie zu den nächsten Laternen
+export function lampPool(pool) {
+  const pts = Array.from({ length: 7 }, () => { const l = new THREE.PointLight(0xffffff, 0, 14, 1.7); pool.add(l); return l; });
+  return { pts, clear() { for (const l of pts) { l.key = null; l.intensity = 0; } }, fix(L, k = () => 1) { L.forEach(([x, y, z, c, i, d, b], j) => { const l = pts[j]; l.position.set(x, y, z); l.color.set(c); l.distance = d; l.intensity = i * k(b); }); },
+    follow(lamps, p, dt) { const near = lamps.map(q => [Math.hypot(q[0] - p.x, q[2] - p.z), q]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(q => q[1]); for (const l of pts) if (!near.includes(l.key)) { l.intensity = damp(l.intensity, 0, 7, dt); if (l.intensity < .4 || !l.key) { l.key = near.find(q => !pts.some(o => o.key === q)); l.intensity = 0; } } else { const q = l.key; l.position.set(q[0], q[1], q[2]); l.color.set(q[3]); l.distance = q[5]; l.intensity = damp(l.intensity, q[4], 4, dt); } } };
+}
+
 export async function buildClubs(town) {
   const mats = { wall: surface('white_sandstone_bricks', { grime: .5, normal: 1.1 }), dark: std({ roughness: .75 }), gloss: std({ roughness: .28, metalness: .35 }), soft: std({ roughness: .55 }) }, plain = { ...mats, wall: surface('painted_plaster_wall', { grime: .1, normal: .3, gain: 1.1 }) }, rooms = { 1: keller(mats), 2: lounge(plain), 3: pulsar(plain) }, O = outside(mats), hall = new THREE.Group(), pool = new THREE.Group(); for (const k in rooms) { hall.add(rooms[k].g); rooms[k].g.visible = false; } hall.visible = false;
-  const pts = Array.from({ length: 7 }, () => { const l = new THREE.PointLight(0xffffff, 0, 14, 1.7); pool.add(l); return l; }), torch = new THREE.SpotLight(0xf2f6ff, 0, 26, .56, .7, .85); pool.add(torch, torch.target); pool.visible = false; const lamps = [...town.userData.by.lamp.map(p => [p.x, 3.95, p.z, 0xffb468, 34, 15]), ...O.glow]; let on = 1, was = 0;
+  const lights = lampPool(pool), { pts } = lights, torch = new THREE.SpotLight(0xf2f6ff, 0, 26, .56, .7, .85); pool.add(torch, torch.target); pool.visible = false; const lamps = [...town.userData.by.lamp.map(p => [p.x, 3.95, p.z, 0xffb468, 34, 15]), ...O.glow]; let on = 1, was = 0;
   return {
     hall, lot: O.g, pool, grounds: Object.values(rooms).map(r => r.fl), kind: sim => sim.inside ? 'club' : 'night', rooms,
     frame(sim, dt, stage, view) {
       const p = sim.player, n = sim.inside, R = rooms[n]; uT.value = stage.t; const beat = uB.value = view.beat ?? stage.t * (BPM[n] || 122) / 60, k = Math.exp(-(beat % 1) * 3.2); on = sim.black ? 0 : Math.min(1, on + dt * 2.5); uOn.value = on;
       // Taschenlampe: im Stromausfall und in den dunklen Gassen
       const need = !!sim.black || !n && (p.z < -24.4 && p.x < 22) ? 1 : 0; torch.intensity = damp(torch.intensity, need * 19, need ? 16 : 6, dt); if (torch.intensity > .5) { const y = view.yaw, c = Math.cos(view.pitch), fx = -Math.sin(y), fz = -Math.cos(y); torch.position.set(p.x + fx * .45 + fz * -.22, 1.42, p.z + fz * .45 + fx * .22); torch.target.position.set(torch.position.x + fx * c * 8, 1.35 + Math.sin(view.pitch) * 8 - .5, torch.position.z + fz * c * 8); }
-      for (const q in rooms) rooms[q].g.visible = +q === n; if (n !== was) { was = n; for (const l of pts) { l.key = null; l.intensity = 0; } }
-      if (R) { R.pts.forEach(([x, y, z, c, i, d, b], j) => { const l = pts[j]; l.position.set(x, y, z); l.color.set(c); l.distance = d; l.intensity = i * on * (b ? .35 + k * .95 : 1); }); for (const m of R.lit) if (m.userData.base) m.color.copy(m.userData.base).multiplyScalar(on || .012); if (on > .02) R.frame(k, stage.t, beat, on, pts); else if (R.heads) for (const h of R.heads) { h[1].setScalar(0); h[2].setScalar(.02); } if (R.box) R.box.visible = !!sim.scene?.go; return; }
-      const near = lamps.map(q => [Math.hypot(q[0] - p.x, q[2] - p.z), q]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(q => q[1]); for (const l of pts) if (!near.includes(l.key)) { l.intensity = damp(l.intensity, 0, 7, dt); if (l.intensity < .4 || !l.key) { l.key = near.find(q => !pts.some(o => o.key === q)); l.intensity = 0; } } else { const q = l.key; l.position.set(q[0], q[1], q[2]); l.color.set(q[3]); l.distance = q[5]; l.intensity = damp(l.intensity, q[4], 4, dt); }
+      for (const q in rooms) rooms[q].g.visible = +q === n; if (n !== was) { was = n; lights.clear(); }
+      if (R) { lights.fix(R.pts, b => on * (b ? .35 + k * .95 : 1)); for (const m of R.lit) if (m.userData.base) m.color.copy(m.userData.base).multiplyScalar(on || .012); if (on > .02) R.frame(k, stage.t, beat, on, pts); else if (R.heads) for (const h of R.heads) { h[1].setScalar(0); h[2].setScalar(.02); } if (R.box) R.box.visible = !!sim.scene?.go; return; }
+      lights.follow(lamps, p, dt);
     },
   };
 }
