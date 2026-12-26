@@ -145,6 +145,7 @@ const PHONE = (() => {
 })();
 // Griff im Raum der Hand (x Finger, z Daumen, y Handfläche): Das Gerät liegt schräg über der Hand, die Finger greifen um die Kante
 const GRIP = { a: .87, x: .1, y: .021, z: .012, f: [[.02, .3, 1.15], [.05, .85, .75], [.08, 1.05, .65], [.1, 1.05, .6]], t: [[-.1, .9, .4], [-.4, .9, .28], [-.75, .65, -.05]] };
+const NIL = { x: 0, z: 0 };
 export class Rig {
   constructor(id, scale = 1, v = -1) {
     this.id = id; this.v = v; this.civ = v >= 0; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
@@ -179,7 +180,7 @@ export class Rig {
       const G = C.c_guard, u = (this.t * .55 % 2 + 2) % 2; list.push([G, G.dur * (u > 1 ? 2 - u : u), gU, gD]); if (this.sh) list.push([C['c_' + this.sh.k], this.sh.t, this.sw, this.sw * sD]);
     }
     this.write(list); this.body.position.y = 0; if (this.act && this.aw > .02 && this.act.name.includes('_sit_')) this.sit(low);
-    const pic = s.act && /take_picture/.test(s.act), tel = s.act && /cell_phone/.test(s.act); this.pw = damp(this.pw || 0, pic ? 1 : 0, 8, dt); const hold = this.pw > .02 || tel; if (this.phone) this.phone.visible = hold; if (!s.near && !hold) return;
+    const pic = s.act && /take_picture/.test(s.act), tel = s.act && /cell_phone/.test(s.act); this.pw = damp(this.pw || 0, pic ? 1 : 0, 8, dt); const hold = this.pw > .02 || tel; if (this.phone) this.phone.visible = hold; if (!s.near && !hold && !s.push && !this.st?.w) return;
     this.root.updateMatrixWorld(true);
     // Neigung des Oberkörpers (Beschleunigen, Kurven, Taumeln)
     if (Math.abs(this.lean) + Math.abs(this.leanF) > .01) { this.bend('Bip01_Spine', this.leanF, this.lean); }
@@ -187,6 +188,7 @@ export class Rig {
     const run = (this.w[2] + this.w[3]) * (1 - up) * (1 - this.crouch) * (1 - this.sw); if (run > .03) { this.bend('Bip01_Spine', -.02 * run, 0); this.bend('Bip01_Spine1', -.08 * run, 0); this.bend('Bip01_Spine2', -.07 * run, 0); this.bend('Bip01_L_Clavicle', 0, -.2 * run); this.bend('Bip01_R_Clavicle', 0, .2 * run); this.bend('Bip01_Neck', -.1 * run, 0); this.bend('Bip01_Head', .1 * run, 0); }
     // Treffer: Kopf und Brust schnellen kurz zurück
     if (this.jolt > .02) { const j = Math.sin(Math.min(1, (1 - this.jolt) * 5) * Math.PI / 2) * this.jolt; this.bend('Bip01_Spine1', -.34 * j, .1 * j * this.js); this.turn('Bip01_Spine2', .3 * j * this.js, 0); this.turn('Bip01_Neck', .45 * j * this.js, .4 * j); }
+    if (s.push || this.st?.w) this.stumble(dt, !!s.push, s.push || NIL, s.vel || NIL);
     // Blick
     let ty = 0, tp = 0; if (s.look) { const h = this.b('Bip01_Head'); a.setFromMatrixPosition(h.matrixWorld); const dx = s.look.x - a.x, dy = s.look.y - a.y, dz = s.look.z - a.z; ty = angDiff(Math.atan2(-dx, -dz), this.root.rotation.y); if (Math.abs(ty) > 1.75) ty = 0; else { ty = clamp(ty, -1.15, 1.15); tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -.6, .5); } }
     this.ly = damp(this.ly, ty, 6, dt); this.lp = damp(this.lp, tp, 6, dt);
@@ -218,11 +220,31 @@ export class Rig {
   sit(w) {
     const L = ['L', 'R'], n = (s, k) => this.b(`Bip01_${s}_${k}`); this.root.updateMatrixWorld(true); const F = L.map(s => [new V().setFromMatrixPosition(n(s, 'Foot').matrixWorld), n(s, 'Foot').getWorldQuaternion(new Q())]);
     this.body.position.y = -Math.max(0, (this.f ? .48 : .45) - .395 / this.root.scale.x) * w; this.root.updateMatrixWorld(true);
-    L.forEach((s, i) => {
-      const S = n(s, 'Thigh'), E = n(s, 'Calf'), H = n(s, 'Foot'); a.setFromMatrixPosition(S.matrixWorld); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); d.copy(F[i][0]).sub(a); const l1 = a.distanceTo(b), l2 = b.distanceTo(c), D = clamp(d.length(), Math.abs(l1 - l2) + .02, (l1 + l2) * .995); d.normalize(); e.copy(b).sub(a); e.addScaledVector(d, -e.dot(d)).normalize();
-      const co = clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), el = d.clone().multiplyScalar(co).addScaledVector(e, Math.sqrt(1 - co * co)), goal = a.clone().addScaledVector(d, D);
-      this.world(S, q1.setFromUnitVectors(b.clone().sub(a).normalize(), el)); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); this.world(E, q1.setFromUnitVectors(c.sub(b).normalize(), goal.sub(b).normalize())); H.parent.getWorldQuaternion(q3); H.quaternion.copy(q3.invert().multiply(F[i][1])); H.updateMatrixWorld(true);
-    });
+    L.forEach((s, i) => this.leg(s, F[i][0], F[i][1]));
+  }
+  // Bein-IK: Knöchel zum Ziel, der Fuß behält seine Drehung
+  leg(s, to, fq) {
+    const n = k => this.b(`Bip01_${s}_${k}`), S = n('Thigh'), E = n('Calf'), H = n('Foot'); a.setFromMatrixPosition(S.matrixWorld); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); d.copy(to).sub(a); const l1 = a.distanceTo(b), l2 = b.distanceTo(c), D = clamp(d.length(), Math.abs(l1 - l2) + .02, (l1 + l2) * .995); d.normalize(); e.copy(b).sub(a); e.addScaledVector(d, -e.dot(d)).normalize();
+    const co = clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), el = d.clone().multiplyScalar(co).addScaledVector(e, Math.sqrt(1 - co * co)), goal = a.clone().addScaledVector(d, D);
+    this.world(S, q1.setFromUnitVectors(b.clone().sub(a).normalize(), el)); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); this.world(E, q1.setFromUnitVectors(c.sub(b).normalize(), goal.sub(b).normalize())); H.parent.getWorldQuaternion(q3); H.quaternion.copy(q3.invert().multiply(fq)); H.updateMatrixWorld(true);
+  }
+  // Stolpern nach einem Stoß: Ein Fuß bleibt stehen, der andere fängt den Körper in Stoßrichtung ab, dann wechseln sie.
+  // K: Rückstoß { x, z }, V: eigene Bewegung { x, z } in m/s
+  stumble(dt, on, K, W) {
+    const P = this.root.position, T = this.st ??= { w: 0, f: null }, kn = Math.hypot(K.x, K.z); if (!on && T.w < .02) { T.f = null; T.w = 0; return; } const L = ['L', 'R'], y = this.root.rotation.y, rx = Math.cos(y), rz = -Math.sin(y); this.root.updateMatrixWorld(true);
+    const A = L.map(s => { const o = this.b(`Bip01_${s}_Foot`); return [new V().setFromMatrixPosition(o.matrixWorld), o.getWorldQuaternion(new Q())]; }); if (!T.f || T.f.some(f => Math.hypot(f.x - P.x, f.z - P.z) > 1.1)) { T.f = A.map(f => ({ x: f[0].x, z: f[0].z })); T.i = -1; T.w = 1; T.n = T.dip = 0; }
+    T.w = on ? Math.min(1, T.w + dt * 14) : damp(T.w, 0, 13, dt); if (kn > .3) { T.dx = K.x / kn; T.dz = K.z / kn; }
+    // Neuer Schritt: der Fuß, der am weitesten zurückhängt. Er landet dort, wo der Körper gleich sein wird
+    const D = .15, side = i => i ? .14 : -.14, land = (i, t) => { const g = (1 - Math.exp(-5.5 * t)) / 5.5, c = Math.min(.24, kn * .08); return { x: P.x + K.x * g + W.x * t + rx * side(i) + T.dx * c, z: P.z + K.z * g + W.z * t + rz * side(i) + T.dz * c }; };
+    if (T.i < 0 && on) { const lag = L.map((_, i) => { const q = land(i, 0), f = T.f[i]; return Math.hypot(q.x - f.x, q.z - f.z); }), i = lag[1] > lag[0] ? 1 : 0; if (lag[i] > .13 || !T.n && kn > 1) { T.i = i; T.t = 0; T.a = { ...T.f[i] }; T.n++; } }
+    let up = 0; if (T.i >= 0) { const f = T.f[T.i]; T.t = Math.min(1, T.t + dt / D); const u = T.t * T.t * (3 - 2 * T.t), q = land(T.i, D * (1 - T.t)); f.x = T.a.x + (q.x - T.a.x) * u; f.z = T.a.z + (q.z - T.a.z) * u; up = Math.sin(T.t * Math.PI) * .11; f.y = up; if (T.t >= 1) { T.i = -1; f.y = 0; } }
+    const w = T.w, F = -(T.dx * Math.sin(y) + T.dz * Math.cos(y)), S = T.dx * rx + T.dz * rz, m = Math.min(1, kn / 2.6) * w; T.m = damp(T.m || 0, m, 16, dt);
+    // Der Oberkörper kippt in Stoßrichtung nach, die Arme gehen zum Ausgleich auseinander. Die Beine hängen an der Wirbelsäule und kommen deshalb danach
+    this.bend('Bip01_Spine', F * .2 * T.m, -S * .22 * T.m); this.bend('Bip01_Spine1', F * .12 * T.m, 0); for (const s of L) this.bend(`Bip01_${s}_UpperArm`, .25 * T.m, (s === 'L' ? -1 : 1) * .55 * T.m);
+    // Wie tief muss das Becken, damit beide Füße am Boden bleiben?
+    let dip = .04; L.forEach((s, i) => { a.setFromMatrixPosition(this.b(`Bip01_${s}_Thigh`).matrixWorld); b.setFromMatrixPosition(this.b(`Bip01_${s}_Calf`).matrixWorld); c.setFromMatrixPosition(this.b(`Bip01_${s}_Foot`).matrixWorld); const f = T.f[i], l = (a.distanceTo(b) + b.distanceTo(c)) * .985, h = Math.hypot(f.x - a.x, f.z - a.z); dip = Math.max(dip, a.y - A[i][0].y - (f.y || 0) - Math.sqrt(Math.max(.25, l * l - h * h))); }); T.dip = damp(T.dip || 0, Math.min(.17, dip), 22, dt);
+    this.body.position.y -= T.dip * w; this.root.updateMatrixWorld(true);
+    L.forEach((s, i) => { const f = T.f[i]; this.leg(s, h1.set(f.x, A[i][0].y + (f.y || 0), f.z).lerp(A[i][0], 1 - w), A[i][1]); });
   }
   // Faust um einen Henkel. Liefert den Punkt, an dem er in den Fingern liegt
   hook(H, out) {
