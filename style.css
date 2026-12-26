@@ -32,7 +32,7 @@ label.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:1
 .title button:not(.go):not(.small *):not(.seg *){background:rgba(28,29,34,.6)}.sets,.kk{display:grid;gap:8px;background:rgba(28,29,34,.86);padding:16px}.kk{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}.kk h3{margin-bottom:10px}
 div.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12px;align-items:center;min-height:44px}
 .end{min-height:100%;display:grid;place-content:center;padding:20px;background:rgba(20,18,18,.55)}.end>div{width:min(620px,calc(100vw - 40px));background:var(--shirt);color:var(--coat);padding:clamp(22px,4vw,38px);display:grid;gap:24px;border-top:8px solid var(--sky)}.end.lost>div{border-color:var(--tie)}.end dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;margin:0}.end dt{font-size:14px}.end dd{margin:0;font-weight:800;font-size:26px}.end button:not(.go){background:#fff;border-color:#c9c5ba}.end .go{color:#fff}
-#play.walk #wpn,#play.walk #me .bar:first-child{display:none}#me{transition:opacity .4s}#play.walk #me.calm{opacity:0}
+#play.walk #wpn,#play.walk #me:not(.hit) .bar:first-child{display:none}#me{transition:opacity .4s}#play.walk #me.calm{opacity:0}
 @media(max-width:700px){.title{background:linear-gradient(0deg,rgba(20,18,18,.86),rgba(20,18,18,.1) 80%)}#vipbox,#me{width:150px}#vipbox b{font-size:16px}#goal b{font-size:15px}#subs{font-size:15px}div.set{grid-template-columns:minmax(0,1fr)}.seg button{font-size:14px;padding:8px 3px}}
 .touchy #me{bottom:auto;top:112px}.touchy #wpn{bottom:auto;top:112px;font-size:15px}.touchy #subs{bottom:240px}.touchy #hint{top:150px}
 @media(max-height:520px){.touchy #subs{bottom:24px}.touchy #hint{top:70px}}
@@ -46,3 +46,16 @@ div.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12p
 .opts button[aria-pressed=true]{background:var(--coat);border-color:var(--coat);color:var(--shirt)}.opts button[aria-pressed=true] span{color:var(--dim)}
 .sheet footer{display:flex;gap:8px;position:sticky;bottom:0;background:var(--shirt);padding:8px 0;border-top:1px solid #c9c5ba}.sheet footer .go{color:#fff;padding:13px 30px}.sheet footer button:not(.go){background:#fff;border-color:#c9c5ba}
 @media(max-width:900px){.sheet{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.opts.three,.opts.two{grid-template-columns:minmax(0,1fr)}}
+
+/* Laufendes Ziel und Leiste */
+#play.walk #goal{left:50%;right:auto;top:18px;transform:translateX(-50%);justify-items:center;text-align:center;max-width:none;background:rgba(28,29,34,.86);padding:9px 20px 10px;border-top:3px solid var(--sky);text-shadow:none;white-space:nowrap}#play.walk #goal.hot{border-color:#ff4258}#goal>div{display:flex;gap:10px;align-items:center}#play.drive #ga{display:none}#play.walk #gs{color:var(--sky);font-weight:700}
+#ga{width:0;height:0;border:6px solid transparent;border-bottom:13px solid var(--sky);border-top:0}#play.walk #hint{top:98px}
+#cmd{left:206px;right:20px;bottom:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;text-shadow:none;font-size:15px}#play.drive #cmd{left:270px;right:190px}#cmd>div{display:flex;background:rgba(28,29,34,.8);align-items:center}#cmd kbd{font-size:13px;padding:4px 6px;min-width:21px;background:rgba(244,241,234,.16);color:var(--shirt);margin-right:7px}
+#cmd button{pointer-events:auto;background:none;border:0;border-radius:0;padding:7px 12px;min-height:38px;border-bottom:3px solid transparent}#cmd button[aria-pressed=true]{border-color:var(--sky);background:rgba(169,211,234,.14)}#cmd .tips{padding:0 6px;color:var(--dim)}#cmd .tips span{padding:7px 8px;white-space:nowrap}
+.touchy #cmd{left:160px;right:236px;bottom:8px;font-size:14px}.touchy #cmd kbd,.touchy #cmd .tips{display:none}.touchy #cmd button{min-height:44px;padding:6px 9px}
+@media(max-width:700px){#play.walk #goal{top:64px}#play.walk #hint{top:140px}.touchy #cmd{left:8px;right:8px;bottom:236px}.touchy #subs{bottom:290px}}
+@media(max-height:520px){.touchy #subs{bottom:62px}.touchy #play.walk #hint{top:92px}}
+#vipbox small{margin-top:3px}#vfk{background:var(--sky)!important}#play.drive #vipbox small,#play.drive #vipbox small+.bar{display:none}.end p{margin:-14px 0 0;font-size:17px}
+@media(min-width:701px) and (max-width:1150px){#vipbox{width:180px}}
+#cmd>div{flex-wrap:wrap;justify-content:center}#cmd .tips span{flex:none}
+.touchy #vipbox small{display:none}.touchy #vipbox{gap:2px}

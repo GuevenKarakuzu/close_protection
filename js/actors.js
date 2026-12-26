@@ -28,7 +28,7 @@ export async function loadActors() {
   const [meta, bin] = await Promise.all([bytes('assets/chars/anim.json').then(b => JSON.parse(new TextDecoder().decode(b))), bytes('assets/chars/anim.bin')]);
   const nb = meta.bones.length, clips = {};
   for (const c of meta.clips) clips[c.name] = { ...c, loco: c.speed > 0, pos: new Float32Array(bin, c.p, c.n * 3), rot: new Int16Array(bin, c.q, c.n * nb * 4), phase: 0 };
-  LIB = { bones: meta.bones.map(b => THREE.PropertyBinding.sanitizeNodeName(b)), nb, clips };
+  LIB = { bones: meta.bones.map(b => THREE.PropertyBinding.sanitizeNodeName(b)), nb, clips }; UPPER = meta.bones.map(n => /Spine|Neck|Head|Clavicle|Arm|Hand|Finger/.test(n));
   await Promise.all([...new Set([MODELS.player, MODELS.vip, MODELS.ally, ...MODELS.foes, ...MODELS.crowd])].map(async id => {
     const s = await loadGlb(`assets/chars/${id}.glb`), T = (k, c) => { const t = tex(`assets/chars/${id}_${k}.webp`, c); t.flipY = false; return t; };
     const M = {
@@ -47,18 +47,19 @@ export async function loadActors() {
 
 const T0 = .6; // Überblendung am Schleifenende langer Clips
 const acc = new Float32Array(64 * 4), pos = new Float32Array(3);
-function addFrame(c, t, w) {
-  const nb = LIB.nb, f = clamp(t / c.dur, 0, 1) * (c.n - 1), i = Math.min(c.n - 2, f | 0), k = f - i, R = c.rot, a = i * nb * 4, b = a + nb * 4, wa = w * (1 - k) / 32767, wb = w * k / 32767;
+let UPPER = []; // Knochen des Oberkörpers: Kampfhaltung läuft auch im Gehen
+function addFrame(c, t, w, wd = w) {
+  const nb = LIB.nb, f = clamp(t / c.dur, 0, 1) * (c.n - 1), i = Math.min(c.n - 2, f | 0), k = f - i, R = c.rot, a = i * nb * 4, b = a + nb * 4;
   for (let j = 0; j < nb * 4; j += 4) {
-    let x = R[a + j], y = R[a + j + 1], z = R[a + j + 2], q = R[a + j + 3]; const X = R[b + j], Y = R[b + j + 1], Z = R[b + j + 2], W = R[b + j + 3], s = x * X + y * Y + z * Z + q * W < 0 ? -wb : wb;
+    const W0 = UPPER[j >> 2] ? w : wd; if (W0 < .002) continue; const wa = W0 * (1 - k) / 32767, wb = W0 * k / 32767; let x = R[a + j], y = R[a + j + 1], z = R[a + j + 2], q = R[a + j + 3]; const X = R[b + j], Y = R[b + j + 1], Z = R[b + j + 2], W = R[b + j + 3], s = x * X + y * Y + z * Z + q * W < 0 ? -wb : wb;
     x = x * wa + X * s; y = y * wa + Y * s; z = z * wa + Z * s; q = q * wa + W * s;
     const g = acc[j] * x + acc[j + 1] * y + acc[j + 2] * z + acc[j + 3] * q < 0 ? -1 : 1; acc[j] += x * g; acc[j + 1] += y * g; acc[j + 2] += z * g; acc[j + 3] += q * g;
   }
-  for (let j = 0; j < 3; j++) pos[j] += w * (c.pos[i * 3 + j] * (1 - k) + c.pos[i * 3 + 3 + j] * k);
+  for (let j = 0; j < 3; j++) pos[j] += wd * (c.pos[i * 3 + j] * (1 - k) + c.pos[i * 3 + 3 + j] * k);
 }
-function addClip(c, t, w) {
-  if (w < .004) return; if (c.loco) return addFrame(c, ((t % c.dur) + c.dur) % c.dur, w);
-  const L = c.dur - T0, u = t % L, over = u - (L - T0); if (over > 0) { const k = over / T0; addFrame(c, u + T0, w * (1 - k)); addFrame(c, over, w * k); } else addFrame(c, u + T0, w);
+function addClip(c, t, w, wd = w) {
+  if (w < .004 && wd < .004) return; if (c.loco) return addFrame(c, ((t % c.dur) + c.dur) % c.dur, w, wd); if (c.once) return addFrame(c, t, w, wd);
+  const L = c.dur - T0, u = t % L, over = u - (L - T0); if (over > 0) { const k = over / T0; addFrame(c, u + T0, w * (1 - k), wd * (1 - k)); addFrame(c, over, w * k, wd * k); } else addFrame(c, u + T0, w, wd);
 }
 const q1 = new Q(), q2 = new Q(), q3 = new Q(), a = new V(), b = new V(), c = new V(), d = new V(), e = new V(), UP = new V(0, 1, 0);
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
@@ -70,11 +71,11 @@ export class Rig {
     this.map = {}; this.body.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) this.map[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; if (o.userData.part !== 'body') (this.headMeshes ??= []).push(o); } });
     if (v > 0) this.body.traverse(o => { if (o.isMesh && o.userData.part === 'body') o.material = dress(id, v, o.material); });
     this.list = LIB.bones.map(n => this.map[n]); this.hip = this.list[LIB.bones.indexOf('Bip01')]; this.k = this.hip.position.y / .898;
-    this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0;
+    this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0; this.sw = 0; this.gw = 0; this.sh = null; this.jolt = 0; this.js = 1;
   }
   b(n) { return this.map[n]; }
   write(list) {
-    acc.fill(0); pos.fill(0); for (const [cl, t, w] of list) addClip(cl, t, w);
+    acc.fill(0); pos.fill(0); for (const [cl, t, w, wd] of list) addClip(cl, t, w, wd);
     for (let i = 0; i < LIB.nb; i++) { const o = this.list[i]; if (!o) continue; const j = i * 4, l = 1 / (Math.hypot(acc[j], acc[j + 1], acc[j + 2], acc[j + 3]) || 1); o.quaternion.set(acc[j] * l, acc[j + 1] * l, acc[j + 2] * l, acc[j + 3] * l); }
     this.hip.position.set(pos[0] * this.k, pos[1] * this.k, pos[2] * this.k);
   }
@@ -86,14 +87,22 @@ export class Rig {
     if (wl > .02) { this.ph += clamp(rate / wl, .35, 2.4) * dt * (s.back ? -1 : 1); this.ph -= Math.floor(this.ph); }
     const actClip = s.act && C[(this.f ? 'f' : 'm') + s.act] || s.act && C[s.act]; if (actClip && actClip !== this.act) { if (this.aw < .05 || !this.act) this.act = actClip; else this.aw = damp(this.aw, 0, 12, dt); }
     this.aw = damp(this.aw, actClip && actClip === this.act ? 1 : 0, 7, dt); if (!actClip && this.aw < .01) this.act = null; this.crouch = damp(this.crouch, s.crouch || 0, 9, dt);
+    if (s.shot) { this.sh = s.shot; this.sf = s.shot.full; } this.sw = damp(this.sw, s.shot ? 1 : 0, s.shot ? 26 : 10, dt); this.gw = damp(this.gw, s.guard ? 1 : 0, 9, dt); this.jolt *= Math.exp(-9 * dt);
     if (s.lod && (this.skip = (this.skip + 1) % s.lod)) return;
     const list = []; let base = (1 - this.crouch) * (1 - this.aw); for (let i = 0; i < 4; i++) list.push([L[i], i ? (this.ph + L[i].phase) * L[i].dur : this.t, this.w[i] * base]);
     if (this.act) list.push([this.act, this.t, this.aw * (1 - this.crouch)]); if (this.crouch > .01) list.push([C[(this.f ? 'f' : 'm') + '_crouch_idle'], this.t, this.crouch]);
+    // Kampf: Schlag und Deckung oben immer, unten nur im Stand. Stürze übernehmen den ganzen Körper
+    if (this.sw > .01 || this.gw > .01) {
+      const still = 1 - clamp(sp / .7, 0, 1), sD = this.sf ? 1 : still, gU = this.gw * (1 - this.sw), gD = this.gw * still * (1 - this.sw * sD); for (const q of list) { q[3] = q[2] * (1 - this.gw * still) * (1 - this.sw * sD); q[2] *= (1 - this.gw) * (1 - this.sw); }
+      const G = C.c_guard, u = (this.t * .55 % 2 + 2) % 2; list.push([G, G.dur * (u > 1 ? 2 - u : u), gU, gD]); if (this.sh) list.push([C['c_' + this.sh.k], this.sh.t, this.sw, this.sw * sD]);
+    }
     this.write(list); this.body.position.y = 0;
     if (!s.near) return;
     this.root.updateMatrixWorld(true);
     // Neigung des Oberkörpers (Beschleunigen, Kurven, Taumeln)
     if (Math.abs(this.lean) + Math.abs(this.leanF) > .01) { this.bend('Bip01_Spine', this.leanF, this.lean); }
+    // Treffer: Kopf und Brust schnellen kurz zurück
+    if (this.jolt > .02) { const j = Math.sin(Math.min(1, (1 - this.jolt) * 5) * Math.PI / 2) * this.jolt; this.bend('Bip01_Spine1', -.34 * j, .1 * j * this.js); this.turn('Bip01_Spine2', .3 * j * this.js, 0); this.turn('Bip01_Neck', .45 * j * this.js, .4 * j); }
     // Blick
     let ty = 0, tp = 0; if (s.look) { const h = this.b('Bip01_Head'); a.setFromMatrixPosition(h.matrixWorld); const dx = s.look.x - a.x, dy = s.look.y - a.y, dz = s.look.z - a.z; ty = angDiff(Math.atan2(-dx, -dz), this.root.rotation.y); if (Math.abs(ty) > 1.75) ty = 0; else { ty = clamp(ty, -1.15, 1.15); tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -.6, .5); } }
     this.ly = damp(this.ly, ty, 6, dt); this.lp = damp(this.lp, tp, 6, dt);

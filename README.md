@@ -19,7 +19,10 @@ Dann http://localhost:8080 öffnen. Jeder andere statische Webserver geht auch, 
 | W A S D | Gehen | Gas, Bremse, Lenken |
 | Maus | Umsehen | Umsehen |
 | Umschalt | Sprinten | |
-| Linke Taste, E | Wegstoßen | |
+| Linke Taste | Schlagen, dreimal für die Kombination | |
+| E | Person im Blick ansprechen oder abweisen | |
+| F | Gespräch beenden, weiterführen | Ducken |
+| 1 2 3 4 | Schutzperson: folgen, halt, runter, zum Wagen | |
 | Rechte Taste, Leertaste | Decken (halten) | Handbremse (Leertaste) |
 | V | Schulter- oder Ego-Ansicht | Cockpit oder Außenansicht |
 | Q | Schulter wechseln | Nach hinten sehen |
@@ -32,6 +35,7 @@ Gamepad und Touch werden unterstützt.
 - `js/audio.js` Ton, vollständig in Echtzeit erzeugt
 - `js/plan.js` Planung: Abholpunkte, Wege, Vorbereitungen
 - `js/walk.js` Simulation zu Fuß, ohne Rendering
+- `js/scan.js` Personenanalyse: was jemand tut und ob er verdächtig ist
 - `js/walkview.js` Figuren und Kamera zu Fuß
 - `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu
 - `js/stage.js` Bildpipeline: HDR-Himmel, Spiegelung, Umgebungsverdeckung, Lichtschächte, Bloom, AgX
@@ -51,6 +55,7 @@ npm test
 ## Quellen und Lizenzen
 
 - Figuren und Bewegungen: Microsoft Rocketbox (MIT), `licenses/rocketbox.txt`
+- Kampfbewegungen: CMU Graphics Lab Motion Capture Database, `licenses/cmu-mocap.txt`
 - Materialien, Requisiten, Himmel: Poly Haven (CC0)
 - Bäume: ez-tree (MIT), `licenses/ez-tree.txt`
 - Umgebungsverdeckung: n8ao (CC0), `licenses/n8ao.txt`

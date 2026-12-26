@@ -17,10 +17,10 @@ export const HARD = [...SOLID, ...TREES.map(([x, z]) => [x - .3, z - .3, x + .3,
 export const groundY = (x, z) => XS.some((v, i) => Math.abs(x - v) < HX[i]) || ZS.some((v, i) => Math.abs(z - v) < HZ[i]) ? 0 : .14;
 export const POLICE = { node: '32', x: 424, z: 216, name: 'Polizeipräsidium' };
 export const ROUTES = {
-  ufer: { name: 'Uferpromenade', p: ['03', '02', '01', '00', '10', '20', '30', '40', '50'], text: 'Schnell und übersichtlich. Ideal für Motorräder.' },
-  tunnel: { name: 'Burgtunnel', p: ['03', '02', '01', '11', '21', '31', '41', '51', '50'], text: 'Kaum einsehbar. Im Tunnel gibt es keinen Ausweg.' },
-  allee: { name: 'Kaiserallee', p: ['03', '02', '12', '22', '32', '42', '52', '51', '50'], text: 'Dichter Verkehr, dafür liegt das Polizeipräsidium am Weg.' },
-  werk: { name: 'Werkstraße', p: ['03', '13', '23', '33', '43', '53', '52', '51', '50'], text: 'Leere Straßen. Freie Bahn, auch für Verfolger.' },
+  ufer: { name: 'Uferpromenade', p: ['03', '02', '01', '00', '10', '20', '30', '40', '50'], text: 'Lange Gerade am Wasser. Wer schnell ist, holt hier auf.' },
+  tunnel: { name: 'Burgtunnel', p: ['03', '02', '01', '11', '21', '31', '41', '51', '50'], text: 'Kein Funk, keine Abzweigung. Rein, durch, raus.' },
+  allee: { name: 'Kaiserallee', p: ['03', '02', '12', '22', '32', '42', '52', '51', '50'], text: 'Stockender Verkehr, dafür liegt das Polizeipräsidium am Weg.' },
+  werk: { name: 'Werkstraße', p: ['03', '13', '23', '33', '43', '53', '52', '51', '50'], text: 'Nach Feierabend menschenleer. Freie Bahn, nicht nur für dich.' },
 };
 export function dpath(from, to, block = new Set()) { const D = { [from]: 0 }, P = {}, Q = new Set([from]); while (Q.size) { let u = null; for (const q of Q) if (u === null || D[q] < D[u]) u = q; Q.delete(u); if (u === to) break; for (const { to: v, e } of DADJ[u]) { const n = D[u] + e.len + (block.has(e) ? 5000 : 0); if (n < (D[v] ?? 1e9)) { D[v] = n; P[v] = u; Q.add(v); } } } const o = [to]; while (o[0] !== from) o.unshift(P[o[0]]); return o; }
 export const dedge = (a, b) => DADJ[a].find(o => o.to === b)?.e;
