@@ -62,7 +62,7 @@ const S = {
   tip() { return (this.m.tips || TIP)[this.real.k]; },
   // Bei jedem Schritt: nächste Lage ansetzen, laufende beurteilen, Anspannung nachführen
   lageStep(dt) {
-    const v = this.vip, p = this.player, L = this.lage, X = this.real; let T = 0; if (this.van && this.van.s == null && this.leg === this.van.leg) { let b = 1e9; for (let s = 0; s < this.len; s++) { const d = dist(this.at(s), this.van); if (d < b) { b = d; this.van.s = s; } } }
+    const v = this.vip, p = this.player, L = this.lage, X = this.real; if (this.m.night && (this.inside || this.leg === X.leg)) { if (L) this.closeLage(); this.tense += ((this.scene || this.alarm ? 0 : this.fear) - this.tense) * (1 - Math.exp(-1.6 * dt)); return; } let T = 0; if (this.van && this.van.s == null && this.leg === this.van.leg) { let b = 1e9; for (let s = 0; s < this.len; s++) { const d = dist(this.at(s), this.van); if (d < b) { b = d; this.van.s = s; } } }
     if (L) T = L.on ? LAGEN[L.k].T : LAGEN[L.k].T * .4; else if (this.t < (this.ghost || 0)) T = .8; else if (this.stalker?.known && this.stalker.state === 'lurk' && near(this.stalker, v, 16)) T = .5; if (this.hot?.rage) T = .9; if (this.scene || this.alarm) T = 0; const min = this.m.site ? 15 : 30; this.tense += (T - this.tense) * (1 - Math.exp(-1.6 * dt));
     if (this.alarm || this.hot || this.scene) { if (L && !this.alarm && L.real) return; if (L) this.closeLage(); this.due = Math.max(this.due, this.t + (this.m.site ? 3 : 7)); return; } if (L) return this.judge(L, dt);
     const last = this.leg === X.leg, rest = this.len - this.prog, crew = this.crews.some(g => g.st === 'wait' && near(g, v, 26)), van = this.van && !this.van.done && this.leg === this.van.leg && this.van.s > this.prog && this.van.s - this.prog < 11;

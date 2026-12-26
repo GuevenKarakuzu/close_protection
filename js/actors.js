@@ -10,7 +10,7 @@ export const MODELS = {
   ally: 'Business_Female_01', vips: ['Business_Female_02', 'Sports_Male_04', 'Female_Adult_13', 'Business_Male_07'],
   // Gegner tragen Modelle, die nie als Passanten vorkommen. Je Einsatz erscheint jedes höchstens einmal.
   foes: ['Male_Adult_10', 'Male_Adult_07', 'Male_Adult_18', 'Male_Adult_06', 'Male_Adult_11', 'Male_Adult_20'],
-  crowd: ['Female_Adult_01', 'Male_Adult_13', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Female_Adult_07', 'Male_Adult_14', 'Business_Male_06', 'Male_Adult_03'],
+  crowd: ['Female_Adult_01', 'Male_Adult_13', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Female_Adult_07', 'Male_Adult_14', 'Male_Adult_03'],
 };
 let LIB = null; const proto = {}, dresses = {}, HATS = {}, hatM = {};
 // Helm: starr am Kopf, Farbe frei. Figuren ohne eigenen Helm tragen den Standardhelm
@@ -31,7 +31,7 @@ export async function loadActors() {
   const [meta, bin] = await Promise.all([bytes('assets/chars/anim.json').then(b => JSON.parse(new TextDecoder().decode(b))), bytes('assets/chars/anim.bin')]);
   const nb = meta.bones.length, clips = {};
   for (const c of meta.clips) clips[c.name] = { ...c, loco: c.speed > 0, pos: new Float32Array(bin, c.p, c.n * 3), rot: new Int16Array(bin, c.q, c.n * nb * 4), phase: 0 };
-  LIB = { bones: meta.bones.map(b => THREE.PropertyBinding.sanitizeNodeName(b)), nb, clips }; UPPER = meta.bones.map(n => /Spine|Neck|Head|Clavicle|Arm|Hand|Finger/.test(n));
+  LIB = { bones: meta.bones.map(b => THREE.PropertyBinding.sanitizeNodeName(b)), nb, clips }; UPPER = meta.bones.map(n => /Spine|Neck|Head|Clavicle|Arm|Hand|Finger/i.test(n));
   const load = LIB.load = async id => {
     if (proto[id]) return;
     const s = await loadGlb(`assets/chars/${id}.glb`), T = (k, c) => { const t = tex(`assets/chars/${id}_${k}.webp`, c); t.flipY = false; return t; };
@@ -89,12 +89,26 @@ const SEAM = .045, SKIN = [.74, .69, .63]; async function neck(s, heads) {
 // Spielfigur einkleiden: Kleidung vom einen Modell, Kopf immer vom eigenen
 const BODY = new Set(['Business_Male_03', 'Business_Male_05']);
 export async function outfit(kit) {
-  const id = 'Spieler_' + kit.body; if (proto[id]) return id; await LIB.load(kit.body); const s = clone(proto[kit.body]), me = clone(proto[MODELS.player]), map = {}, off = [], add = []; if (kit.body !== MODELS.player) {
+  const own = kit.head || MODELS.player, id = kit.id || 'Spieler_' + kit.body; if (proto[id]) return id; await LIB.load(kit.body); const s = clone(proto[kit.body]), me = clone(proto[own]), map = {}, off = [], add = []; if (kit.body !== own) {
     s.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) map[o.name] = o; if (o.isMesh && o.userData.part !== 'body') off.push(o); else if (o.isMesh && kit.cloth) o.material = dress(kit.body, 0, o.material, kit.cloth); }); me.updateMatrixWorld(true); me.traverse(o => { if (o.isSkinnedMesh && o.userData.part !== 'body') add.push(o); });
     for (const o of off) o.removeFromParent(); for (const o of add) { o.removeFromParent(); s.add(o); o.bind(new THREE.Skeleton(o.skeleton.bones.map(b => map[b.name] || map.Bip01_Head), o.skeleton.boneInverses), o.bindMatrix); }
     if (kit.open) { await neck(s, add); s.traverse(o => { if (o.isMesh && o.userData.part === 'body') { const q = o.material; o.material = q.clone(); o.material.onBeforeCompile = q.onBeforeCompile; o.material.customProgramCacheKey = q.customProgramCacheKey; o.material.side = THREE.DoubleSide; } }); }
   } proto[id] = s; return id;
 }
+// Zone am Körper umfärben: Warnweste der Ordner, rote Boxhose. Gemessen in der Grundhaltung, Haut bleibt
+const ZONE = {
+  weste: 'float z=step(.98,vZ.y)*step(vZ.y,1.5)*step(abs(vZ.x),.2+.02*step(1.3,vZ.y)); float st=max(step(abs(vZ.y-1.12),.024),step(abs(vZ.y-1.24),.024)); vec3 t=mix(vec3(1.,.27,.03)*(.45+l*1.1),vec3(.78,.8,.8),st);',
+  hose: 'diffuseColor.rgb*=mix(vec3(1.),vec3(.75,.65,.59),sk); float z=step(.6,vZ.y)*step(vZ.y,1.12)*(1.-sk); float st=step(1.0,vZ.y)*step(vZ.y,1.045); vec3 t=mix(vec3(.62,.03,.05)*(.55+l*1.8),vec3(.8,.76,.68),st);',
+};
+function zone(s, k) { s.updateMatrixWorld(true); const v = new V(); s.traverse(o => { if (!o.isSkinnedMesh || o.userData.part !== 'body') return; const g = o.geometry = o.geometry.clone(), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).toArray(a, i * 3); g.setAttribute('aZ', new THREE.BufferAttribute(a, 3)); const m = o.material = o.material.clone(); m.onBeforeCompile = S => { S.vertexShader = S.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aZ;varying vec3 vZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvZ=aZ;'); S.fragmentShader = S.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vZ;').replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 q=sqrt(diffuseColor.rgb); float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)), sk=smoothstep(.10,.18,q.r-q.b)*smoothstep(.02,.06,q.r-q.g)*smoothstep(.25,.4,q.r); ${ZONE[k]} diffuseColor.rgb=mix(diffuseColor.rgb,t,z); }`); }; m.customProgramCacheKey = () => 'zone' + k; }); }
+export async function steward() { const id = 'Ordner'; if (!proto[id]) { await LIB.load('Male_Adult_14'); const s = clone(proto.Male_Adult_14); zone(s, 'weste'); proto[id] = s; } return id; }
+export async function boxer() { const id = 'Kevin_Ring'; if (proto[id]) return id; await loadSet(['Sports_Male_01', 'Sports_Male_04']); await outfit({ id, head: 'Sports_Male_04', body: 'Sports_Male_01' }); const s = proto[id], don = clone(proto.Sports_Male_01), map = {}, v = new V(); s.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) map[o.name] = o; }); don.updateMatrixWorld(true); const L = []; don.traverse(o => { if (o.isSkinnedMesh && o.userData.part === 'head') L.push(o); });
+  // Hals und Brustausschnitt gehören beim Spender zum Kopf. Der untere Teil bleibt deshalb am Körper
+  for (const o of L) { const g = o.geometry = o.geometry.clone(), I = g.index.array, y = Array.from({ length: g.attributes.position.count }, (_, i) => o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).y), ix = []; for (let i = 0; i < I.length; i += 3) if (Math.min(y[I[i]], y[I[i + 1]], y[I[i + 2]]) < 1.515) ix.push(I[i], I[i + 1], I[i + 2]); g.setIndex(ix); o.material = o.material.clone(); o.removeFromParent(); s.add(o); o.bind(new THREE.Skeleton(o.skeleton.bones.map(b => map[b.name] || map.Bip01_Spine2), o.skeleton.boneInverses), o.bindMatrix); o.userData = { ...o.userData, part: 'body' }; }
+  zone(s, 'hose'); return id; }
+// Boxhandschuh an der Hand: Polster, Daumen, Stulpe
+const gm = {}; export function glove(c) { const g = new THREE.Group(), m = gm[c] ??= [new THREE.MeshPhysicalMaterial({ color: c, roughness: .32, clearcoat: .6, clearcoatRoughness: .25 }), new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: .7 })], add = (q, k) => { const o = new THREE.Mesh(q, m[k]); o.castShadow = true; g.add(o); }; add(new THREE.SphereGeometry(1, 24, 18).scale(.098, .07, .074).translate(.082, .012, 0), 0); add(new THREE.SphereGeometry(1, 16, 12).scale(.05, .03, .028).translate(.05, .03, .066), 0); add(new THREE.CylinderGeometry(.05, .046, .1, 20).rotateZ(Math.PI / 2).translate(-.02, 0, 0), 0); add(new THREE.CylinderGeometry(.0515, .0505, .035, 20).rotateZ(Math.PI / 2).translate(-.055, 0, 0), 1); return g; }
 // Frisur unter den Helm drücken: Kopfpunkte oberhalb der Krempe, die durch die Schale ragen, rücken nach innen
 export function helmed(id) {
   const to = id + '_Helm'; if (proto[to]) return to; const s = clone(proto[id]); s.updateMatrixWorld(true); let head; s.traverse(o => { if (o.name === 'Bip01_Head') head ??= o; }); const H = HATS[HELMET].attributes.position, P = [], v = new V(); for (let i = 0; i < H.count; i++) P.push(new V().fromBufferAttribute(H, i).multiplyScalar(1.03).applyMatrix4(head.matrixWorld));

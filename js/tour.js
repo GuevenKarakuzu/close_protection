@@ -53,7 +53,7 @@ const S = {
     if (!s.quiet) { s.quiet = 1; if (this.meet) this.bye(this.meet); for (const e of this.ents) if (e.fan) this.bye(e); }
     if (t < inn) { go(s.x, s.z, tx, tz, t / inn); v.spd = 1.1; this.turn(v, yawTo(tx - s.x, tz - s.z), 9, dt); return; }
     if (t < out) { v.spd = 0; v.inside = !seat; go(tx, tz, tx, tz, 1); if (seat) { v.yaw = T.yaw; v.gest = '_sit_chair_idle_neutral_01'; } return; }
-    if (v.inside) { v.inside = false; if (this.m.tour) { v.bags = Math.min(3, (v.bags || 0) + 1); this.liked(6); this.ev('bag'); } } const k = Math.min(1, (t - out) / inn); go(tx, tz, L.end.x, L.end.z, k); v.spd = 1.1; this.turn(v, yawTo(L.end.x - tx, L.end.z - tz), 9, dt); if (k >= 1) { this.scene = null; v.fixed = 0; this.m.site ? this.siteLeg() : this.nextLeg(); }
+    if (v.inside) { v.inside = false; if (this.m.tour) { v.bags = Math.min(3, (v.bags || 0) + 1); this.liked(6); this.ev('bag'); } } const k = Math.min(1, (t - out) / inn); go(tx, tz, L.end.x, L.end.z, k); v.spd = 1.1; this.turn(v, yawTo(L.end.x - tx, L.end.z - tz), 9, dt); if (k >= 1) { this.scene = null; v.fixed = 0; this.m.site ? this.siteLeg() : this.m.night ? this.nightLeg() : this.nextLeg(); }
   },
   // ---------- Stalker ----------
   // Beim Halt steht er am Rand, dazwischen folgt er mit Abstand. Allein gelassen wird sie sofort zum Ziel

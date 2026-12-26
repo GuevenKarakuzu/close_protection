@@ -1,10 +1,10 @@
 // Schauplätze zu den Aufträgen: Hoteleingang, Sporthalle, Bühne mit Waage.
 import * as THREE from 'three'; import { carGeo } from './cars.js'; import { SOLID } from './places.js'; import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-const plate = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-const bx = (w, h, d, x, y, z, c) => { const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z), q = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([q.r, q.g, q.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-const mesh = (L, o = {}) => { const m = new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, ...o })); m.castShadow = m.receiveShadow = true; return m; };
-const sign = (t, w, h, x, y, z, ry, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .6, ...o })); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; return m; };
-const text = (g, s, x, y, max, font, c) => { g.font = font; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y, max); };
+export const plate = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+export const bx = (w, h, d, x, y, z, c) => { const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z), q = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([q.r, q.g, q.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+export const mesh = (L, o = {}) => { const m = new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, ...o })); m.castShadow = m.receiveShadow = true; return m; };
+export const sign = (t, w, h, x, y, z, ry, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .6, ...o })); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; return m; };
+export const text = (g, s, x, y, max, font, c) => { g.font = font; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y, max); };
 export function buildPlaces() {
   const all = new THREE.Group(), E = Math.PI / 2;
   // Altenburger Hof: Vordach, Teppich, Schild
