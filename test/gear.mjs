@@ -1,0 +1,12 @@
+// Regeln der Einsatzmittel ohne Grafik: node test/gear.mjs
+import assert from 'node:assert/strict'; import { Nav, buildProps } from '../js/world.js'; import { Walk } from '../js/walk.js'; import { valid } from '../js/plan.js'; import { MISSIONS } from '../js/missions.js'; import { judge } from '../js/career.js';
+const nav = new Nav(buildProps()), I = { mx: 0, mz: 0, yaw: 0 };
+const mk = m => { const s = new Walk({ nav, crowd: 0, plan: valid({ prep: 'none' }), seed: 7, mission: m }), p = s.player, v = s.vip; for (const e of s.ents) if (e !== p && e !== v) e.gone = 1; s.ents = [p, v]; s.crews = []; s.waves = []; s.meets = []; s.stops = []; p.x = -20; p.z = 5; v.x = -23; v.z = 5; s.cmd = 'halt'; return s; };
+const run = (s, t, o = {}) => { for (let i = 0; i < t * 60; i++) s.step(1 / 60, { ...I, ...o }); }, E = -Math.PI / 2, foe = (s, d) => s.ent('foe', -20 + d, 5, { n: 1, state: 'rush', yaw: Math.PI / 2, trig: 9 });
+{ const s = mk(MISSIONS.wiegen); s.use(E); assert.equal(s.tool, null); assert.equal(s.gear.length, 0); console.log('Stufe 1: keine Mittel'); }
+{ const s = mk(), f = foe(s, 5); s.use(E); run(s, .5, { yaw: E }); assert.equal(f.state, 'down'); run(s, 6); assert.equal(f.state, 'down'); assert.equal(s.gear[0].n, 1); console.log('Taser: Angreifer liegt und bleibt liegen'); }
+{ const s = mk(), c = s.ent('civ', -17, 5, { fixed: 1 }), f = foe(s, 6); s.use(E); run(s, .5, { yaw: E }); assert.notEqual(f.state, 'down'); assert.equal(s.stats.bumped, 1); assert.ok(!s.over && c); console.log('Taser: Unbeteiligter im Weg zählt als Fehler'); }
+{ const s = mk(), f = foe(s, 9); s.R = () => .9; s.swap(); s.use(E); assert.equal(s.drawn, 'pistol'); s.busy = 0; s.step(1 / 60, { ...I, yaw: E, strike: true }); assert.equal(f.state, 'down'); assert.equal(s.stats.shots, 1); assert.equal(s.gear[1].n, 7); console.log('Pistole: Treffer'); }
+{ const s = mk(); s.ent('civ', -14, 5, { fixed: 1 }); s.swap(); s.use(E); s.busy = 0; s.step(1 / 60, { ...I, yaw: E, strike: true }); assert.equal(s.over?.why, 'civ'); console.log('Pistole: Unbeteiligter getroffen, Auftrag verloren'); }
+{ const s = mk({ ...MISSIONS.sommer, stage: 2, legs: MISSIONS.wiegen.legs }), f = foe(s, 2.6); assert.equal(s.gear[0].k, 'spray'); s.use(E); run(s, .5, { yaw: E }); assert.ok(f.stag > 2); console.log('Pfefferspray: Angreifer blind'); }
+{ const b = { win: true, vip: 100, brawls: 0, fights: 1, bumped: 0, folk: 80 }; assert.ok(judge({ ...b, shots: 2, drawn: 1 }).score < judge(b).score); console.log('Wertung: Schüsse kosten Diskretion'); }

@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "start": "node test/start.cjs",
-    "test": "node test/walkbot.mjs gut 10 && node test/walkbot.mjs schild 10 && MISSION=wiegen node test/walkbot.mjs gut 5 && node test/drivebot.mjs go 5"
+    "test": "node test/walkbot.mjs gut 10 && node test/walkbot.mjs schild 10 && MISSION=wiegen node test/walkbot.mjs gut 5 && node test/gear.mjs && node test/stuck.mjs wiegen 12 && node test/stuck.mjs sommer 12 && node test/drivebot.mjs go 5"
   }
 }

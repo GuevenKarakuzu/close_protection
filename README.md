@@ -12,7 +12,7 @@ Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser na
 | 1.4 | Kampfnacht, Kevin Brandt | offen |
 | 4.1 | Weg ins Bürgermeisteramt, Anja Sommer | spielbar als Probeeinsatz |
 
-Ein neuer Auftrag ist ein Eintrag in `js/missions.js` und in `STAGES` (`js/career.js`).
+Was du trägst und dabeihast, richtet sich nach der Stufe des Auftrags. Ein neuer Auftrag ist ein Eintrag in `js/missions.js` und in `STAGES` (`js/career.js`).
 
 Three.js r180, reine ES-Module, kein Build-Schritt.
 
@@ -36,6 +36,7 @@ Dann http://localhost:8080 öffnen. Jeder andere statische Webserver geht auch, 
 | F | Gespräch oder Streit beenden, weiterführen | Ducken |
 | 1 2 3 4 | Schutzperson: folgen, halt, runter, eigener Weg | |
 | Rechte Taste, Leertaste | Decken (halten) | Handbremse (Leertaste) |
+| G, R | Einsatzmittel benutzen oder Waffe ziehen, wechseln (ab Stufe 2) | |
 | V | Schulter- oder Ego-Ansicht | Cockpit oder Außenansicht |
 | Q | Schulter wechseln | Nach hinten sehen |
 
@@ -47,6 +48,7 @@ Gamepad und Touch werden unterstützt.
 - `js/audio.js` Ton, vollständig in Echtzeit erzeugt
 - `js/missions.js` Aufträge als Daten: Etappen, Texte, Leute am Weg
 - `js/career.js` Karrierestufen, Wertung, Ruf und Honorar
+- `js/kit.js` Ausstattung je Stufe: Kleidung, Weste, Einsatzmittel, Wagen
 - `js/arena.js`, `js/places.js` Hotel, Sporthalle, Bühne mit Waage
 - `js/plan.js` Planung: Abholpunkte, Wege, Vorbereitungen
 - `js/walk.js` Simulation zu Fuß, ohne Rendering
