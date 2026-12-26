@@ -18,23 +18,25 @@ const S = {
     const R = this.R; this.posts = this.legs.map(L => { const P = (L.posts || []).map(([x, z]) => ({ x, z })), f = L.face || L.scene?.door; for (let i = P.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [P[i], P[j]] = [P[j], P[i]]; } for (const p of P) if (f) p.yaw = yawTo(f.x - p.x, f.z - p.z); return P; });
     this.legs.forEach((L, i) => (L.bys || []).forEach((k, j) => { if (k === 'bags' && i !== this.legs.findIndex(l => l.bys?.includes('bags'))) return; const q = this.posts[i][j + 1]; if (q) this.ent('civ', q.x, q.z, { bys: k, state: 'walk', pace: 1.2, model: BYS[k].model, bags: BYS[k].bags, stand: q, yaw: q.yaw, seen: {} }); }));
     const q = this.posts[0][0]; this.stalker = this.ent('foe', q.x, q.z, { n: this.nfoe, state: 'lurk', yaw: q.yaw, trig: 5, seen: {}, act: null, idle: 0, tail: 16 }); this.stats.folk = 35;
+    // Zwei Männer kommen in Frage. Mal ist der Verfolger selbst der Angreifer, mal nur bezahlt, und der mit den Blumen meint es ernst
+    this.twist = R() < .5; if (this.twist) { this.flower = this.ents.find(e => e.bys === 'wait'); this.flower.two = 1; }
   },
   // Wo steht jemand gerade? An einem der Halte oder unterwegs. Entscheidend ist sein Platz, nicht deiner
   where(e) { const i = this.posts.findIndex(P => P.some(q => dist(q, e) < 2.6)); return i < 0 ? ['w', ''] : [i + 'h', this.legs[i].at]; },
   times(e) { return Object.keys(e.seen || {}).length; },
   // Person wurde fertig gelesen. Wer an zwei Orten auftaucht, fällt auf
   observe(e) {
-    if (!e.seen) return; const [k, t] = this.where(e); if (k in e.seen) return; this.recall(e); e.seen[k] = t; if (e.state !== 'lurk') return;
+    if (!e.seen) return; const [k, t] = this.where(e); if (k in e.seen) return; this.recall(e); e.seen[k] = t; if (e.state !== 'lurk' && !(e.two && this.times(e) > 1)) return;
     if (this.times(e) === 1) this.ev('face', { e }); else if (!e.known) { e.known = 1; this.stats.spotted++; this.ev('again', { e }); }
   },
   // An welchem anderen Ort wurde er zuletzt gelesen? Wechselt er den Platz, beginnt das Lesen von vorn
   recall(e) { const [k] = this.where(e); if (e.pk !== k) { e.pk = k; e.obs = 0; } e.last = Object.entries(e.seen).filter(o => o[0] !== k).at(-1)?.[1] ?? null; },
   nextLeg() {
-    const old = this.leg, i = old + 1; for (const e of this.ents) if (e.bys && e.stand && this.posts[old].includes(e.stand)) { const n = e.bys === 'bags' ? this.legs.findIndex((l, j) => j > old && l.bys?.includes('bags')) : -1; if (n > 0) { const j = this.legs[n].bys.indexOf('bags') + 1; e.stand = this.posts[n][j]; e.pace = 1.45; } else this.release(e); }
-    this.setLeg(i); this.will = i === this.legs.length - 1 && this.R() < this.m.attack; this.ev('leg');
+    const old = this.leg, i = old + 1; for (const e of this.ents) if (e.bys && e.stand && this.posts[old].includes(e.stand)) { if (e.two) { if (old === 1) { e.stand = this.posts[3][3]; e.pace = 1.6; e.prop = 'flowers'; } continue; } const n = e.bys === 'bags' ? this.legs.findIndex((l, j) => j > old && l.bys?.includes('bags')) : -1; if (n > 0) { const j = this.legs[n].bys.indexOf('bags') + 1; e.stand = this.posts[n][j]; e.pace = 1.45; } else this.release(e); }
+    this.setLeg(i); this.will = i === this.legs.length - 1 && !this.twist && !this.struck; this.ev('leg');
   },
   tourResume(i) {
-    const v = this.vip, p = this.player, a = this.legs[i - 1], g = a.end; v.x = g.x; v.z = g.z; p.x = g.x + (a.scene?.door ? 1.6 : -1.4); p.z = g.z - .6; p.yaw = v.yaw = this.m.yaw; for (let k = 0; k < i; k++) for (const e of this.ents) if (e.bys && e.stand && this.posts[k].includes(e.stand)) this.release(e);
+    const v = this.vip, p = this.player, a = this.legs[i - 1], g = a.end; v.x = g.x; v.z = g.z; p.x = g.x + (a.scene?.door ? 1.6 : -1.4); p.z = g.z - .6; p.yaw = v.yaw = this.m.yaw; for (let k = 0; k < i; k++) for (const e of this.ents) if (e.bys && e.stand && !e.two && this.posts[k].includes(e.stand)) this.release(e); const f = this.flower; if (f && i > 1) { const q = this.posts[3][3]; f.stand = q; f.x = q.x; f.z = q.z; f.prop = 'flowers'; f.seen = { '1h': this.legs[1].at }; }
     const s = this.stalker, q = this.posts[i - 1][0]; s.x = q.x; s.z = q.z; s.seen = { [i - 1 + 'h']: a.at }; v.bags = Math.min(3, i); this.stats.folk = 40; this.stats.resumed = 1; this.leg = i - 1; this.nextLeg();
   },
   // ---------- Halte ----------
@@ -56,17 +58,26 @@ const S = {
   // Beim Halt steht er am Rand, dazwischen folgt er mit Abstand. Allein gelassen wird sie sofort zum Ziel
   lurkStep(e, dt) {
     const v = this.vip, p = this.player, d = dist(e, v), last = this.leg === this.legs.length - 1, near = this.scene || this.len - this.prog < 13, q = !last && near ? this.posts[this.leg][0] : null; e.gest = null; e.look = null;
-    if (!this.scene && this.leg) { const alone = dist(p, v) > 13 && d < 26 && this.cmd === 'free'; this.lone = alone ? (this.lone || 0) + dt : 0; if (this.lone > 5 || last && this.will && this.prog > this.len * this.m.strike) return this.strikeNow(e); }
+    if (!this.scene && this.leg) { const alone = dist(p, v) > 13 && d < 26 && this.cmd === 'free'; this.lone = alone ? (this.lone || 0) + dt : 0; if (this.lone > 5 && !this.struck && !this.coming || last && this.will && this.prog > this.len * this.m.strike) return this.strikeNow(e); }
     if (q) { if (dist(e, q) > .5) { this.go(e, q.x, q.z, 1.65, dt, .35, 6); return; } this.steer(e, 0, 0, dt, 9); this.turn(e, q.yaw, 5, dt); }
     else { const s = this.prog - e.tail, c = s > 0 ? this.at(s) : null; if (c && d > e.tail - 3 && dist(e, c) > 1.2 && this.nav.free(c.x, c.z)) { this.go(e, c.x, c.z, clamp(1 + (dist(e, c) - 1) * .25, 1, 2.1), dt, .8, 5); return; } this.steer(e, 0, 0, dt, 9); this.turn(e, yawTo(v.x - e.x, v.z - e.z), 3, dt); }
     e.idle += dt; if (e.idle % 9 < 5.5) e.gest = PHONE; else { e.look = v; e.gest = 'm_idle_neutral_01'; }
   },
-  strikeNow(e) { e.state = 'stalk'; e.hurry = 1; e.gest = null; this.ev('strike'); },
+  strikeNow(e) { if (this.flower) { this.flower.two = 0; this.flower = null; this.twist = false; } this.stalker = null; this.coming = 1; e.state = 'stalk'; e.hurry = 1; e.gest = null; this.ev('strike'); },
   // Ansprechen: Mit zwei Sichtungen ist er überführt, vorher redet er sich heraus
   confront(e) {
+    if (e.two) { this.observe(e); if (this.times(e) < 2) { e.wait2 = 1.8; return this.ev('talk', { e, r: 'shrug' }); } e.known = 1; this.ev('talk', { e, r: 'flowers' }); return this.unmask(e, 6); }
     if (e.bys) { e.wait2 = 1.8; this.stats.false++; this.liked(-8); return this.ev('talk', { e, r: 'false' }); }
-    this.observe(e); if (this.times(e) > 1) { e.known = 1; this.stats.prevented++; this.stalker = null; this.leave(e); return this.ev('talk', { e, r: 'caught' }); }
+    this.observe(e); if (this.times(e) > 1) { e.known = 1; this.stats.prevented++; this.stalker = null; if (this.struck) { this.leave(e); return this.ev('talk', { e, r: 'gone2' }); }
+      if (!this.twist) { this.ev('talk', { e, r: 'cornered' }); return this.rush(e, 6); } this.flower.seen['1h'] ??= this.legs[1].at; this.told = 1; this.leave(e); return this.ev('talk', { e, r: 'caught' }); }
     e.tail = 22; this.ev('talk', { e, r: 'shrug' });
+  },
+  // Der Mann mit den Blumen lässt die Maske fallen
+  unmask(e, duel) { Object.assign(e, { role: 'foe', bys: null, two: 0, prop: null, stand: null, n: 0, hits: 0, path: null, trig: 5 }); this.flower = null; this.rush(e, duel); },
+  // Letzte Etappe: Er geht Lena mit dem Strauß nach
+  flowers() {
+    const e = this.flower; if (dist(e, this.vip) > 34) { const q = this.hide(-24, -13) || this.hide(16, 40); if (q) { e.x = q.x; e.z = q.z; } } Object.assign(e, { lage: 1, role: 'foe', state: 'lage', stand: null, bys: null, two: 0, n: 0, path: null, trig: 5, prop: 'flowers', obs: 0, cue: ['Kommt mit einem Strauß auf Lena zu', this.told || e.known || e.seen['1h'] ? 'Stand schon beim Goldschmied' : 'Lächelt nicht', 'Verdächtig'] });
+    this.flower = null; this.lage = { k: 'gift', real: 1, t: 0, on: 0, F: [e], e }; this.ev('flowers', { e });
   },
 };
 export const tour = W => Object.assign(W.prototype, S);

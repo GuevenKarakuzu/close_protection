@@ -53,7 +53,7 @@ function rim(m) {
   return { W, edges: Object.values(E).filter(e => e.length === 1).map(e => e[0]).filter(e => e.slice(0, 2).every(i => W[i].y > 1.46 && W[i].y < 1.6 && Math.hypot(W[i].x, W[i].z) < .11)) };
 }
 // Der Kopf ist für einen Hemdkragen gebaut. Unter offenem Ausschnitt führt eine Haut vom Rand des Kopfes bis unter den Kragen
-async function neck(s, heads) {
+const SEAM = .045, SKIN = [.74, .69, .63]; async function neck(s, heads) {
   s.updateMatrixWorld(true); const h = heads.find(o => o.userData.part === 'head'); let body = null; s.traverse(o => { if (o.isSkinnedMesh && o.userData.part === 'body') body ??= o; });
   const A = rim(h), B = rim(body), bones = h.skeleton.bones, H = h.geometry.attributes, D = body.geometry.attributes, L = [...new Set(B.edges.flatMap(e => e.slice(0, 2)))].map(i => ({ i, a: Math.atan2(B.W[i].x, B.W[i].z), p: B.W[i] })).sort((x, y) => x.a - y.a);
   const at = (p, o) => { const w = Math.atan2(p.x, p.z), j = (L.findIndex(q => q.a >= w) + L.length) % L.length, q = L[j], r = L[(j + L.length - 1) % L.length], g = ((q.a - r.a) + Math.PI * 2) % (Math.PI * 2) || 1, k = clamp((((w - r.a) + Math.PI * 2) % (Math.PI * 2)) / g, 0, 1); o.copy(r.p).lerp(q.p, k); return k > .5 ? q.i : r.i; };
@@ -67,10 +67,17 @@ async function neck(s, heads) {
   for (const [p0, p1] of A.edges) {
     const o = pos.length / 3; for (const [f, r, dy] of R) for (const i of [p0, p1]) {
       const T = A.W[i], j = at(T, t), e = f * f * (3 - 2 * f), k = f * .55 + e * .45; q.set(T.x + (t.x - T.x) * k, T.y + (t.y - T.y) * f, T.z + (t.z - T.z) * k); pos.push(q.x * r, q.y + dy, q.z * r);
-      nm.fromBufferAttribute(H.normal, i).transformDirection(h.matrixWorld).lerp(q.set(T.x, .035, T.z).normalize(), Math.min(1, f * 2.2)).normalize(); nor.push(nm.x, nm.y, nm.z); shade(Math.atan2(T.x, T.z)); const da = .8 - Math.max(0, f - .7) * .5; col.push(C.r * da, C.g * da * .95, C.b * da * .88);
+      nm.set(T.x, .035, T.z).normalize(); nor.push(nm.x, nm.y, nm.z); shade(Math.atan2(T.x, T.z)); const da = 1 - Math.max(0, f - .7) * .6; col.push(C.r * da * SKIN[0], C.g * da * SKIN[1], C.b * da * SKIN[2]);
       const M = {}; skin(H, i, h, M, 1 - f); skin(D, j, body, M, f); const S = Object.entries(M).sort((x, y) => y[1] - x[1]).slice(0, 4), z = S.reduce((x, y) => x + y[1], 0) || 1; for (let c = 0; c < 4; c++) { si.push(+(S[c]?.[0] || 0)); sw.push((S[c]?.[1] || 0) / z); }
     } for (let r = 0; r < R.length - 1; r++) { const x = o + r * 2; ix.push(x + 1, x, x + 2, x + 1, x + 2, x + 3); }
   }
+  // Naht: Zum Rand hin nimmt der Kopf Farbe und Wölbung der Halshaut an, sonst zeichnet sich unter dem Kinn eine Kante ab
+  const hg = h.geometry = h.geometry.clone(), N = hg.attributes.normal = new THREE.Float32BufferAttribute(Array.from({ length: hg.attributes.normal.count * 3 }, (_, i) => hg.attributes.normal.getComponent(i / 3 | 0, i % 3)), 3), seam = new Float32Array(N.count * 4), RP = A.edges.flatMap(([a, b]) => [A.W[a], A.W[b], A.W[a].clone().lerp(A.W[b], .5)]), px = cx.getImageData(0, 0, im.width, im.height).data;
+  for (let i = 0; i < N.count; i++) {
+    const p = A.W[i]; if (p.y > 1.68 || p.y < 1.42) continue; shade(Math.atan2(p.x, p.z)); seam.set([C.r * SKIN[0], C.g * SKIN[1], C.b * SKIN[2], 0], i * 4); let d = 1; for (const o of RP) d = Math.min(d, o.distanceTo(p)); if (d > SEAM) continue; const ux = clamp(H.uv.getX(i) * im.width, 0, im.width - 1) | 0, uy = clamp((map.flipY ? 1 - H.uv.getY(i) : H.uv.getY(i)) * im.height, 0, im.height - 1) | 0, o = (uy * im.width + ux) * 4; if (d > .004 && lum([px[o], px[o + 1], px[o + 2]]) < md * .5) continue;
+    let w = 1 - d / SEAM; w = w * w * (3 - 2 * w); seam[i * 4 + 3] = w; const [o0, ...E3] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]].map(k => h.applyBoneTransform(i, new V(...k)).applyMatrix4(h.matrixWorld)); for (const k of E3) k.sub(o0).normalize(); const B3 = new THREE.Matrix4().makeBasis(...E3), I3 = B3.clone().transpose(); nm.fromBufferAttribute(N, i).transformDirection(B3).lerp(q.set(p.x, .035, p.z).normalize(), w).normalize().transformDirection(I3); N.setXYZ(i, nm.x, nm.y, nm.z);
+  }
+  hg.setAttribute('seam', new THREE.BufferAttribute(seam, 4)); const hm = h.material, was = hm.onBeforeCompile, key = hm.customProgramCacheKey; h.material = hm.clone(); h.material.onBeforeCompile = (S, R) => { was?.call(hm, S, R); S.vertexShader = S.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 seam;varying vec4 vSeam;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeam=seam;'); S.fragmentShader = S.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSeam;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vSeam.rgb,vSeam.a);').replace('#include <normal_fragment_maps>', 'vec3 nk=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nk,vSeam.a));'); }; h.material.customProgramCacheKey = () => key.call(hm) + 'naht';
   const g = new THREE.BufferGeometry(), F = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); F('position', pos, 3); F('normal', nor, 3); F('color', col, 3); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); F('skinWeight', sw, 4); g.setIndex(ix);
   const m = h.material.clone(); m.normalMap = m.map = null; m.vertexColors = true; const o = new THREE.SkinnedMesh(g, m); o.userData.part = 'neck'; o.receiveShadow = true; s.add(o); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton(bones, bones.map(b => b.matrixWorld.clone().invert())), new THREE.Matrix4());
 }

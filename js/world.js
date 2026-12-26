@@ -146,6 +146,12 @@ export class Nav {
     }
     this.open = new Float32Array(this.w * this.h); this.from = new Int32Array(this.w * this.h); this.stamp = new Int32Array(this.w * this.h); this.run = 0;
   }
+  // Hindernis auf Zeit, etwa ein Lieferwagen. wipe() räumt alle wieder ab
+  put(r) {
+    this.base ??= this.g.slice(); r.dyn = 1; this.rects.push(r); for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); }
+    for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) { const x = BOUNDS.x0 + i + .5, z = BOUNDS.z0 + j + .5; if (x > r.x0 - .42 && x < r.x1 + .42 && z > r.z0 - .42 && z < r.z1 + .42) this.g[j * this.w + i] = 1; }
+  }
+  wipe() { if (!this.base) return; this.g.set(this.base); this.rects = this.rects.filter(r => !r.dyn); for (const [k, L] of this.buckets) if (L.some(r => r.dyn)) this.buckets.set(k, L.filter(r => !r.dyn)); }
   near(x, z) { return this.buckets.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) || []; }
   cell(x, z) { return clamp(Math.floor(z - BOUNDS.z0), 0, this.h - 1) * this.w + clamp(Math.floor(x - BOUNDS.x0), 0, this.w - 1); }
   free(x, z) { return this.g[this.cell(x, z)] === 0; }

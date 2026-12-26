@@ -9,8 +9,8 @@ export const STAGES = [
 export const RANKS = ['S', 'A', 'B', 'C', 'D'], FACTOR = { S: [2, 1.4], A: [1.25, 1.15], B: [1, 1], C: [.8, .8], D: [.5, .5] };
 // Gewichte nach Spielplan, ohne Plan-Treue (Planung gibt es ab Stufe 2)
 export function judge(o) {
-  const c = v => Math.max(0, Math.min(100, Math.round(v))), fights = (o.brawls || 0) + (o.fights || 0), part = { Unversehrtheit: c(o.vip), Diskretion: c(100 - (o.brawls || 0) * 40 - (o.fights || 0) * 20 - (o.self || 0) * 15 - (o.shots || 0) * 25 - (o.drawn || 0) * 10), Professionalität: c(100 - o.bumped * 35 - (o.false || 0) * 12 - (o.missed ? 30 : 0)), Laune: c(o.folk) };
-  const score = Math.round(part.Unversehrtheit * .45 + part.Diskretion * .22 + part.Professionalität * .16 + part.Laune * .17), rank = !o.win ? null : score >= 88 && !fights && o.vip >= 100 ? 'S' : score >= 78 ? 'A' : score >= 64 ? 'B' : score >= 48 ? 'C' : 'D'; const cap = o.resumed || o.missed && !fights || o.false > 2; // Nichts bemerkt oder jeden verdächtigt: höchstens B
+  const c = v => Math.max(0, Math.min(100, Math.round(v))), hidden = Math.max(0, (o.fights || 0) - (o.ready || 0)), part = { Unversehrtheit: c(o.vip), Diskretion: c(100 - (o.brawls || 0) * 40 - Math.max(0, (o.fights || 0) - (o.ready || 0)) * 20 - (o.self || 0) * 15 - (o.shots || 0) * 25 - (o.drawn || 0) * 10), Professionalität: c(100 - o.bumped * 35 - (o.false || 0) * 12 - (o.missed ? 15 : 0) - Math.max(0, (o.lagen || 0) - (o.solved || 0)) * 6), Laune: c(o.folk) };
+  const score = Math.round(part.Unversehrtheit * .45 + part.Diskretion * .22 + part.Professionalität * .16 + part.Laune * .17), rank = !o.win ? null : score >= 88 && !o.brawls && !hidden && o.vip >= 100 ? 'S' : score >= 78 ? 'A' : score >= 64 ? 'B' : score >= 48 ? 'C' : 'D'; const cap = o.resumed || o.false > 2; // Jeden verdächtigt: höchstens B. Rang S verlangt, dass der Angreifer vorher erkannt war
   return cap && (rank === 'S' || rank === 'A') ? { score: Math.min(score, 77), rank: 'B', part } : { score, rank, part };
 }
 export const fresh = () => ({ done: {} });

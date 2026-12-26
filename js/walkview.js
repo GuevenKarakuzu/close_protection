@@ -1,7 +1,7 @@
 // Ansicht der Laufphase: Figuren an die Simulation binden, Kamera (Schulter oder Ego), Partikel.
 import * as THREE from 'three';
 import { Stage, TIMES } from './stage.js'; import { GEAR, kitFor } from './kit.js'; import { buildPlaces } from './arena.js'; import { buildTown } from './town.js'; import { Rig, MODELS, wardrobe, loadActors } from './actors.js'; import { texturesReady } from './assets.js';
-import { outfit } from './actors.js'; import { CARS, clamp, angDiff, yawTo, dist } from './world.js'; import { carGeo } from './cars.js';
+import { outfit } from './actors.js'; import { CARS, clamp, angDiff, yawTo, dist } from './world.js'; import { carGeo } from './cars.js'; import { thing } from './things.js';
 const V = THREE.Vector3, damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt)), T = new V(), U = new V(), T2 = new V();
 
 const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // Ego-Ansicht oder Kamera an der Wand: Figur unsichtbar, Schatten bleibt
@@ -40,7 +40,7 @@ export class WalkView {
     for (const [x, z, k] of [[19.6, 8.7, 2], [-10.5, 9.2, 3], [-24, 1.9, 2], [48.5, -15, 3], [40, 2.2, 2], [-34.2, 21, 2]]) for (let j = 0; j < k; j++) { const a = j / k * 6.28 + x, r = .58; add(pick(), x + Math.sin(a) * r, z + Math.cos(a) * r, yawTo(-Math.sin(a), -Math.cos(a)), j ? '_idle_neutral_01' : '_gestic_talk_neutral_01'); }
     add('Male_Adult_05', 5.4, 1.25, Math.PI, 'm_cell_phone_talk_01'); add('Female_Adult_14', 59.3, -15.4, yawTo(4.7, -3.6), 'f_take_picture'); add('Male_Adult_08', 64.8, -13.6, 0, 'm_take_picture'); add('Male_Adult_03', -17, 10.6, 0, 'm_cell_phone_textmessage'); add('Business_Male_04', 29.6, -1.4, 2.6, 'm_cell_phone_talk_01');
   }
-  reset(sim) { for (const r of this.rigs.values()) { this.scene.remove(r.root); wardrobe.drop(r); } this.rigs.clear(); const c = CARS[sim.car]; this.wagon.visible = !!c && !!this.kit?.car; if (c) { this.wagon.position.set(c.x, -.06, c.z); this.wagon.rotation.y = c.rot; } this.places.show('00,0'); this.pv.set(sim.player.x, 0, sim.player.z); this.stage.fade = 1; this.nPlayer = null; }
+  reset(sim) { for (const r of this.rigs.values()) { this.scene.remove(r.root); wardrobe.drop(r); } this.rigs.clear(); const c = CARS[sim.car]; this.wagon.visible = !!c && !!this.kit?.car; if (c) { this.wagon.position.set(c.x, -.06, c.z); this.wagon.rotation.y = c.rot; } this.places.show('00,0'); this.pv.set(sim.player.x, 0, sim.player.z); this.stage.fade = 1; this.nPlayer = null; for (const o of this.props?.values() || []) o.removeFromParent(); this.props = new Map(); }
   rig(e) { let r = this.rigs.get(e.id); if (r) return r; const [id, v] = e.role === 'player' ? [this.me || MODELS.player] : e.role === 'vip' ? [this.model || MODELS.vip] : e.role === 'ally' ? [MODELS.ally] : e.role === 'foe' ? [MODELS.foes[e.n % MODELS.foes.length]] : wardrobe.take(e.model); r = new Rig(id, e.role === 'player' ? 1.03 : .97 + (e.id * 37 % 10) / 130, v); this.rigs.set(e.id, r); this.scene.add(r.root); r.ay = e.yaw; return r; }
 
   frame(sim, dt, o) {
@@ -50,7 +50,8 @@ export class WalkView {
       r.leanF = damp(r.leanF, clamp(e.spd - 2.6, 0, 3) * .012, 8, dt); if (e.jolt) { e.jolt = 0; r.jolt = 1; r.js = -r.js; } r.lean = damp(r.lean, clamp(dy / Math.max(dt, .004) * Math.min(1, e.spd / 4) * -.035, -.16, .16), 7, dt);
       const main = e.role !== 'civ', kn = Math.hypot(e.kx, e.kz), rec = e.stag > 0 && !e.mv, sp = rec ? Math.max(0, kn * .8 - .3) : e.mv && e !== p ? 0 : e.spd, m = e.mv, down = m && (m.k === 'fall' || m.k === 'getup'), fight = e.role === 'foe' ? e.state === 'rush' && !e.grab && (e.duel > 0 || dist(e, v) < 4) : th && (e === p ? !sim.shield && !sim.drawn && !sim.tool && dist(p, th) < 4 && !p.sprint : e.role === 'ally' ? dist(e, th) < 3.5 : e === v && sim.m?.boxer && !sim.shield && !v.crouch && dist(v, th) < 3);
       r.update(dt * slow, { speed: sp, act: e.gest, shot: m && { k: m.k, t: m.t, full: down }, guard: fight && !down, back: rec || e.back, crouch: e.crouch, near: main || d < 16, look: down ? null : e === p ? (th ? { x: th.x, y: 1.5, z: th.z } : dist(p, v) < 6 && p.spd < .2 ? { x: v.x, y: 1.5, z: v.z } : null) : e.look && { x: e.look.x, y: 1.55, z: e.look.z }, lod: behind ? 4 : d > 45 ? 3 : d > 24 ? 2 : 0 });
-      if (e.bags) this.carry(r, e, dt);
+      if (e.bags) this.carry(r, e, dt); else if (r.bagG) r.bagG.visible = false;
+      this.bouquet(r, e, dt);
       // Hände: Stoß, Griff, Decken
       const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), rx = -fz, rz = fx, hand = (s, f, side, h, w) => r.reach(s, U.set(e.x + fx * f + rx * side, h, e.z + fz * f + rz * side), w);
       if (e === p) { r.arm[1] = damp(r.arm[1], sim.shield ? 1 : 0, 10, dt); if (r.arm[1] > .02) { hand('R', .42, .42, 1.32, r.arm[1]); hand('L', .42, -.42, 1.32, r.arm[1]); } if (!title) this.gearFrame(sim, r, p, dt); else for (const o of Object.values(this.held)) o.visible = false;
@@ -59,10 +60,16 @@ export class WalkView {
       if (e === p || e === v) { const q = Math.floor(r.ph * 2); if (r.sp !== q && e.spd > .4) this.steps.push({ x: e.x, z: e.z, v: e === p ? e.spd : e.spd * .35, vip: e === v }); r.sp = q; }
     }
     for (const [id, r] of this.rigs) if (!seen.has(id)) { this.scene.remove(r.root); wardrobe.drop(r); this.rigs.delete(id); }
-    for (const f of this.fixed) { const d = Math.hypot(f.x - T.x, f.z - T.z), r = f.rig; r.root.visible = d < 90; if (!r.root.visible) continue; r.update(dt, { speed: 0, act: f.act, near: d < 14, lod: d > 40 ? 4 : d > 20 ? 2 : 0, look: d < 9 && !/phone|picture/.test(f.act) && dist(f, v) < 5 ? { x: v.x, y: 1.55, z: v.z } : null }); }
+    this.setProps(sim); for (const f of this.fixed) { const d = Math.hypot(f.x - T.x, f.z - T.z), r = f.rig; r.root.visible = d < 90; if (!r.root.visible) continue; r.update(dt, { speed: 0, act: f.act, near: d < 14, lod: d > 40 ? 4 : d > 20 ? 2 : 0, look: d < 9 && !/phone|picture/.test(f.act) && dist(f, v) < 5 ? { x: v.x, y: 1.55, z: v.z } : null }); }
     this.fxFrame(dt); if (this.hz) { const on = Math.sin(st.t * 7) > 0; for (const h of this.hz) h.visible = on; }
     title ? this.titleCam(sim, dt) : this.camera(sim, dt, o); this.motes.material.uniforms.t.value = st.t; this.motes.material.uniforms.c.value.copy(cam.position); this.motes.material.uniforms.h.value = st.H;
     st.danger = damp(st.danger, th ? clamp(1.25 - dist(th, v) / 11, .2, 1) : 0, 5, dt); if (th) { const a = angDiff(yawTo(th.x - p.x, th.z - p.z), this.yaw); st.dir.set(-Math.sin(a), Math.cos(a) * .6); } st.hurt = Math.max(0, st.hurt - dt * 1.3); st.fade = damp(st.fade, o.black ? 1 : 0, 3, dt); st.render(dt, this.hide);
+  }
+  // Lieferwagen und Rucksack stehen dort, wo die Simulation sie hingestellt hat
+  setProps(sim) { this.props ??= new Map(); for (const t of sim.things || []) { if (this.props.has(t)) continue; const o = thing(t.k); o.position.set(t.x, t.k === 'van' ? -.04 : .01, t.z); o.rotation.y = t.k === 'van' ? -t.rot : t.rot; this.props.set(t, o); this.scene.add(o); } }
+  // Blumenstrauß: Unterarm angewinkelt, Stiele in der geschlossenen Hand
+  bouquet(r, e, dt) {
+    const on = e.prop === 'flowers' && !/phone|picture/.test(e.gest || ''); if (!on) { if (r.fl) r.fl.visible = false; r.fw = 0; return; } if (!r.fl) { r.fl = thing('flowers'); r.fl.scale.setScalar(1 / r.root.scale.x); r.root.add(r.fl); } r.fw = damp(r.fw || 0, 1, 8, dt); const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); r.reach('R', U.set(e.x + fx * .34 - fz * .16, 1.12, e.z + fz * .34 + fx * .16), r.fw); r.hook('R', T2); r.fl.visible = true; r.root.updateWorldMatrix(true, false); r.root.worldToLocal(T2); r.fl.position.copy(T2); r.fl.rotation.set(-.38, 0, -.1);
   }
   // Einkaufstüten: Beide Henkel laufen durch die geschlossene Hand, die Tüte hängt darunter und schwingt beim Gehen leicht mit
   carry(r, e, dt) {

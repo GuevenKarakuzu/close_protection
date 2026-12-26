@@ -52,7 +52,9 @@ Gamepad und Touch werden unterstützt.
 - `js/arena.js`, `js/places.js` Hotel, Sporthalle, Bühne mit Waage
 - `js/plan.js` Planung: Abholpunkte, Wege, Vorbereitungen
 - `js/walk.js` Simulation zu Fuß, ohne Rendering
-- `js/tour.js` Einkaufstour: Halte, Wartende, aufdringliche Fans, Stalker wiedererkennen
+- `js/tour.js` Einkaufstour: Halte, Wartende, aufdringliche Fans, Verfolger und der Mann mit den Blumen
+- `js/lagen.js` Lagen: kleine Situationen mit Entscheidung, fast alle harmlos. Der eine Angriff je Auftrag tarnt sich als eine davon
+- `js/things.js` Lieferwagen, Rucksack, Blumenstrauß
 - `js/scan.js` Personenanalyse: was jemand tut und ob er verdächtig ist
 - `js/walkview.js` Figuren und Kamera zu Fuß
 - `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu
