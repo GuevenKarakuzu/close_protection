@@ -46,11 +46,33 @@ export async function loadActors() {
   return LIB;
 }
 
-// Der Kopf ist für einen Hemdkragen gebaut. Unter offenem Ausschnitt schließt ein Hals im Hautton die Lücke
-function neck(s, heads, bone) {
-  s.updateMatrixWorld(true); const h = heads.find(o => o.userData.part === 'head'), G = h.geometry, v = new V(), A = new V().setFromMatrixPosition(bone.matrixWorld), B = new V(); s.traverse(o => { if (o.name === 'Bip01_Head') B.setFromMatrixPosition(o.matrixWorld); }); let lo = 1e9, li = 0; for (let i = 0; i < G.attributes.position.count; i++) { h.getVertexPosition(i, v).applyMatrix4(h.matrixWorld); if (v.y < lo) { lo = v.y; li = i; } }
-  const ax = B.clone().sub(A), L = ax.length(), g = new THREE.LatheGeometry([[.066, -.05], [.064, -.035], [.0605, -.01], [.0565, .03], [.054, L * .75]].map(q => new THREE.Vector2(...q)), 28); g.applyQuaternion(new Q().setFromUnitVectors(UP, ax.normalize())).translate(A.x, A.y, A.z); const uv = g.attributes.uv, N = G.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, N.getX(li), N.getY(li));
-  const m = h.material.clone(); m.normalMap = null; m.side = THREE.DoubleSide; const o = new THREE.Mesh(g.applyMatrix4(bone.matrixWorld.clone().invert()), m); o.userData.part = 'neck'; o.receiveShadow = true; bone.add(o);
+// Offener Rand eines Netzes in Halshöhe: Kanten, die nur zu einem Dreieck gehören. Liefert Paare von Eckpunkten
+function rim(m) {
+  const G = m.geometry, n = G.attributes.position.count, I = G.index.array, W = [], key = {}, id = [], E = {}; for (let i = 0; i < n; i++) { const v = m.getVertexPosition(i, new V()).applyMatrix4(m.matrixWorld), k = [v.x, v.y, v.z].map(q => Math.round(q * 5000)).join(); W.push(v); id.push(key[k] ??= i); }
+  for (let i = 0; i < I.length; i += 3) for (let j = 0; j < 3; j++) { const p = I[i + j], q = I[i + (j + 1) % 3], x = id[p], y = id[q]; if (x === y) continue; const k = Math.min(x, y) + '_' + Math.max(x, y); (E[k] ??= []).push([p, q, I[i + (j + 2) % 3]]); }
+  return { W, edges: Object.values(E).filter(e => e.length === 1).map(e => e[0]).filter(e => e.slice(0, 2).every(i => W[i].y > 1.46 && W[i].y < 1.6 && Math.hypot(W[i].x, W[i].z) < .11)) };
+}
+// Der Kopf ist für einen Hemdkragen gebaut. Unter offenem Ausschnitt führt eine Haut vom Rand des Kopfes bis unter den Kragen
+async function neck(s, heads) {
+  s.updateMatrixWorld(true); const h = heads.find(o => o.userData.part === 'head'); let body = null; s.traverse(o => { if (o.isSkinnedMesh && o.userData.part === 'body') body ??= o; });
+  const A = rim(h), B = rim(body), bones = h.skeleton.bones, H = h.geometry.attributes, D = body.geometry.attributes, L = [...new Set(B.edges.flatMap(e => e.slice(0, 2)))].map(i => ({ i, a: Math.atan2(B.W[i].x, B.W[i].z), p: B.W[i] })).sort((x, y) => x.a - y.a);
+  const at = (p, o) => { const w = Math.atan2(p.x, p.z), j = (L.findIndex(q => q.a >= w) + L.length) % L.length, q = L[j], r = L[(j + L.length - 1) % L.length], g = ((q.a - r.a) + Math.PI * 2) % (Math.PI * 2) || 1, k = clamp((((w - r.a) + Math.PI * 2) % (Math.PI * 2)) / g, 0, 1); o.copy(r.p).lerp(q.p, k); return k > .5 ? q.i : r.i; };
+  const skin = (at, i, m, o, w) => { for (let j = 0; j < 4; j++) { const v = at.skinWeight.getComponent(i, j); if (v > 0) { const b = Math.max(0, bones.indexOf(m.skeleton.bones[at.skinIndex.getComponent(i, j)])); o[b] = (o[b] || 0) + v * w; } } };
+  // Hautton rundum vom Rand des Kopfes ablesen. Haare und Texturrand fallen heraus, der Rest wird geglättet
+  const map = h.material.map; for (let i = 0; i < 200 && !(map.image?.width && map.image.complete !== false); i++) await new Promise(q => setTimeout(q, 25));
+  const im = map.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); const tone = A.edges.map(([p, q, o]) => { const f = k => { const m = (H.uv[k](p) + H.uv[k](q)) / 2; return m + (H.uv[k](o) - m) * .3; }, P = cx.getImageData(clamp(f('getX') * im.width - 2, 0, im.width - 5) | 0, clamp((map.flipY ? 1 - f('getY') : f('getY')) * im.height - 2, 0, im.height - 5) | 0, 5, 5).data, c = [0, 0, 0]; for (let i = 0; i < 100; i++) if (i % 4 < 3) c[i % 4] += P[i] / 25; return { a: Math.atan2(A.W[p].x + A.W[q].x, A.W[p].z + A.W[q].z), c }; });
+  const lum = c => c[0] + c[1] + c[2], md = tone.map(o => lum(o.c)).sort((x, y) => x - y)[tone.length * .4 | 0], ok = tone.filter(o => Math.abs(lum(o.c) - md) < md * .22 && o.c[0] > o.c[2] * 1.15), col = [], C = new THREE.Color(), shade = w => { const c = [0, 0, 0]; let z = 0; for (const o of ok) { const k = Math.exp(-(angDiff(o.a, w) ** 2) / .35) + 1e-4; z += k; for (let i = 0; i < 3; i++) c[i] += o.c[i] * k; } return C.setRGB(...c.map(v => v / z / 255), THREE.SRGBColorSpace); };
+  // Ringe: Anteil des Weges zum Kragen, danach innen unter den Stoff
+  const R = [[0, 1, 0], [.25, 1, 0], [.5, 1, 0], [.75, 1, 0], [1, .975, -.004], [1, .95, -.03]], pos = [], nor = [], si = [], sw = [], ix = [], t = new V(), nm = new V(), q = new V();
+  for (const [p0, p1] of A.edges) {
+    const o = pos.length / 3; for (const [f, r, dy] of R) for (const i of [p0, p1]) {
+      const T = A.W[i], j = at(T, t), e = f * f * (3 - 2 * f), k = f * .55 + e * .45; q.set(T.x + (t.x - T.x) * k, T.y + (t.y - T.y) * f, T.z + (t.z - T.z) * k); pos.push(q.x * r, q.y + dy, q.z * r);
+      nm.fromBufferAttribute(H.normal, i).transformDirection(h.matrixWorld).lerp(q.set(T.x, .035, T.z).normalize(), Math.min(1, f * 2.2)).normalize(); nor.push(nm.x, nm.y, nm.z); shade(Math.atan2(T.x, T.z)); const da = .8 - Math.max(0, f - .7) * .5; col.push(C.r * da, C.g * da * .95, C.b * da * .88);
+      const M = {}; skin(H, i, h, M, 1 - f); skin(D, j, body, M, f); const S = Object.entries(M).sort((x, y) => y[1] - x[1]).slice(0, 4), z = S.reduce((x, y) => x + y[1], 0) || 1; for (let c = 0; c < 4; c++) { si.push(+(S[c]?.[0] || 0)); sw.push((S[c]?.[1] || 0) / z); }
+    } for (let r = 0; r < R.length - 1; r++) { const x = o + r * 2; ix.push(x + 1, x, x + 2, x + 1, x + 2, x + 3); }
+  }
+  const g = new THREE.BufferGeometry(), F = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); F('position', pos, 3); F('normal', nor, 3); F('color', col, 3); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); F('skinWeight', sw, 4); g.setIndex(ix);
+  const m = h.material.clone(); m.normalMap = m.map = null; m.vertexColors = true; const o = new THREE.SkinnedMesh(g, m); o.userData.part = 'neck'; o.receiveShadow = true; s.add(o); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton(bones, bones.map(b => b.matrixWorld.clone().invert())), new THREE.Matrix4());
 }
 // Spielfigur einkleiden: Kleidung vom einen Modell, Kopf immer vom eigenen
 const BODY = new Set(['Business_Male_03', 'Business_Male_05']);
@@ -58,7 +80,7 @@ export async function outfit(kit) {
   const id = 'Spieler_' + kit.body; if (proto[id]) return id; await LIB.load(kit.body); const s = clone(proto[kit.body]), me = clone(proto[MODELS.player]), map = {}, off = [], add = []; if (kit.body !== MODELS.player) {
     s.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) map[o.name] = o; if (o.isMesh && o.userData.part !== 'body') off.push(o); else if (o.isMesh && kit.cloth) o.material = dress(kit.body, 0, o.material, kit.cloth); }); me.updateMatrixWorld(true); me.traverse(o => { if (o.isSkinnedMesh && o.userData.part !== 'body') add.push(o); });
     for (const o of off) o.removeFromParent(); for (const o of add) { o.removeFromParent(); s.add(o); o.bind(new THREE.Skeleton(o.skeleton.bones.map(b => map[b.name] || map.Bip01_Head), o.skeleton.boneInverses), o.bindMatrix); }
-    if (kit.open) { neck(s, add, map.Bip01_Neck); s.traverse(o => { if (o.isMesh && o.userData.part === 'body') { const q = o.material; o.material = q.clone(); o.material.onBeforeCompile = q.onBeforeCompile; o.material.customProgramCacheKey = q.customProgramCacheKey; o.material.side = THREE.DoubleSide; } }); }
+    if (kit.open) { await neck(s, add); s.traverse(o => { if (o.isMesh && o.userData.part === 'body') { const q = o.material; o.material = q.clone(); o.material.onBeforeCompile = q.onBeforeCompile; o.material.customProgramCacheKey = q.customProgramCacheKey; o.material.side = THREE.DoubleSide; } }); }
   } proto[id] = s; return id;
 }
 const T0 = .6; // Überblendung am Schleifenende langer Clips
@@ -81,7 +103,15 @@ const q1 = new Q(), q2 = new Q(), q3 = new Q(), a = new V(), b = new V(), c = ne
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 const LOCO = { m: ['m_idle_neutral_01', 'm_walk_neutral', 'm_run_neutral_01', 'm_run_fast_01'], f: ['f_idle_neutral_01', 'f_walk_neutral', 'f_run_neutral_01', 'm_run_fast_01'] };
 
-const h1 = new V(), PHONE = new THREE.BoxGeometry(.074, .152, .009), PHONEM = [0x101114, 0x101114, 0x101114, 0x101114, 0x0b1a2a, 0x2a2d33].map((c, i) => new THREE.MeshStandardMaterial({ color: c, roughness: .25, metalness: .4, ...(i === 4 ? { emissive: 0x8fc0e8, emissiveIntensity: .55 } : {}) }));
+const h1 = new V(), M4 = new THREE.Matrix4(), GX = new V(), GY = new V(), GZ = new V();
+// Smartphone: gerundetes Gehäuse, leuchtender Bildschirm (+z), Kamerablock hinten. Maße in Metern
+const PHONE = (() => {
+  const rr = (w, h, r) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; };
+  const ex = (w, h, r, d, z, x = 0, y = 0) => new THREE.ExtrudeGeometry(rr(w, h, r), { depth: d, bevelEnabled: false, curveSegments: 5 }).translate(x, y, z), mt = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .3, metalness: .45, ...o });
+  return [[ex(.072, .15, .01, .008, -.004), mt(0x17181c)], [new THREE.ShapeGeometry(rr(.067, .145, .008), 5).translate(0, 0, .0043), mt(0x0b1a2a, { emissive: 0x8fc0e8, emissiveIntensity: .55, roughness: .15 })], [ex(.026, .03, .006, .002, -.006, .019, .054), mt(0x2c2e35)]];
+})();
+// Griff im Raum der Hand (x Finger, z Daumen, y Handfläche): Das Gerät liegt schräg über der Hand, die Finger greifen um die Kante
+const GRIP = { a: .87, x: .1, y: .021, z: .012, f: [[.02, .3, 1.15], [.05, .85, .75], [.08, 1.05, .65], [.1, 1.05, .6]], t: [[-.1, .9, .4], [-.4, .9, .28], [-.75, .65, -.05]] };
 export class Rig {
   constructor(id, scale = 1, v = -1) {
     this.id = id; this.v = v; this.civ = v >= 0; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
@@ -113,7 +143,7 @@ export class Rig {
       const still = 1 - clamp(sp / .7, 0, 1), sD = this.sf ? 1 : still, gU = this.gw * (1 - this.sw), gD = this.gw * still * (1 - this.sw * sD); for (const q of list) { q[3] = q[2] * (1 - this.gw * still) * (1 - this.sw * sD); q[2] *= (1 - this.gw) * (1 - this.sw); }
       const G = C.c_guard, u = (this.t * .55 % 2 + 2) % 2; list.push([G, G.dur * (u > 1 ? 2 - u : u), gU, gD]); if (this.sh) list.push([C['c_' + this.sh.k], this.sh.t, this.sw, this.sw * sD]);
     }
-    this.write(list); this.body.position.y = 0;
+    this.write(list); this.body.position.y = 0; if (this.act && this.aw > .02 && this.act.name.includes('_sit_')) this.sit(this.aw);
     const pic = s.act && /take_picture/.test(s.act), tel = s.act && /cell_phone/.test(s.act); this.pw = damp(this.pw || 0, pic ? 1 : 0, 8, dt); const hold = this.pw > .02 || tel; if (this.phone) this.phone.visible = hold; if (!s.near && !hold) return;
     this.root.updateMatrixWorld(true);
     // Neigung des Oberkörpers (Beschleunigen, Kurven, Taumeln)
@@ -128,13 +158,45 @@ export class Rig {
     if (Math.abs(this.ly) + Math.abs(this.lp) > .02) { this.turn('Bip01_Spine2', this.ly * .22, 0); this.turn('Bip01_Neck', this.ly * .33, this.lp * .4); this.turn('Bip01_Head', this.ly * .45, this.lp * .6); }
     if (hold) this.holdPhone(tel);
   }
-  // Smartphone: beim Foto hochkant vor dem Gesicht, sonst in der Hand der Bewegung
+  // Smartphone: liegt fest in einer Hand, die Finger umschließen es. Beim Foto und beim Tippen führt die Hand es vor die Augen
   holdPhone(tel) {
-    const y = this.root.rotation.y, fx = -Math.sin(y), fz = -Math.cos(y), P = this.root.position, k = this.k * this.root.scale.x, at = (f, side, h, o) => o.set(P.x + fx * f - fz * side, P.y + h * k, P.z + fz * f + fx * side); if (!this.phone) { this.phone = new THREE.Mesh(PHONE, PHONEM); this.phone.castShadow = true; this.root.add(this.phone); this.phone.scale.setScalar(1 / this.root.scale.x); }
-    if (!tel) { this.reach('R', at(.36, .055, 1.44, h1), this.pw, .5); this.reach('L', at(.35, -.06, 1.42, h1), this.pw * .96, .5); at(.43, 0, 1.52, h1); this.phone.visible = this.pw > .55; this.phone.rotation.set(-.08, 0, 0); }
-    else { const L = this.b('Bip01_L_Hand'), R = this.b('Bip01_R_Hand'), H = (a.setFromMatrixPosition(L.matrixWorld).y > b.setFromMatrixPosition(R.matrixWorld).y) ? 'L' : 'R'; h1.setFromMatrixPosition(this.b(`Bip01_${H}_Hand`).matrixWorld); a.setFromMatrixPosition(this.b(`Bip01_${H}_Finger2`).matrixWorld); h1.lerp(a, .75); /talk/.test(this.act?.name || '') ? this.phone.rotation.set(.5, Math.PI / 2 * (H === 'L' ? 1 : -1), 0) : (h1.y += .03, this.phone.rotation.set(-.85, 0, 0)); }
-    this.phone.position.copy(this.root.worldToLocal(h1));
+    const talk = tel && /talk/.test(this.act?.name || ''), w = tel ? 1 : this.pw; let H = 'R';
+    if (talk) { a.setFromMatrixPosition(this.b('Bip01_L_Hand').matrixWorld); b.setFromMatrixPosition(this.b('Bip01_R_Hand').matrixWorld); if (a.y > b.y) H = 'L'; }
+    const hand = this.b(`Bip01_${H}_Hand`), m = H === 'R' ? 1 : -1, G = GRIP, c0 = Math.cos(G.a), s1 = Math.sin(G.a);
+    if (!this.phone) { this.phone = new THREE.Group(); for (const [g, mt] of PHONE) { const o = new THREE.Mesh(g, mt); o.castShadow = true; this.phone.add(o); } }
+    if (this.phone.parent !== hand) hand.add(this.phone); this.phone.visible = w > .45;
+    // Gerät im Handraum: GX rechte Kante, GY oben, GZ Bildschirm
+    const zs = Math.sign(this.b(`Bip01_${H}_Finger1`).position.z - this.b(`Bip01_${H}_Finger4`).position.z) || 1, ys = zs * m; GY.set(c0, 0, s1 * zs); GX.set(-s1 * m, 0, c0 * zs * m); GZ.crossVectors(GX, GY); this.phone.quaternion.setFromRotationMatrix(M4.makeBasis(GX, GY, GZ)); this.phone.position.set(G.x, G.y * ys, G.z * zs);
+    if (!talk) {
+      const y = this.root.rotation.y, k = this.k * this.root.scale.x, P = this.root.position, [f, sd, h, tilt] = tel ? [.3, .07, 1.2, .85] : [.4, .05, 1.5, .1], fx = -Math.sin(y), fz = -Math.cos(y);
+      // Zielhaltung: Bildschirm zur Figur, oben leicht nach vorn gekippt
+      const X = new V(-fz, 0, fx), Y = new V(fx * Math.sin(tilt), Math.cos(tilt), fz * Math.sin(tilt)), Z = new V().crossVectors(X, Y), want = new Q().setFromRotationMatrix(M4.makeBasis(X, Y, Z)).multiply(this.phone.quaternion.clone().invert());
+      h1.set(P.x + fx * f * k + X.x * sd * k, P.y + h * k, P.z + fz * f * k + X.z * sd * k).sub(new V().copy(this.phone.position).multiplyScalar(this.root.scale.x).applyQuaternion(want));
+      this.reach(H, h1, w, .55); hand.parent.getWorldQuaternion(q3); hand.quaternion.slerp(q3.invert().multiply(want), w); hand.updateMatrixWorld(true);
+    }
+    for (let i = 0; i < 4; i++) ['', '1', '2'].forEach((j, n) => { const o = this.b(`Bip01_${H}_Finger${i + 1}${j}`); if (o) o.quaternion.slerp(q1.setFromAxisAngle(a.set(0, 0, 1), G.f[i][n] * ys), w); });
+    // Daumen: Glied für Glied an die Kante gelegt, beim Tippen in Bewegung
+    const tap = tel && !talk ? Math.max(0, Math.sin(this.t * 9)) * (Math.sin(this.t * 1.7) > -.3 ? .22 : 0) : 0, inv = new Q(); ['0', '01', '02'].forEach((j, n) => { const o = this.b(`Bip01_${H}_Finger${j}`), [r, u, p] = G.t[n]; if (!o) return; d.set(0, 0, 0).addScaledVector(GX, r * m).addScaledVector(GY, u).addScaledVector(GZ, p + (tel && !talk ? .12 + (n ? tap : 0) : 0)).normalize(); a.set(1, 0, 0).applyQuaternion(o.quaternion); d.applyQuaternion(inv); q1.setFromUnitVectors(a, d); q2.copy(o.quaternion).premultiply(q1); o.quaternion.slerp(q2, w); inv.premultiply(q3.copy(o.quaternion).invert()); });
+    hand.updateMatrixWorld(true);
   }
+  // Der Sitz-Clip ist für einen höheren Stuhl: Becken auf die Sitzfläche absenken (39,5 cm), Füße bleiben am Boden
+  sit(w) {
+    const L = ['L', 'R'], n = (s, k) => this.b(`Bip01_${s}_${k}`); this.root.updateMatrixWorld(true); const F = L.map(s => [new V().setFromMatrixPosition(n(s, 'Foot').matrixWorld), n(s, 'Foot').getWorldQuaternion(new Q())]);
+    this.body.position.y = -Math.max(0, (this.f ? .48 : .45) - .395 / this.root.scale.x) * w; this.root.updateMatrixWorld(true);
+    L.forEach((s, i) => {
+      const S = n(s, 'Thigh'), E = n(s, 'Calf'), H = n(s, 'Foot'); a.setFromMatrixPosition(S.matrixWorld); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); d.copy(F[i][0]).sub(a); const l1 = a.distanceTo(b), l2 = b.distanceTo(c), D = clamp(d.length(), Math.abs(l1 - l2) + .02, (l1 + l2) * .995); d.normalize(); e.copy(b).sub(a); e.addScaledVector(d, -e.dot(d)).normalize();
+      const co = clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), el = d.clone().multiplyScalar(co).addScaledVector(e, Math.sqrt(1 - co * co)), goal = a.clone().addScaledVector(d, D);
+      this.world(S, q1.setFromUnitVectors(b.clone().sub(a).normalize(), el)); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); this.world(E, q1.setFromUnitVectors(c.sub(b).normalize(), goal.sub(b).normalize())); H.parent.getWorldQuaternion(q3); H.quaternion.copy(q3.invert().multiply(F[i][1])); H.updateMatrixWorld(true);
+    });
+  }
+  // Faust um einen Henkel. Liefert den Punkt, an dem er in den Fingern liegt
+  hook(H, out) {
+    if (H === 'R' && this.phone?.visible) return this.grip(H, out); const zs = H === 'R' ? 1 : -1, ys = 1; // Handfläche liegt bei beiden Händen auf +y
+    for (let i = 0; i < 4; i++) ['', '1', '2'].forEach((j, n) => this.b(`Bip01_${H}_Finger${i + 1}${j}`)?.quaternion.setFromAxisAngle(a.set(0, 0, 1), [.75, 1.55, 1.1][n] * ys));
+    const T = [[.75, .6, .25], [.75, .35, -.55], [.35, .2, -.9]], inv = new Q(); ['0', '01', '02'].forEach((j, n) => { const o = this.b(`Bip01_${H}_Finger${j}`); d.set(T[n][0], T[n][1], T[n][2] * zs).normalize().applyQuaternion(inv); a.set(1, 0, 0).applyQuaternion(o.quaternion); o.quaternion.premultiply(q1.setFromUnitVectors(a, d)); inv.premultiply(q3.copy(o.quaternion).invert()); });
+    this.b(`Bip01_${H}_Hand`).updateMatrixWorld(true); return this.grip(H, out);
+  }
+  grip(H, out) { const h = this.b(`Bip01_${H}_Hand`); h.updateWorldMatrix(true, false); return h.localToWorld(out.set(.108, .026, 0)); }
   // Drehung im Weltraum auf einen Knochen: yaw um die Hochachse, pitch um die Querachse der Figur
   turn(n, yaw, pitch) { const o = this.b(n); a.set(Math.cos(this.root.rotation.y), 0, -Math.sin(this.root.rotation.y)); q1.setFromAxisAngle(UP, yaw).multiply(q2.setFromAxisAngle(a, pitch)); this.world(o, q1); }
   bend(n, fwd, side) { const o = this.b(n), y = this.root.rotation.y; a.set(Math.cos(y), 0, -Math.sin(y)); b.set(-Math.sin(y), 0, -Math.cos(y)); q1.setFromAxisAngle(a, -fwd).multiply(q2.setFromAxisAngle(b, side)); this.world(o, q1); }

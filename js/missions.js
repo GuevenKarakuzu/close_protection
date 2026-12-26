@@ -3,7 +3,7 @@
 const HALL = { x: 94.4, z: -20 };
 export const SCALE = { x: 91.95, z: -20, y: .42, from: HALL };
 // Halte der Einkaufstour: vor den Ladentüren, am freien Stuhl im Café, am Taxi
-const HUT = { x: -43.67, z: 10.7 }, GOLD = { x: -17.09, z: 10.7 }, ATELIER = { x: 77.74, z: 10.7 }, CAFE = { x: 71.4, z: -11.9 }, SEAT = { x: 73.2, z: -10.16, yaw: Math.PI }, TAXI = { x: 67.6, z: 46.8 };
+const HUT = { x: -43.67, z: 10.7 }, GOLD = { x: -17.09, z: 10.7 }, ATELIER = { x: 77.74, z: 10.7 }, CAFE = { x: 71.4, z: -11.9 }, SEAT = { x: 73.2, z: -10.06, yaw: Math.PI }, TAXI = { x: 67.6, z: 46.8 };
 export const MISSIONS = {
   wiegen: {
     id: 'wiegen', no: '1.1', stage: 1, title: 'Wiegetermin', client: 'kevin', time: 'morning', yaw: -Math.PI / 2, pay: 600, rep: 250, crowd: 30,

@@ -7,7 +7,7 @@ const V = THREE.Vector3, damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k 
 const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // Ego-Ansicht oder Kamera an der Wand: Figur unsichtbar, Schatten bleibt
 
 export class WalkView {
-  constructor(canvas, quality) { this.stage = new Stage(canvas, quality); this.rigs = new Map(); this.yaw = Math.PI / 2; this.pitch = -.06; this.mode = 'schulter'; this.pv = new V(); this.cd = 2.7; this.shake = 0; this.fov = 62; this.side = 1; this.off = .5; this.steps = []; this.bagM = {}; this.bagB = new THREE.BoxGeometry(1, 1, 1); this.bagH = new THREE.TorusGeometry(.065, .005, 5, 14, Math.PI); this.bagS = new THREE.MeshStandardMaterial({ color: 0xe8dfcc, roughness: .8 }); }
+  constructor(canvas, quality) { this.stage = new Stage(canvas, quality); this.rigs = new Map(); this.yaw = Math.PI / 2; this.pitch = -.06; this.mode = 'schulter'; this.pv = new V(); this.cd = 2.7; this.shake = 0; this.fov = 62; this.side = 1; this.off = .5; this.steps = []; this.bagM = {}; this.bagB = new THREE.BoxGeometry(1, 1, 1); this.bagS = new THREE.MeshStandardMaterial({ color: 0xe8dfcc, roughness: .8 }); }
   async load(props, nav, time) {
     this.nav = nav; const [, town] = await Promise.all([this.stage.sky(time), buildTown(props), loadActors()]); this.town = town; this.stage.scene.add(town); this.places = buildPlaces(); this.stage.scene.add(this.places.group); this.hide = [...town.userData.grounds, ...(town.userData.tiny || [])]; this.wagon = new THREE.Group(); this.scene.add(this.wagon); this.tools(); this.dust(); this.extras(props); this.lamps(); await texturesReady();
   }
@@ -36,7 +36,7 @@ export class WalkView {
   // Feste Szenen: Café-Gäste, Gespräche, Telefonate, Fotos am Brunnen
   extras(props) {
     const E = this.fixed = [], add = (id, x, z, yaw, act) => { const [k, v] = wardrobe.take(id), r = new Rig(k, .97 + E.length * 7 % 10 / 150, v); r.place(x, z, yaw); this.scene.add(r.root); E.push({ rig: r, x, z, act, yaw }); }; const pick = () => null;
-    props.filter(p => p.type === 'table').forEach((p, i) => { const yw = p.umb ? 0 : .5; for (const s of [-1, 1]) if ((i * 2 + (s > 0)) % 3) { const q = .56, x = p.x + Math.sin(yw) * s * q, z = p.z + Math.cos(yw) * s * q; add(pick(), x, z, yawTo(p.x - x, p.z - z), '_sit_chair_idle_neutral_01'); } });
+    props.filter(p => p.type === 'table').forEach((p, i) => { const yw = p.umb ? 0 : .5; for (const s of [-1, 1]) if ((i * 2 + (s > 0)) % 3) { const q = s < 0 ? .46 : .53, x = p.x + Math.sin(yw) * s * q, z = p.z + Math.cos(yw) * s * q; add(pick(), x, z, yawTo(p.x - x, p.z - z), '_sit_chair_idle_neutral_01'); } });
     for (const [x, z, k] of [[19.6, 8.7, 2], [-10.5, 9.2, 3], [-24, 1.9, 2], [48.5, -15, 3], [40, 2.2, 2], [-34.2, 21, 2]]) for (let j = 0; j < k; j++) { const a = j / k * 6.28 + x, r = .58; add(pick(), x + Math.sin(a) * r, z + Math.cos(a) * r, yawTo(-Math.sin(a), -Math.cos(a)), j ? '_idle_neutral_01' : '_gestic_talk_neutral_01'); }
     add('Male_Adult_05', 5.4, 1.25, Math.PI, 'm_cell_phone_talk_01'); add('Female_Adult_14', 59.3, -15.4, yawTo(4.7, -3.6), 'f_take_picture'); add('Male_Adult_08', 64.8, -13.6, 0, 'm_take_picture'); add('Male_Adult_03', -17, 10.6, 0, 'm_cell_phone_textmessage'); add('Business_Male_04', 29.6, -1.4, 2.6, 'm_cell_phone_talk_01');
   }
@@ -64,10 +64,17 @@ export class WalkView {
     title ? this.titleCam(sim, dt) : this.camera(sim, dt, o); this.motes.material.uniforms.t.value = st.t; this.motes.material.uniforms.c.value.copy(cam.position); this.motes.material.uniforms.h.value = st.H;
     st.danger = damp(st.danger, th ? clamp(1.25 - dist(th, v) / 11, .2, 1) : 0, 5, dt); if (th) { const a = angDiff(yawTo(th.x - p.x, th.z - p.z), this.yaw); st.dir.set(-Math.sin(a), Math.cos(a) * .6); } st.hurt = Math.max(0, st.hurt - dt * 1.3); st.fade = damp(st.fade, o.black ? 1 : 0, 3, dt); st.render(dt, this.hide);
   }
-  // Einkaufstüten hängen senkrecht an der Hand und schwingen beim Gehen leicht mit
+  // Einkaufstüten: Beide Henkel laufen durch die geschlossene Hand, die Tüte hängt darunter und schwingt beim Gehen leicht mit
   carry(r, e, dt) {
-    if (r.nb !== e.bags) { r.nb = e.bags; r.bagG?.removeFromParent(); const G = r.bagG = new THREE.Group(); G.scale.setScalar(1 / r.root.scale.x); r.root.add(G); for (let i = 0; i < e.bags; i++) { const w = [.26, .2, .3][i], h = [.32, .24, .36][i], c = [0x2f5a4a, 0xd9b25e, 0x8e1f2f][(i + (e.bys ? e.id : 0)) % 3], b = new THREE.Group(), m = this.bagM[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: .55 }), box = new THREE.Mesh(this.bagB, m); box.scale.set(.1, h, w); box.position.y = -.17 - h / 2; box.castShadow = true; b.add(box); for (const s of [-1, 1]) { const t = new THREE.Mesh(this.bagH, this.bagS); t.scale.set(1, 1.55, w / .26); t.position.set(s * .045, -.175, 0); t.rotation.y = Math.PI / 2; b.add(t); } G.add(b); } }
-    const L = r.b('Bip01_L_Hand'), R = r.b('Bip01_R_Hand'); r.bagG.visible = !/_sit/.test(e.gest || ''); r.root.updateWorldMatrix(true, false); r.bagG.children.forEach((b, i) => { const H = i % 2 ? R : L; H.updateWorldMatrix(true, false); T2.setFromMatrixPosition(H.matrixWorld); T2.y -= .06; r.bagG.worldToLocal(T2); b.position.copy(T2); if (i > 1) b.position.x -= .09; b.rotation.x = Math.sin(r.ph * Math.PI * 2 + i) * .09 * Math.min(1, e.spd); });
+    if (r.nb !== e.bags) {
+      r.nb = e.bags; r.bagG?.traverse(o => o.userData.own && o.geometry.dispose()); r.bagG?.removeFromParent(); const G = r.bagG = new THREE.Group(); G.scale.setScalar(1 / r.root.scale.x); r.root.add(G);
+      for (let i = 0; i < e.bags; i++) {
+        const w = [.26, .2, .3][i], h = [.32, .24, .36][i], out = i === 1 ? 1 : -1, ox = out * (i > 1 ? .13 : .025), c = [0x2f5a4a, 0xd9b25e, 0x8e1f2f][(i + (e.bys ? e.id : 0)) % 3], b = new THREE.Group(), m = this.bagM[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: .55 }), box = new THREE.Mesh(this.bagB, m); box.scale.set(.1, h, w); box.position.set(ox, -.13 - h / 2, 0); box.castShadow = true; b.add(box);
+        for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[ox + s * .046, -.16, -w * .27], [ox + s * .044, -.11, -w * .26], [s * .004, -.008, -.045], [s * .004, 0, 0], [s * .004, -.008, .045], [ox + s * .044, -.11, w * .26], [ox + s * .046, -.16, w * .27]].map(q => new V(...q))), 28, .0035, 5), this.bagS); t.userData.own = true; b.add(t); } G.add(b);
+      }
+    }
+    r.bagG.visible = !/_sit/.test(e.gest || ''); if (!r.bagG.visible) return; r.root.updateWorldMatrix(true, false);
+    r.bagG.children.forEach((b, i) => { if (i < 2) r.hook(i ? 'R' : 'L', T2); else r.grip('L', T2); r.bagG.worldToLocal(T2); b.position.copy(T2); b.rotation.x = Math.sin(r.ph * Math.PI * 2 + i) * .09 * Math.min(1, e.spd); });
   }
   solid(x, z) { if (Math.abs(x) > 99.6 || z < -56.6 || z > 59.6) return true; for (const r of this.nav.near(x, z)) if ((r.block || r.tall) && x > r.x0 - .22 && x < r.x1 + .22 && z > r.z0 - .22 && z < r.z1 + .22) return true; return false; }
   camera(sim, dt, o) {
