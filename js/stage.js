@@ -10,6 +10,8 @@ export const TIMES = {
   morning: { sun: [.66, .62, .43], u: .6001, light: 0xfff0dc, power: 6.6, env: 1.7, fog: 0xb9cde0, haze: .0032, shaft: [.95, .9, .8], glow: [.5, .47, .4], disc: [1, .96, .88], gain: 1.5, bounce: [.36, .32, .27], ground: [.16, .15, .135], lamps: .04, lo: [.95, 1, 1.06], hi: [1, 1.005, 1.01] },
   // Nacht: der Abendhimmel, tief abgedunkelt und blau. Halle: Licht nur von oben durch die Öffnung über dem Ring
   night: { src: 'evening', cool: [.34, .5, 1], sun: [-.62, .66, .42], u: .5957, light: 0x9db8ff, power: .85, env: .3, fog: 0x141b2c, haze: .006, shaft: [.12, .16, .28], glow: [.02, .03, .06], disc: [0, 0, 0], gain: .2, bounce: [.16, .15, .17], ground: [.05, .05, .06], lamps: 1.25, lo: [.94, .98, 1.08], hi: [1.04, 1, .95] },
+  // Club: keine Sonne, nur Lampen im Raum und Dunst in der Luft
+  club: { src: 'evening', cool: [.6, .5, 1], sun: [.075, 1, .05], u: .5957, light: 0xffffff, power: 0, env: .3, fog: 0x0c0a14, haze: .02, shaft: [0, 0, 0], glow: [0, 0, 0], disc: [0, 0, 0], gain: .06, bounce: [.16, .13, .2], ground: [.08, .06, .1], lamps: .04, lo: [.97, .96, 1.07], hi: [1.03, 1, .98], box: [-62, 0, -44, 40, 7] },
   hall: { src: 'evening', cool: [.55, .62, .85], sun: [.075, 1, .05], u: .5957, light: 0xf2f5ff, power: 5, env: .42, fog: 0x0b0c12, haze: .008, shaft: [.06, .07, .09], glow: [0, 0, 0], disc: [0, 0, 0], gain: .1, bounce: [.22, .2, .2], ground: [.1, .09, .09], lamps: 1, lo: [.95, .98, 1.06], hi: [1.03, 1, .97], box: [-34, 23, -53, -27, 8] },
 };
 export const QUALITY = {

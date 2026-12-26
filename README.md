@@ -1,6 +1,6 @@
 # Close Protection
 
-Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser nach oben: Erst begleitest du einen großspurigen Boxer zum Wiegen, dann eine Influencerin durch drei Läden, danach einen Bauunternehmer über seine Baustelle, dann wieder den Boxer durch seine Kampfnacht, später eine Bürgermeisterin samt Fahrt mit Verfolgern.
+Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser nach oben: Erst begleitest du einen großspurigen Boxer zum Wiegen, dann eine Influencerin durch drei Läden, danach einen Bauunternehmer über seine Baustelle, dann wieder den Boxer durch seine Kampfnacht, dann einen Clubbesitzer durch seine drei Clubs, später eine Bürgermeisterin samt Fahrt mit Verfolgern.
 
 ## Aufträge
 
@@ -10,6 +10,7 @@ Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser na
 | 1.2 | Shoppingtour, Lena Vogt | spielbar |
 | 1.3 | Baustellenbesuch, Dieter Hallmann | spielbar |
 | 1.4 | Kampfnacht, Kevin Brandt (Prüfung) | spielbar |
+| 2.1 | Clubnacht, Sami Aydın (erster Einsatzplan) | spielbar |
 | 4.1 | Weg ins Bürgermeisteramt, Anja Sommer | spielbar als Probeeinsatz |
 
 Was du trägst und dabeihast, richtet sich nach der Stufe des Auftrags. Ein neuer Auftrag ist ein Eintrag in `js/missions.js` und in `STAGES` (`js/career.js`).
@@ -64,6 +65,7 @@ Gamepad und Touch werden unterstützt.
 - `js/stage.js` Bildpipeline: HDR-Himmel, Spiegelung, Umgebungsverdeckung, Lichtschächte, Bloom, AgX
 - `js/materials.js` Pflaster mit Parallax und Pfützen, Glas mit berechneten Innenräumen, Laub
 - `js/town.js` Altstadt, `js/roadcity.js` Fahrstadt, `js/cityhall.js` Bürgermeisteramt, `js/cars.js` Fahrzeuge
+- `js/clubmap.js`, `js/clubplan.js`, `js/club.js`, `js/clubscene.js` Clubnacht: Grundrisse, Einsatzplan mit Etappen, Verhalten (Lärm, Falk, Stromausfall, Überfall je nach Plan), Ansicht
 - `js/actors.js` Figuren, Mocap-Überblendung, Arm-IK
 - `tools/` Aufbereitung der Quelldaten zu `assets/`
 
@@ -73,12 +75,12 @@ Gamepad und Touch werden unterstützt.
 npm test
 ```
 
-`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `node test/night.mjs wach 4` die Kampfnacht, `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright).
+`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `node test/night.mjs wach 4` die Kampfnacht, `node test/club.mjs wach 6` die Clubnacht in allen Planvarianten, `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright).
 
 ## Quellen und Lizenzen
 
 - Figuren und Bewegungen: Microsoft Rocketbox (MIT), `licenses/rocketbox.txt`
-- Kampfbewegungen: CMU Graphics Lab Motion Capture Database, `licenses/cmu-mocap.txt`
+- Kampf- und Tanzbewegungen: CMU Graphics Lab Motion Capture Database, `licenses/cmu-mocap.txt`
 - Materialien, Requisiten, Himmel: Poly Haven (CC0)
 - Bäume: ez-tree (MIT), `licenses/ez-tree.txt`
 - Umgebungsverdeckung: n8ao (CC0), `licenses/n8ao.txt`

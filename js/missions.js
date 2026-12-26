@@ -1,5 +1,6 @@
 // Aufträge als reine Daten: Klient, Etappen, Leute am Weg, Texte. Neue Aufträge kommen hier dazu.
 // Etappe: p = Weg, to = Knoten für Umwege, foe = Bereich, in dem der Angreifer lauert, rivals = Anteil am Weg, an dem Pöbler stehen
+import { legs as clubLegs, DEFAULT as CLUB_PLAN } from './clubplan.js';
 const HALL = { x: 94.4, z: -20 };
 export const SCALE = { x: 91.95, z: -20, y: .42, from: HALL };
 // Halte der Einkaufstour: vor den Ladentüren, am freien Stuhl im Café, am Taxi
@@ -135,6 +136,34 @@ export const MISSIONS = {
       rival: 'Novaks Anhänger sind schlechte Verlierer. Geh dazwischen und beruhige sie mit <kbd>E</kbd>, oder zieh Kevin mit <kbd>F</kbd> weg.', trival: 'Novaks Anhänger sind schlechte Verlierer. Geh nah heran und tippe „Ansprechen“, oder zieh ihn mit „Folgen“ weg.',
       lot: 'Ein dunkler Parkplatz und nur eine Einfahrt. Mit <kbd>2</kbd> lässt du Kevin davor warten und siehst erst allein nach.', tlot: 'Ein dunkler Parkplatz und nur eine Einfahrt. Mit „Halt“ lässt du Kevin davor warten und siehst erst allein nach.',
       back: 'Weiter geht es ab dem letzten Halt.', foe: 'Falks Leute! <kbd>Linke Taste</kbd> schlägt zu, drei Treffer schicken einen zu Boden. <kbd>Leertaste</kbd> halten: Du deckst Kevin. Er schlägt heute mit zu.', tfoe: 'Falks Leute! „Schlag“ trifft, drei Treffer schicken einen zu Boden. „Decken“ halten: Du deckst Kevin. Er schlägt heute mit zu.',
+    },
+  },
+  clubnacht: {
+    id: 'clubnacht', name: 'Sami', lagen: 3, real: [.9, .9], night: true, club: true, build: clubLegs, no: '2.1', stage: 2, title: 'Clubnacht', client: 'sami', time: 'night', yaw: -Math.PI / 2, pay: 1800, rep: 600, crowd: 22, start: 'S',
+    pace: 1.4, gap: [40, 60], stubborn: .25, kinds: ['chat', 'photo'], style: { crowd: 22, meets: 1, look: 17, trig: [5, 7] }, props: ['club'], legs: clubLegs(CLUB_PLAN),
+    intro: 'Sami Aydın dreht seine Runde durch drei Clubs. Jemand möchte, dass er dafür bezahlt. Dein erster Auftrag mit eigenem Einsatzplan.',
+    brief: 'Begleite Sami durch das Souterrain, die Blaue Stunde und das Pulsar, danach zum Wagen. Drinnen ist es laut, dunkel und eng.',
+    about: [['Klient', 'Sami Aydın, 41, hat sich vom Barkeeper zum Besitzer von drei Clubs hochgearbeitet. Er hört auf dich, meistens. Aus der Ruhe bringt ihn wenig.'], ['Was man hört', 'Seit ein paar Wochen fragt jemand in den Clubs nach Samis Zeiten. Sehr höflich, jedes Mal ein anderer.'], ['Worauf es ankommt', 'Im Club tanzt oder trinkt fast jeder. Wer beides nicht tut, hat meistens einen Grund. Nicht jeder Grund ist schlecht.']],
+    he: 'Er', way: 'Der Weg', again: 'Ab dem letzten Halt weiter', capped: 'Neu angesetzt ab dem letzten Halt, dafür gibt es höchstens Rang B.', met: 'Sami blüht auf', legend: ['Durch die Clubs', 'Zum Wagen'],
+    hud: { meter: 'Laune', own: 'geht seinen Weg', car: true }, end: { win: 'Drei Clubs, eine Nacht, ein ganzer Sami.', down: 'Du bist zu Boden gegangen.', lost: 'Falks Leute haben Sami erwischt.' }, status: { photo: 'posiert für ein Foto', chat: 'plaudert mit einem Stammgast' }, tips: {},
+    lines: { start: ['Drei Clubs, eine Runde. Wie jeden Freitag.', 'Bleib dicht bei mir. Da drin verliert man sich schnell.'], leg: ['Weiter geht es.'], done: ['Fahr los. Und morgen kaufe ich Feuerlöscher.'] },
+    legs_say: { 1: ['Pass auf deinen Kopf auf. Der Keller ist älter als die Stadt.'], 2: ['Frische Luft. Zwei Minuten, dann kommt der Jazz.'], 3: ['Sitzt da jemand an meinem Tisch?'], 4: ['Dieser Mann verdirbt mir jeden Appetit. Los, ins Pulsar.'], 5: ['Willkommen in meinem Wohnzimmer!'], 6: ['Was ist denn jetzt los?'], 7: ['Nach Hause. Und zwar schnell.'] },
+    talk: { call: { photo: ['Sami! Ein Foto, für die Wand!', 'Hey, Boss! Kurz lächeln!'], chat: ['Sami, mein Freund! Wo warst du letzte Woche?', 'Chef! Wer legt am Samstag auf?'] }, talk: { photo: ['Einmal cool gucken.', 'Noch eins, das war verwackelt.'], chat: ['Der letzte Freitag war der beste seit Jahren.', 'Mein Bruder sucht einen Job. Kannst du was machen?'] }, bye: { photo: ['Danke, Boss!', 'Das kommt an den Kühlschrank!'], chat: ['Bis später im Pulsar!', 'Mach es gut, Sami!'] },
+      vip: { stall: ['Um diese Zeit hat nur noch der Teufel offen.'], window: ['Neues Licht. Muss ich mir merken.', 'Die Scheibe kostet mehr als meine ganze Bar.'], photo: ['Klar. Aber nur eins.', 'Kommt her, ihr beiden.'], chat: ['Komm rein, sag Nele einen Gruß von mir.', 'Samstag? Wird eine Überraschung.'], cut: ['Ich muss weiter. Mein Schatten schaut schon streng.', 'Später, mein Freund!'], refuse: ['Heute nicht. Er hat noch zwei Clubs vor sich.', 'Ein andermal gern.'] },
+      civ: ['Was? Ich hör dich nicht!', 'Alles gut, ich feiere nur!', 'Hä? Lauter!'], who: ['Gast', 'Gast'], deny: ['Gleich. Ich kenne den Laden.', 'Entspann dich, das ist mein Club.', 'Eine Minute.'], msg: ['Schon wieder diese Nummer. „Schöne Schaufenster hast du.“', 'Unbekannt. „Wir sehen dich.“ Sehr witzig.'], gift: ['Sami, das hier soll ich dir geben!', 'Für dich, Chef. Von einem Freund.'], given: ['Oh. Danke. Von wem ist das?'],
+      ask: ['Schöner Abend. Auf wen wartest du?', 'Kann ich dir helfen?'], false: ['Ich warte auf meine Freundin! Die ist auf dem Klo!', 'Darf man hier nicht mal stehen?', 'Ich muss noch fahren, Mann.'], spy: ['Schon gut, ich gehe. Falk erfährt das.', 'Du merkst dir Gesichter? Ich auch.'], bought: ['Hundert Euro für einen Schalter. Mehr weiß ich nicht.', 'Okay, okay. Ich bin kein Techniker.'] },
+    street: { ask: { runner: 'Langsam! Hier lang, bitte.', gift: 'Danke, er nimmt nichts an.', way: 'Am Markt links, dann siehst du es.', shadow: 'Kann ich dir helfen?', hand: 'Hände bitte so, dass ich sie sehe.' } },
+    hint: {
+      shop: '', start: 'Drei Clubs, eine Runde. Sami kennt den Weg, du passt auf. <kbd>1</kbd> bis <kbd>4</kbd> gibt ihm Anweisungen, <kbd>G</kbd> benutzt dein Pfefferspray, <kbd>R</kbd> wechselt zum Taser.', tstart: 'Drei Clubs, eine Runde. Sami kennt den Weg, du passt auf. „Mittel“ benutzt dein Pfefferspray, „Wechsel“ nimmt den Taser.',
+      order: 'Drinnen ist es laut. Sami hört dich nur, wenn du dicht bei ihm stehst.', torder: 'Drinnen ist es laut. Sami hört dich nur, wenn du dicht bei ihm stehst.',
+      fan: 'Ein Stammgast möchte zu Sami. Das hebt seine Laune. <kbd>E</kbd> weist freundlich ab, <kbd>F</kbd> führt Sami weiter.', tfan: 'Ein Stammgast möchte zu Sami. Das hebt seine Laune. „Folgen“ führt ihn weiter.',
+      kasse: 'Sami braucht einen Moment. Geh umher und sieh dir die Leute am Rand an. Wer nicht hierher gehört, den schickst du mit <kbd>E</kbd> hinaus.', tkasse: 'Sami braucht einen Moment. Geh umher und sieh dir die Leute am Rand an. Wer nicht hierher gehört, den sprichst du an.',
+      tisch: 'Falk ist zurück. Zuhören kann sich lohnen. Mit <kbd>E</kbd> beendest du das Gespräch, das freut Sami.', ttisch: 'Falk ist zurück. Zuhören kann sich lohnen. Geh hin und tippe „Ansprechen“, dann ist das Gespräch vorbei. Das freut Sami.',
+      buehne: 'Falk hat das Licht erwähnt. Sieh dich um, solange es noch brennt.', tbuehne: 'Falk hat das Licht erwähnt. Sieh dich um, solange es noch brennt.',
+      dark: 'Stromausfall! Bleib dicht bei Sami. <kbd>Leertaste</kbd> halten: Du deckst ihn. Deine Taschenlampe leuchtet, wohin du schaust.', tdark: 'Stromausfall! Bleib dicht bei Sami. „Decken“ halten: Du deckst ihn. Deine Taschenlampe leuchtet, wohin du schaust.',
+      lot: 'Das letzte Stück bis zum Wagen. Mit <kbd>2</kbd> wartet Sami, und du siehst erst allein nach.', tlot: 'Das letzte Stück bis zum Wagen. Mit „Halt“ wartet Sami, und du siehst erst allein nach.',
+      gasse: 'Die Hofgasse ist dunkel. Mit <kbd>2</kbd> wartet Sami, und du leuchtest erst voraus.', tgasse: 'Die Hofgasse ist dunkel. Mit „Halt“ wartet Sami, und du leuchtest erst voraus.',
+      back: 'Weiter geht es ab dem letzten Halt.', foe: 'Falks Leute! <kbd>Linke Taste</kbd> schlägt zu, drei Treffer schicken einen zu Boden. <kbd>G</kbd> sprüht, <kbd>Leertaste</kbd> halten deckt Sami.', tfoe: 'Falks Leute! „Schlag“ trifft, drei Treffer schicken einen zu Boden. „Mittel“ sprüht, „Decken“ halten schützt Sami.',
     },
   },
   sommer: {

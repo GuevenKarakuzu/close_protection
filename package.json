@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "start": "node test/start.cjs",
-    "test": "node test/walkbot.mjs gut 10 && node test/walkbot.mjs schild 10 && MISSION=wiegen node test/walkbot.mjs gut 5 && node test/gear.mjs && node test/crowd.mjs && MISSION=shopping node test/walkbot.mjs wach 3 && MISSION=baustelle node test/walkbot.mjs wach 4 && node test/ride.mjs 12 && node test/stuck.mjs baustelle 12 && node test/stuck.mjs shopping 12 && node test/stuck.mjs wiegen 12 && node test/stuck.mjs sommer 12 && node test/night.mjs wach 4 && node test/night.mjs blind 4 && node test/night.mjs vorsicht 4 && node test/drivebot.mjs go 5"
+    "test": "node test/walkbot.mjs gut 10 && node test/walkbot.mjs schild 10 && MISSION=wiegen node test/walkbot.mjs gut 5 && node test/gear.mjs && node test/crowd.mjs && MISSION=shopping node test/walkbot.mjs wach 3 && MISSION=baustelle node test/walkbot.mjs wach 4 && node test/ride.mjs 12 && node test/stuck.mjs baustelle 12 && node test/stuck.mjs shopping 12 && node test/stuck.mjs wiegen 12 && node test/stuck.mjs sommer 12 && node test/night.mjs wach 4 && node test/night.mjs blind 4 && node test/night.mjs vorsicht 4 && node test/club.mjs wach 6 && node test/club.mjs blind 6 && node test/club.mjs faul 3 && node test/stuck.mjs clubnacht 9 && node test/drivebot.mjs go 5"
   }
 }

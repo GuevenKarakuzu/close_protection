@@ -77,6 +77,8 @@ export const SAFES = {
 export const CARS = {
   carM: { name: 'Ringstraße Mitte', x: 8, z: 49.3, rot: Math.PI / 2, ex: 8, ez: 47.4 },
   carW: { name: 'Ringstraße West', x: -58, z: 49.3, rot: Math.PI / 2, ex: -58, ez: 47.4 },
+  clubH: { name: 'Gerbergang', x: -75.4, z: -55.6, rot: Math.PI / 2, ex: -74, ez: -53.7 },
+  clubF: { name: 'Lange Gasse', x: -42, z: 6.8, rot: Math.PI / 2, ex: -42, ez: 4.7 },
   carO: { name: 'Oststraße', x: 91.6, z: 28, rot: 0, ex: 93.6, ez: 28 },
 };
 

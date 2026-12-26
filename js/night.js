@@ -8,13 +8,13 @@ const GUEST = [['Schaut gebannt zum Ring', 'Ruft Kevins Namen', 'Unauffällig'],
 const SPY = [['Schaut nicht zum Ring', 'Nickt Falk zu', 'Verdächtig'], ['Klatscht kein einziges Mal', 'Zählt die Schritte bis zur Kabine', 'Verdächtig'], ['Trägt Handschuhe in der warmen Halle', 'Beobachtet die Ausgänge', 'Verdächtig']];
 const S = {
   // Drei Männer warten später auf dem Parkplatz. Zwei davon stehen vorher in der Halle, einer als Ordner
-  setupNight() { this.men = [0, 1, 2].map(i => ({ n: (this.nfoe + i) % 6, gone: 0 })); this.nfoe += 3; this.stats.folk = 35; this.nw = 0; this.inside = 0; this.late = 0; this.fear = 0; this.real = { k: 'lot', leg: this.legs.length - 1, f: 9 }; this.dark = { ...LOT.dark, rot: Math.PI, on: 0, u: 0 }; },
+  setupNight(plan) { if (this.m.club) return this.setupClub(plan); this.men = [0, 1, 2].map(i => ({ n: (this.nfoe + i) % 6, gone: 0 })); this.nfoe += 3; this.stats.folk = 35; this.nw = 0; this.inside = 0; this.late = 0; this.fear = 0; this.real = { k: 'lot', leg: this.legs.length - 1, f: 9 }; this.dark = { ...LOT.dark, rot: Math.PI, on: 0, u: 0 }; },
   get caught() { return this.men.filter(m => m.gone).length; },
   nightLeg() {
-    const i = this.leg + 1; if (i === 4) for (const e of this.ents) if (e.party) { e.party = 0; this.release(e); } this.setLeg(i); if (i === 2) { this.vip.ring = 1; this.vip.gloves = 0xb8202f; } if (this.inside) this.stops = []; this.due = this.t + 8 + this.R() * 5; if (i === 3) this.party(); if (i === 4) this.lot(); this.ev('leg');
+    if (this.m.club) return this.clubLeg(); const i = this.leg + 1; if (i === 4) for (const e of this.ents) if (e.party) { e.party = 0; this.release(e); } this.setLeg(i); if (i === 2) { this.vip.ring = 1; this.vip.gloves = 0xb8202f; } if (this.inside) this.stops = []; this.due = this.t + 8 + this.R() * 5; if (i === 3) this.party(); if (i === 4) this.lot(); this.ev('leg');
   },
   nightResume(i, keep) {
-    keep?.forEach((m, k) => Object.assign(this.men[k], m)); const v = this.vip, p = this.player, L = this.legs[i - 1]; this.stats.folk = 40; this.stats.resumed = 1; if (i < 3) this.enter(); if (i > 2) this.leaveHall(1); if (i !== 1 && i !== 3) { Object.assign(v, { x: L.end.x, z: L.end.z }); p.x = L.end.x + 1.5; p.z = L.end.z + .6; } if (i === 2) this.falk = this.guest(10.4, -40, { model: 'Falk', falk: 1, yaw: Math.PI / 2 }); this.leg = i - 1; this.nightLeg();
+    if (this.m.club) return this.clubResume(i, keep); keep?.forEach((m, k) => Object.assign(this.men[k], m)); const v = this.vip, p = this.player, L = this.legs[i - 1]; this.stats.folk = 40; this.stats.resumed = 1; if (i < 3) this.enter(); if (i > 2) this.leaveHall(1); if (i !== 1 && i !== 3) { Object.assign(v, { x: L.end.x, z: L.end.z }); p.x = L.end.x + 1.5; p.z = L.end.z + .6; } if (i === 2) this.falk = this.guest(10.4, -40, { model: 'Falk', falk: 1, yaw: Math.PI / 2 }); this.leg = i - 1; this.nightLeg();
   },
   // ---------- Halle ----------
   clear() { for (const e of this.ents) if (e !== this.vip && e !== this.player) e.gone = 1; this.ents = this.ents.filter(e => !e.gone); this.crews = []; this.hot = null; this.meet = null; if (this.lage) this.lage = null; this.things.length = 0; },
@@ -33,7 +33,7 @@ const S = {
   },
   leaveHall(quiet) { const v = this.vip, p = this.player, H = this.legs[0].end; this.clear(); this.inside = 0; this.late = 1; this.novak = this.ref = this.falk = null; Object.assign(v, { x: H.x, z: H.z, y: 0, yaw: -Math.PI / 2, gest: null, box: 0, ring: 0, gloves: null, mv: null, path: null, vx: 0, vz: 0 }); Object.assign(p, { x: H.x + .3, z: H.z + 1.7, yaw: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0 }); for (let i = 0; i < 16; i++) this.addWalker(true); if (!quiet) this.ev('outside'); },
   // Schwarzblende an der Hallentür
-  gateStep(dt) { const s = this.scene, v = this.vip, was = s.t; s.t += dt; v.gest = null; v.spd = 0; if (was < 1.25 && s.t >= 1.25) s.out ? this.leaveHall() : this.enter(); if (s.t > 2.3) { this.scene = null; v.fixed = 0; this.nightLeg(); } },
+  gateStep(dt) { const s = this.scene, v = this.vip, was = s.t; s.t += dt; v.gest = null; v.spd = 0; if (was < 1.25 && s.t >= 1.25) this.m.club ? this.clubGate() : s.out ? this.leaveHall() : this.enter(); if (s.t > 2.3) { this.scene = null; v.fixed = 0; this.nightLeg(); } },
   // Falk macht Kevin ein Angebot. Wer dazwischengeht, beendet es
   falkStep(dt) {
     const s = this.scene, v = this.vip, f = this.falk; s.t += dt; this.talkLines(); v.spd = 0; v.look = f; this.turn(v, yawTo(f.x - v.x, f.z - v.z), 6, dt); v.gest = s.t > 9.5 && s.t < 16 ? 'm_gestic_talk_angry_01' : null; f.job = s.t % 8 < 5.5 && s.t < s.dur - 3 ? '_gestic_talk_neutral_01' : '_idle_neutral_01';
@@ -68,9 +68,10 @@ const S = {
     const end = ok => { e.done = 1; e.storm = 0; e.gest = null; this.stats.lagen++; if (ok) this.stats.solved++; this.liked(ok ? 6 : -4); this.ev('solved', { ok, l: 'storm', t: ok ? 'Du stehst im Weg. Er dreht um' : 'Er war schon am Seil, die Ordner holen ihn herunter' }); e.stand = { x: 18, z: -37, yaw: 0 }; e.cue = ['Trägt die Farben von Novak', 'Wird hinausgebracht', 'Harmlos']; e.pace = 1.5; };
     if (dist(e, p) < 1.7) return end(true); if (this.go(e, g.x, g.z, 2.7, dt, .7, 6)) end(false);
   },
-  spyStep(e, dt) { const f = this.falk, s = this.t % 11; e.look = s < 4 && f ? f : s < 7.5 ? { x: this.player.x, z: this.player.z } : { x: DOOR.x, z: DOOR.z }; e.gest = s > 8 ? 'm_idle_look_around_01' : 'm_idle_neutral_01'; this.steer(e, 0, 0, dt, 9); this.turn(e, e.stand.yaw + (s < 4 ? .7 : -.5), 3, dt); },
+  spyStep(e, dt) { if (this.m.club) return this.clubSpy(e, dt); const f = this.falk, s = this.t % 11; e.look = s < 4 && f ? f : s < 7.5 ? { x: this.player.x, z: this.player.z } : { x: DOOR.x, z: DOOR.z }; e.gest = s > 8 ? 'm_idle_look_around_01' : 'm_idle_neutral_01'; this.steer(e, 0, 0, dt, 9); this.turn(e, e.stand.yaw + (s < 4 ? .7 : -.5), 3, dt); },
   // Taste E in der Halle und auf dem Parkplatz
   nightTalk(e) {
+    if (this.m.club) return this.clubTalk(e);
     if (e.falk) { const s = this.scene; if (s?.k === 'falk' && !s.go && s.t > 3) { s.t = s.dur - 3; s.i = 99; s.cut = 1; this.liked(8); this.ev('falkout'); } else this.ev('talk', { e, r: 'falk' }); e.wait2 = 1; return true; }
     if (e.state === 'spy') { e.known = 1; this.men[e.man].gone = 1; this.stats.prevented++; this.stats.spotted++; e.state = 'leave'; e.gest = null; e.gx = DOOR.x; e.gz = DOOR.z; this.ev('talk', { e, r: 'spy', staff: !!e.model }); return true; }
     if (e.storm) return true; if (e.state === 'lot') { e.known = 1; this.ev('talk', { e, r: 'attack' }); this.ambush(e); return true; }
@@ -84,15 +85,16 @@ const S = {
     if (this.amb) return; this.amb = 1; const L = this.squad.filter(e => !e.gone && e.state === 'lot'), known = L.some(e => e.known); this.dark.on = 1; for (const e of L) { e.crouch = 0; e.known = e.known || known; } const a = first || L.sort((a, b) => dist(a, this.vip) - dist(b, this.vip))[0]; a.known = known || this.caught > 0; this.rush(a, first ? 5 : 0); for (const e of L) if (e !== a) Object.assign(e, { state: 'rush', wind: .6, duel: 0 }); this.ev('ambush', { n: L.length, known });
   },
   nightStep(dt) {
+    if (this.m.club) return this.clubStep(dt);
     const v = this.vip, p = this.player; if (this.leg < 4) return; const Q = this.squad || [];
     if (!this.amb) { const inn = v.x > 78 && v.z < -37; this.fear = v.z < -24 && v.x > 70 || p.z < -35 && p.x > 72 ? .95 : .35; if (inn || Q.some(e => dist(e, v) < 5 || dist(e, p) < 2.2)) this.ambush(Q.find(e => dist(e, p) < 2.2)); return; }
-    this.fear = 0; const L = Q.filter(e => !e.gone && e.state === 'rush');
-    // Rollen: Einer will zu Kevin, einer hält dich auf, der dritte lauert auf eine Lücke
-    if (L.length) { const free = L.filter(e => !(e.duel > 0) && !e.stag).sort((a, b) => dist(a, v) - dist(b, v)), one = L.includes(this.lead) && free.includes(this.lead) ? this.lead : free[0]; this.lead = one; const rest = L.filter(e => e !== one).sort((a, b) => dist(a, p) - dist(b, p)); rest.forEach((e, i) => { e.hold = i > 0; if (!i && one) e.duel = Math.max(e.duel || 0, .4); }); if (one) one.hold = 0; }
+    this.fear = 0; const L = Q.filter(e => !e.gone && e.state === 'rush'); this.roles(L);
     // Kevin wehrt sich, solange er nicht in Deckung ist
     const f = L.filter(e => dist(e, v) < 1.5).sort((a, b) => dist(a, v) - dist(b, v))[0]; this.vcd = Math.max(0, (this.vcd ?? 1.2) - dt); if (f && !this.shield && this.cmd !== 'down' && !v.mv) { this.turn(v, yawTo(f.x - v.x, f.z - v.z), 12, dt); if (!this.vcd && !v.stag) { this.vcd = 2.4; this.move1(v, this.R() < .5 ? 'jab' : 'cross', f); } }
     const D = this.dark; if (!L.length && !Q.some(e => e.state === 'lot')) { this.fin = (this.fin || 0) + dt; if (this.fin - dt < 1 && this.fin >= 1) this.ev('falkend'); if (this.fin > 2.4 && D.u < 1) { D.u = Math.min(1, D.u + dt * (.16 + D.u * .3)); const u = D.u, P = [[87.6, -48.9], [87.6, -43.4], [90, -43], [103, -43]], b = u < .3 ? [0, u / .3] : [1, (u - .3) / .7], q = b[0] ? b[1] : ease(b[1]); if (!b[0]) { D.z = P[0][1] + 5 * q * q; D.x = 87.6 + .4 * q * q; } else { D.x = 88 + 14 * q; D.z = -43.9 + .9 * Math.min(1, q * 4); } D.rot = b[0] ? Math.PI + Math.PI / 2 * Math.min(1, q * 5) : Math.PI; } if (D.u >= 1) D.on = 0; }
   },
+  // Rollen: Einer will zur Schutzperson, einer hält dich auf, der dritte lauert auf eine Lücke
+  roles(L) { if (!L.length) return; const v = this.vip, p = this.player, free = L.filter(e => !(e.duel > 0) && !e.stag).sort((a, b) => dist(a, v) - dist(b, v)), one = L.includes(this.lead) && free.includes(this.lead) ? this.lead : free[0]; this.lead = one; const rest = L.filter(e => e !== one).sort((a, b) => dist(a, p) - dist(b, p)); rest.forEach((e, i) => { e.hold = i > 0; if (!i && one) e.duel = Math.max(e.duel || 0, .4); }); if (one) one.hold = 0; },
   // Lauert im Abstand, bis einer der anderen am Boden liegt
   holdStep(e, dt) { const v = this.vip, a = Math.atan2(e.x - v.x, e.z - v.z) + .5, x = v.x + Math.sin(a) * 3.6, z = v.z + Math.cos(a) * 3.6; e.grab = false; e.wind = .4; if (this.nav.free(x, z)) this.go(e, x, z, 1.6, dt, .4, 6); else this.steer(e, 0, 0, dt, 9); this.turn(e, yawTo(v.x - e.x, v.z - e.z), 8, dt); },
 };

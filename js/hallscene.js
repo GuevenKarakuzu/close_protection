@@ -4,13 +4,13 @@ import { surface, groundMat, std } from './materials.js'; import { mergeGeometri
 import { HALLR, RING, WALLS, STANDS, FURN, LOT, PARK } from './hallmap.js'; import { BOUT } from './night.js';
 const V = THREE.Vector3, E = Math.PI / 2, TOP = 7, INK = '#1c1d22', IVORY = '#f4f1ea', FONT = 'Archivo, Arial, sans-serif', damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 // Quader mit Textur in Metern
-const slab = (w, h, d, x, y, z, c = 0xffffff, s = .4) => { const g = bx(w, h, d, x, y, z, c), u = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let i = 0; i < 24; i++) { const [a, b] = D[i >> 2]; u.setXY(i, (u.getX(i) * a + x * .37 + z * .21) * s, (u.getY(i) * b + y * .3) * s); } return g; };
-const rod = (a, b, r, c, n = 8) => { const p = new V(...a), q = new V(...b), g = new THREE.CylinderGeometry(r, r, p.distanceTo(q), n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), q.clone().sub(p).normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2), k = new THREE.Color(c), m = g.attributes.position.count, A = new Float32Array(m * 3); for (let i = 0; i < m; i++) A.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(A, 3)); return g; };
+export const slab = (w, h, d, x, y, z, c = 0xffffff, s = .4) => { const g = bx(w, h, d, x, y, z, c), u = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let i = 0; i < 24; i++) { const [a, b] = D[i >> 2]; u.setXY(i, (u.getX(i) * a + x * .37 + z * .21) * s, (u.getY(i) * b + y * .3) * s); } return g; };
+export const rod = (a, b, r, c, n = 8) => { const p = new V(...a), q = new V(...b), g = new THREE.CylinderGeometry(r, r, p.distanceTo(q), n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), q.clone().sub(p).normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2), k = new THREE.Color(c), m = g.attributes.position.count, A = new Float32Array(m * 3); for (let i = 0; i < m; i++) A.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(A, 3)); return g; };
 
 // ---------- Publikum ----------
 // Eine Figur in fester Haltung zu starren Netzen backen, je Material eines
-function bake(id, act, cell) {
-  const r = new Rig(id), out = {}, v = new V(); r.place(0, 0, 0); for (let i = 0; i < 50; i++) r.update(.05, { speed: 0, act, near: false }); r.root.updateMatrixWorld(true);
+export function bake(id, act, cell, n = 50) {
+  const r = new Rig(id), out = {}, v = new V(); r.place(0, 0, 0); for (let i = 0; i < n; i++) r.update(.05, { speed: 0, act, near: false }); r.root.updateMatrixWorld(true);
   r.body.traverse(o => {
     if (!o.isSkinnedMesh) return; const n = o.geometry.attributes.position.count, U = o.geometry.attributes.uv, P = [], uv = [], at = new Int32Array(n), key = {}, I = o.geometry.index.array, ix = [];
     for (let i = 0; i < n; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const a = U.getX(i), b = U.getY(i), k = cell ? [v.x / cell, v.y / cell, v.z / cell, a * 7, b * 7].map(Math.round).join() : i; if (key[k] === undefined) { key[k] = P.length / 3; P.push(v.x, v.y, v.z); uv.push(a, b); } at[i] = key[k]; }
