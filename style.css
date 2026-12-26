@@ -75,3 +75,4 @@ div.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12p
 /* Mitfahrt am Handy: kein Stick, Hinweis unten in der Mitte */
 #touch:has([data-k=tell]) .stick{display:none}@media(max-height:520px){.touchy #play.drive #hint{top:auto;bottom:12px;left:50%;transform:translateX(-50%);width:min(400px,46vw);font-size:14px;padding:8px 12px}}
 #notes>*{max-width:min(330px,60vw);text-wrap:pretty}
+#play.drive:has([data-go=arrive]) #hint{width:300px}

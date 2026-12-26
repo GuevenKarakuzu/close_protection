@@ -59,7 +59,7 @@ Gamepad und Touch werden unterstützt.
 - `js/things.js` Lieferwagen, Rucksack, Blumenstrauß, Eisenstange, Klemmbrett, Gasflasche
 - `js/scan.js` Personenanalyse: was jemand tut und ob er verdächtig ist
 - `js/walkview.js` Figuren und Kamera zu Fuß
-- `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu
+- `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu, `js/cabin.js` Innenraum aus derselben Form wie die Karosserie
 - `js/stage.js` Bildpipeline: HDR-Himmel, Spiegelung, Umgebungsverdeckung, Lichtschächte, Bloom, AgX
 - `js/materials.js` Pflaster mit Parallax und Pfützen, Glas mit berechneten Innenräumen, Laub
 - `js/town.js` Altstadt, `js/roadcity.js` Fahrstadt, `js/cityhall.js` Bürgermeisteramt, `js/cars.js` Fahrzeuge

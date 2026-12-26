@@ -9,17 +9,17 @@ export class DriveMode {
     this.ride = null; this.view.seat = 0; if (this.R.chauf) this.R.chauf.root.visible = false;
     this.route = plan.drive || 'allee'; this.scout = plan.prep === 'scout';
     const { R, view } = this, V = R.dv; this.sim = new DriveSim({ mission: DRIVE, route: this.route, seed: (Math.random() * 1e9) | 0, vipHp, trust: 60, armor: plan.prep === 'armor' ? .85 : 0 }); this.acc = 0; this.done = 0; this.I = { thr: 0, steer: 0, hb: false, actions: [] };
-    V.mode = this.set.car || 'chase'; V.lx = V.ly = 0; V.camYaw = null; V.body.clear(); V.cracks = 0; V.cg.clearRect(0, 0, 1024, 512); V.ct.needsUpdate = true; V.glass.visible = false; R.shock = R.shake = 0; view.fade = 1; view.back = false; this.snd.start(); this.snd.ambience('golden'); this.snd.engine(true); this.hint(this.touch ? 'dtouch' : 'dstart');
+    V.use(); V.mode = this.set.car || 'chase'; V.lx = V.ly = 0; V.camYaw = null; V.body.clear(); V.cracks = 0; V.cg.clearRect(0, 0, 1024, 512); V.ct.needsUpdate = true; V.glass.visible = false; R.shock = R.shake = 0; view.fade = 1; view.back = false; this.snd.start(); this.snd.ambience('golden'); this.snd.engine(true); this.hint(this.touch ? 'dtouch' : 'dstart');
   }
   // Mitfahrt auf dem Beifahrersitz
   startRide(mission, vip, hat) {
-    this.start(100, {}); $('#hint').hidden = true; const { R, view } = this, V = R.dv; this.sim = new DriveSim({ mission: { id: 'mitfahrt', dest: 'Baustelle', client: mission.client, drive: [] }, way: WAY, seed: (Math.random() * 1e9) | 0, trust: 60 }); V.mode = 'cockpit'; V.body.clear(); view.seat = 1; V.lx = 0;
+    this.start(100, {}); $('#hint').hidden = true; const { R, view } = this, V = R.dv; this.sim = new DriveSim({ mission: { id: 'mitfahrt', dest: 'Baustelle', client: mission.client, drive: [] }, way: WAY, seed: (Math.random() * 1e9) | 0, trust: 60 }); V.use('suv', 0x26343f); V.mode = 'cockpit'; V.body.clear(); view.seat = 1; V.lx = 0;
     if (!R.chauf) { R.chauf = new Rig(vip.model); R.scene.add(R.chauf.root); } R.chauf.root.visible = true;
     this.ride = new Ride(this.sim, hat, (k, t) => { if (k === 'say') this.say(vip.short, t); else if (k === 'ghost') { this.say(vip.short, 'Da ist nichts. Du siehst Gespenster.'); this.note('Noch folgt euch niemand', 'bad'); } else { this.say('Du', 'Der grüne Wagen. Er biegt überall ab, wo wir abbiegen.'); setTimeout(() => this.ride && this.say(vip.short, 'Der steht auch jeden Tag am Bauzaun. Hab mir nichts dabei gedacht.'), 1500); this.note('Verfolger erkannt', 'good'); setTimeout(() => this.ride && this.note(`Im grünen Wagen liegt ein ${t}er Helm`), 2600); this.snd.tone(620, 'sine', .05, .14); } });
     this.hint(this.touch ? 'tride' : 'ride');
   }
   endRide() { const r = this.ride; this.ride = null; this.view.seat = 0; this.R.chauf.root.visible = false; return { hat: r.hat, got: r.got }; }
-  look(dx, dy) { const V = this.R.dv; V.lx = clamp(V.lx - dx, -2.3, 2.3); V.ly = clamp(V.ly - dy, -.5, .45); V.rest = 1.3; }
+  look(dx, dy) { const V = this.R.dv; V.lx = clamp(V.lx - dx, -2.9, 2.9); V.ly = clamp(V.ly - dy, -.5, .45); V.rest = 1.3; }
   swap() { const V = this.R.dv; this.set.car = V.mode = V.mode === 'cockpit' ? 'chase' : 'cockpit'; V.camYaw = null; }
   frame(dt, inp) {
     const { sim, R, I, view } = this, V = R.dv; I.thr = inp.thr; I.steer = inp.steer; I.hb = inp.hb; view.back = inp.back; V.rest = (V.rest || 0) - dt; if (V.rest <= 0) { const k = Math.min(1, dt * 4); V.lx -= V.lx * k; V.ly -= V.ly * k; }
