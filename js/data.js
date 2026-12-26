@@ -12,6 +12,12 @@ export const CLIENTS = {
       start: ['Drei Läden, ein Kaffee, null Drama. Okay?', 'Du siehst gar nicht aus wie ein Bodyguard. Perfekt.'], obey: ['Okay.', 'Alles klar.'], panic: ['Was ist los?!', 'Oh Gott, ist er das?'], hurt: ['Lass mich los!', 'Hilfe!'], thanks: ['Danke. Ich zittere immer noch.', 'Du hast was gut bei mir.'], done: ['Geschafft. Das Video wird super. Und danke, wirklich.'], leg: ['Weiter! Der nächste Laden wartet.', 'So, und jetzt da lang.'],
     },
   },
+  dieter: {
+    name: 'Dieter Hallmann', short: 'Hallmann', model: 'Business_Male_07', hat: 0xf2f0ea,
+    lines: {
+      start: ['Helm auf und Augen auf. Das ist meine Baustelle.', 'Eine Stunde, dann bin ich wieder im Büro. Los.'], obey: ['Von mir aus.', 'Wenn es sein muss.'], panic: ['Was soll das?!', 'Der will mich umbringen!'], hurt: ['Ah! Verdammt!', 'Der hat mich erwischt!'], thanks: ['Donnerwetter. Das war knapp.', 'Du bist jeden Cent wert.'], done: ['Fahr los. Und das mit den Löhnen, das regle ich. Wirklich.'], leg: ['Weiter. Zeit ist Geld.', 'So. Nächster Punkt.'],
+    },
+  },
   anja: {
     name: 'Bürgermeisterin Anja Sommer', short: 'Frau Sommer', model: 'Business_Female_02', role: 'Wahlkampf mit Anti-Korruptions-Kurs', gehorsam: 60, eigensinn: 55, nerven: 65, fitness: 60, oeff: 95,
     look: { h: .98, b: .96, f: 1, skin: 0xe6b795, hair: 0x7a2f1c, hs: 'bob', top: 'suit', tc: 0x2c5f8a, front: 0xf6f3ec, legs: 0x23303f, shoes: 0x17181b },

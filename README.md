@@ -1,6 +1,6 @@
 # Close Protection
 
-Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser nach oben: Erst begleitest du einen großspurigen Boxer zum Wiegen, dann eine Influencerin durch drei Läden, später eine Bürgermeisterin samt Fahrt mit Verfolgern.
+Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser nach oben: Erst begleitest du einen großspurigen Boxer zum Wiegen, dann eine Influencerin durch drei Läden, danach einen Bauunternehmer über seine Baustelle, später eine Bürgermeisterin samt Fahrt mit Verfolgern.
 
 ## Aufträge
 
@@ -8,7 +8,7 @@ Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser na
 |---|---|---|
 | 1.1 | Wiegetermin, Kevin Brandt | spielbar |
 | 1.2 | Shoppingtour, Lena Vogt | spielbar |
-| 1.3 | Baustellenbesuch, Dieter Hallmann | offen |
+| 1.3 | Baustellenbesuch, Dieter Hallmann | spielbar |
 | 1.4 | Kampfnacht, Kevin Brandt | offen |
 | 4.1 | Weg ins Bürgermeisteramt, Anja Sommer | spielbar als Probeeinsatz |
 
@@ -53,8 +53,10 @@ Gamepad und Touch werden unterstützt.
 - `js/plan.js` Planung: Abholpunkte, Wege, Vorbereitungen
 - `js/walk.js` Simulation zu Fuß, ohne Rendering
 - `js/tour.js` Einkaufstour: Halte, Wartende, aufdringliche Fans, Verfolger und der Mann mit den Blumen
+- `js/site.js`, `js/bau.js`, `js/sitescene.js` Baustelle: Grundriss, Verhalten (Arbeiter, Kran, Radlader, Streit mit dem Ex-Mitarbeiter), Ansicht
+- `js/ride.js` Mitfahrt: Der Klient fährt selbst, ein Wagen folgt
 - `js/lagen.js` Lagen: kleine Situationen mit Entscheidung, fast alle harmlos. Der eine Angriff je Auftrag tarnt sich als eine davon
-- `js/things.js` Lieferwagen, Rucksack, Blumenstrauß
+- `js/things.js` Lieferwagen, Rucksack, Blumenstrauß, Eisenstange, Klemmbrett, Gasflasche
 - `js/scan.js` Personenanalyse: was jemand tut und ob er verdächtig ist
 - `js/walkview.js` Figuren und Kamera zu Fuß
 - `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu
@@ -70,7 +72,7 @@ Gamepad und Touch werden unterstützt.
 npm test
 ```
 
-`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright).
+`MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright).
 
 ## Quellen und Lizenzen
 

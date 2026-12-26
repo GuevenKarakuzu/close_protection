@@ -1,7 +1,7 @@
 // Karriereleiter: Stufen, Aufträge, Bewertung, Ruf und Honorar. Reihenfolge wie im Spielplan.
 import { MISSIONS } from './missions.js';
 export const STAGES = [
-  { n: 1, name: 'Aufpasser', rep: 0, who: 'Lokale Kleinprominenz', list: [['1.1', 'Wiegetermin', 'Kevin Brandt, Boxer', 'wiegen'], ['1.2', 'Shoppingtour', 'Lena Vogt, Influencerin', 'shopping'], ['1.3', 'Baustellenbesuch', 'Dieter Hallmann, Bauunternehmer'], ['1.4', 'Kampfnacht', 'Kevin Brandt, Prüfung']] },
+  { n: 1, name: 'Aufpasser', rep: 0, who: 'Lokale Kleinprominenz', list: [['1.1', 'Wiegetermin', 'Kevin Brandt, Boxer', 'wiegen'], ['1.2', 'Shoppingtour', 'Lena Vogt, Influencerin', 'shopping'], ['1.3', 'Baustellenbesuch', 'Dieter Hallmann, Bauunternehmer', 'baustelle'], ['1.4', 'Kampfnacht', 'Kevin Brandt, Prüfung']] },
   { n: 2, name: 'Personenschützer', rep: 1000, who: 'Geschäftsleute und Clubszene' }, { n: 3, name: 'Problemlöser', rep: 3500, who: 'Unterwelt' },
   { n: 4, name: 'Teamleiter', rep: 8000, who: 'Politik', list: [['4.1', 'Weg ins Bürgermeisteramt', 'Anja Sommer, Bürgermeisterin', 'sommer', 'Probeeinsatz']] },
   { n: 5, name: 'Sicherheitschef', rep: 16000, who: 'Stars und Konzerne' }, { n: 6, name: 'Elite', rep: 30000, who: 'Staatsoberhäupter' },

@@ -72,3 +72,6 @@ div.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12p
 #play.walk #wpn{background:rgba(28,29,34,.72);padding:8px 14px;border-bottom:3px solid var(--sky);line-height:1.2}#play.walk #wpn.on{border-color:#ff4258}
 .kit{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;margin:10px 0 12px;align-items:start}.kit img{width:104px;height:auto;display:block;border-radius:3px;background:#c9c5ba}.kit dl{margin:0;display:grid;gap:7px}.kit dl div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;font-size:15px;line-height:1.3}.kit dt{font-weight:800}.kit dd{margin:0;color:#45433e}.kit h3{margin:0 0 8px}.far .kit img{filter:saturate(.45)}
 #play.walk #wpn{bottom:104px}.touchy #play.walk #wpn{bottom:auto;top:112px}
+/* Mitfahrt am Handy: kein Stick, Hinweis unten in der Mitte */
+#touch:has([data-k=tell]) .stick{display:none}@media(max-height:520px){.touchy #play.drive #hint{top:auto;bottom:12px;left:50%;transform:translateX(-50%);width:min(400px,46vw);font-size:14px;padding:8px 12px}}
+#notes>*{max-width:min(330px,60vw);text-wrap:pretty}

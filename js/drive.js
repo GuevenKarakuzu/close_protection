@@ -6,9 +6,9 @@ const FX = c => -Math.sin(c.yaw), FZ = c => -Math.cos(c.yaw);
 const COLORS = [0x8c1c22, 0xd8d8d4, 0x2a3b52, 0x6e7376, 0x1d1f22, 0x3e5a4a, 0xb9a98a, 0x34607a];
 
 export class DriveSim {
-  constructor({ mission, route = 'allee', seed = 1, armor = 0, skill = 0, vipHp = 100, trust = 50, foot = null, realism = false, training = false }) {
+  constructor({ mission, route = 'allee', seed = 1, armor = 0, skill = 0, vipHp = 100, trust = 50, foot = null, realism = false, training = false, way = null }) {
     Object.assign(this, { isDrive: true, mission, route, armor, skill, foot, realism, training, R: rng(seed ^ 0x5bd1), trust, t: 0, events: [], cars: [], peds: [], men: [], over: null, nid: 1 });
-    this.client = CLIENTS[mission.client]; this.goal = '50'; this.goalName = mission.dest || 'Safehouse'; this.path = ROUTES[route].p.slice(); this.blocked = new Set(); this.alarm = 0; this.tension = .15; this.crashes = 0; this.scares = 0; this.engaged = 0; this.shaken = 0; this.prevented = 0; this.offT = 0;
+    this.client = CLIENTS[mission.client]; this.goal = '50'; this.goalName = mission.dest || 'Safehouse'; this.path = (way || ROUTES[route]).p.slice(); if (way) this.goal = way.goal; this.blocked = new Set(); this.alarm = 0; this.tension = .15; this.crashes = 0; this.scares = 0; this.engaged = 0; this.shaken = 0; this.prevented = 0; this.offT = 0;
     const A = DN['03']; this.vip = { hp: vipHp, duck: false, look: this.client.look, name: this.client.short };
     this.me = this.car('me', A[0] + 3, A[1] - 16, 0, { hp: 100, max: 34, acc: 8.2 + skill * .5, color: 0x0d0e11 });
     if (mission.convoy) this.escort = this.car('escort', A[0] + 3, A[1] - 34, 0, { hp: 130, max: 36, acc: 9, color: 0x16181d, name: 'Mira' });
@@ -17,7 +17,7 @@ export class DriveSim {
     const swap = { ufer: { van: 'bike' }, tunnel: { van: 'block' }, allee: { bike: 'van' }, werk: {} }[route];
     this.beats = (mission.drive || []).map(b => ({ ...b, t: mission.training ? b.t : swap[b.t] || b.t, n: (b.n || 1) + (route === 'werk' && !mission.training && b.t === 'tail' ? 1 : 0), at: b.f * this.total + this.R.range(-15, 15), done: false }));
     for (let i = 0; i < 24; i++) this.traffic(true); for (let i = 0; i < 46; i++) this.ped(true);
-    this.say('Zentrale', `Route über ${ROUTES[route].name}. Ziel: ${this.goalName}.`, 1); this.gap = 3;
+    if (!way) this.say('Zentrale', `Route über ${ROUTES[route].name}. Ziel: ${this.goalName}.`, 1); this.gap = 3;
   }
   get player() { return this.me; }
   ev(k, o = {}) { this.events.push({ k, ...o }); } say(who, text, radio) { this.ev('say', { who, text, radio }); } vsay(L) { this.say(this.client.short, this.R.pick(L)); }
@@ -99,7 +99,7 @@ export class DriveSim {
   step(dt, I) {
     this.t += dt; if (this.over) { for (const c of this.cars) this.physics(c, dt, c === this.me ? -Math.sign(Math.round(c.f)) : 0, 0, true); return; } const m = this.me;
     for (const a of I.actions) this.action(a); this.physics(m, dt, I.thr, I.steer, I.hb);
-    for (const c of this.cars) { if (c === m) continue; if (c.kind === 'civ') this.civ(c, dt); else if (c.kind === 'escort') this.escortStep(c, dt); else if (c.kind === 'ram') this.ramVan(c, dt); else if (c.kind === 'block') this.physics(c, dt, 0, 0, true); else this.chase(c, dt); } this.pairs();
+    for (const c of this.cars) { if (c === m || c.kind === 'shade') continue; if (c.kind === 'civ') this.civ(c, dt); else if (c.kind === 'escort') this.escortStep(c, dt); else if (c.kind === 'ram') this.ramVan(c, dt); else if (c.kind === 'block') this.physics(c, dt, 0, 0, true); else this.chase(c, dt); } this.pairs();
     for (const c of this.cars) if (c.kind === 'civ' && (dist(c, m) > 190 || (c.dead && dist(c, m) > 90) || (c.jam > 12 && dist(c, m) > 60))) c.gone = true; for (const c of this.cars) if (c.foe && c.dead && dist(c, m) > 150) c.gone = true; this.cars = this.cars.filter(c => !c.gone); if (this.cars.length < 26 && this.R.chance(dt * 3)) this.traffic(false);
     this.pedStep(dt); this.menStep(dt); this.nav(dt); this.director(dt); const act = this.cars.filter(c => c.foe && c.commit && !c.dead && c.kind !== 'block'), near = act.length || (this.block && Math.hypot(this.block.x - m.x, this.block.z - m.z) < 80 && this.block.seen);
     if (near) this.alarm = 2.5; else if (this.alarm > 0) { this.alarm -= dt; if (this.alarm <= 0) { this.alarm = 0; this.ev('clear'); this.gap = 5; if (this.R.chance(.7)) this.vsay(this.client.lines.thanks); } } const T = near ? 1 : this.cars.some(c => c.foe && !c.dead) ? .55 : .15; this.tension += (T - this.tension) * dt * (T > this.tension ? 1.4 : .3);

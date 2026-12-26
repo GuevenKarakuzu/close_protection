@@ -11,6 +11,6 @@ J=[]
 for d in sorted(os.listdir(S+'/av')):
     for f in glob.glob(f'{S}/av/{d}/*.tga'):
         k='_'.join(os.path.basename(f)[:-4].split('_')[1:])
-        if k in('body_color','body_normal','head_color','head_normal','opacity_color'): J.append((f,f'{O}/{d}_{k}.webp',k,d in FULL))
+        if k in('body_color','body_normal','head_color','head_normal','opacity_color','tools_color'): J.append((f,f'{O}/{d}_{k}.webp',k,d in FULL))
 if __name__=='__main__':
     with ProcessPoolExecutor() as e: list(e.map(job,J)); print(len(J))

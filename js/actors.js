@@ -7,12 +7,15 @@ import { clamp, angDiff } from './world.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, ID = new Q();
 export const MODELS = {
   player: 'Business_Male_01', vip: 'Business_Female_02',
-  ally: 'Business_Female_01', vips: ['Business_Female_02', 'Sports_Male_04', 'Female_Adult_13'],
+  ally: 'Business_Female_01', vips: ['Business_Female_02', 'Sports_Male_04', 'Female_Adult_13', 'Business_Male_07'],
   // Gegner tragen Modelle, die nie als Passanten vorkommen. Je Einsatz erscheint jedes höchstens einmal.
   foes: ['Male_Adult_10', 'Male_Adult_07', 'Male_Adult_18', 'Male_Adult_06', 'Male_Adult_11', 'Male_Adult_20'],
-  crowd: ['Female_Adult_01', 'Male_Adult_13', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Business_Male_07', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Female_Adult_07', 'Male_Adult_14', 'Business_Male_06', 'Male_Adult_03'],
+  crowd: ['Female_Adult_01', 'Male_Adult_13', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Female_Adult_07', 'Male_Adult_14', 'Business_Male_06', 'Male_Adult_03'],
 };
-let LIB = null; const proto = {}, dresses = {};
+let LIB = null; const proto = {}, dresses = {}, HATS = {}, hatM = {};
+// Helm: starr am Kopf, Farbe frei. Figuren ohne eigenen Helm tragen den Standardhelm
+const HELMET = 'Construction_Male_07', bake = (o, head) => { const g = new THREE.BufferGeometry(), n = o.geometry.attributes.position.count, p = [], v = new V(), inv = head.matrixWorld.clone().invert(); for (let i = 0; i < n; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).applyMatrix4(inv); p.push(v.x, v.y, v.z); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(Array.from(o.geometry.index.array)); g.computeVertexNormals(); return g; };
+export const loadSet = ids => Promise.all(ids.map(id => LIB.load(id)));
 // Kleiderschrank: verteilt Passanten gleichmäßig. Muss ein Modell doppelt ran, bekommt es andere Kleiderfarben.
 const TINTS = [0x8fa6c8, 0xc98f7a, 0x9db58a, 0xd8c08a, 0x8a8f98, 0xb08fb8, 0x7fb0ad, 0xd9a0a0];
 export const wardrobe = {
@@ -33,11 +36,13 @@ export async function loadActors() {
     if (proto[id]) return;
     const s = await loadGlb(`assets/chars/${id}.glb`), T = (k, c) => { const t = tex(`assets/chars/${id}_${k}.webp`, c); t.flipY = false; return t; };
     const M = {
-      body: () => new THREE.MeshStandardMaterial({ map: T('body_color', true), normalMap: T('body_normal'), roughness: .82, envMapIntensity: .9 }),
+      body: () => new THREE.MeshStandardMaterial({ color: id === 'Business_Male_07' ? 0xc2c2c2 : 0xffffff, map: T('body_color', true), normalMap: T('body_normal'), roughness: .82, envMapIntensity: .9 }),
       head: () => new THREE.MeshPhysicalMaterial({ map: T('head_color', true), normalMap: T('head_normal'), roughness: .56, sheen: .15, sheenRoughness: .6, sheenColor: new THREE.Color(.5, .2, .14), specularIntensity: .7 }),
       opacity: () => new THREE.MeshStandardMaterial({ map: T('opacity_color', true), alphaTest: .42, roughness: .6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     };
-    const made = {}, drop = []; s.traverse(o => { if (!o.isMesh) return; const k = Object.keys(M).find(k => o.material.name.includes(k)) || 'body'; if (k !== 'body' && BODY.has(id)) return drop.push(o); o.material = made[k] ??= M[k](); o.userData.part = k; o.castShadow = o.receiveShadow = true; }); for (const o of drop) o.removeFromParent();
+    M.tools = () => new THREE.MeshStandardMaterial({ map: Object.assign(tex('assets/chars/Construction_Male_01_tools_color.webp', true), { flipY: false }), roughness: .7 }); s.updateMatrixWorld(true); let head = null; s.traverse(o => { if (o.name === 'Bip01_Head') head = o; });
+    const made = {}, drop = []; s.traverse(o => { if (!o.isMesh) return; if (o.material.name.includes('helmet')) { HATS[id] = bake(o, head); return drop.push(o); } const k = Object.keys(M).find(k => o.material.name.includes(k)) || 'body'; if (k !== 'body' && BODY.has(id) || k === 'opacity' && id === 'Construction_Male_01') return drop.push(o); // Das Schweißvisier bleibt weg
+      o.material = made[k] ??= M[k](); o.userData.part = k; o.castShadow = o.receiveShadow = true; }); for (const o of drop) o.removeFromParent();
     proto[id] = s;
   }; await Promise.all([...new Set([MODELS.player, ...MODELS.vips, MODELS.ally, ...MODELS.foes, ...MODELS.crowd])].map(load));
   // Schrittphase angleichen: Bei Phase 0 steht der linke Fuß am weitesten vorn
@@ -90,6 +95,13 @@ export async function outfit(kit) {
     if (kit.open) { await neck(s, add); s.traverse(o => { if (o.isMesh && o.userData.part === 'body') { const q = o.material; o.material = q.clone(); o.material.onBeforeCompile = q.onBeforeCompile; o.material.customProgramCacheKey = q.customProgramCacheKey; o.material.side = THREE.DoubleSide; } }); }
   } proto[id] = s; return id;
 }
+// Frisur unter den Helm drücken: Kopfpunkte oberhalb der Krempe, die durch die Schale ragen, rücken nach innen
+export function helmed(id) {
+  const to = id + '_Helm'; if (proto[to]) return to; const s = clone(proto[id]); s.updateMatrixWorld(true); let head; s.traverse(o => { if (o.name === 'Bip01_Head') head ??= o; }); const H = HATS[HELMET].attributes.position, P = [], v = new V(); for (let i = 0; i < H.count; i++) P.push(new V().fromBufferAttribute(H, i).multiplyScalar(1.03).applyMatrix4(head.matrixWorld));
+  const ys = P.map(p => p.y), top = Math.max(...ys), low = Math.min(...ys), rim = low + (top - low) * .3, S = P.filter(p => p.y > rim), mm = k => [Math.min(...S.map(p => p[k])), Math.max(...S.map(p => p[k]))], [x0, x1] = mm('x'), [z0, z1] = mm('z'), c = new V((x0 + x1) / 2, rim, (z0 + z1) / 2), r = new V((x1 - x0) / 2, top - rim, (z1 - z0) / 2);
+  s.traverse(o => { if (!o.isSkinnedMesh || o.userData.part === 'body' || o.userData.part === 'neck') return; const g = o.geometry = o.geometry.clone(), a = g.attributes.position, q = new Float32Array(a.count * 3), K = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]].map(k => o.applyBoneTransform(0, new V(...k)).applyMatrix4(o.matrixWorld)), inv = new THREE.Matrix4().makeBasis(K[1].sub(K[0]), K[2].sub(K[0]), K[3].sub(K[0])).setPosition(K[0]).invert(); for (let i = 0; i < a.count; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const y = v.y - (rim - .035); if (y > 0) { const e = d.set((v.x - c.x) / r.x, Math.max(0, v.y - c.y) / r.y, (v.z - c.z) / r.z), l = e.length(), k = l > .9 ? .9 / l : 1, w = Math.min(1, y / .03), m = 1 + (k - 1) * w; v.x = c.x + (v.x - c.x) * m; v.z = c.z + (v.z - c.z) * m; if (v.y > c.y) v.y = c.y + (v.y - c.y) * m; } v.applyMatrix4(inv).toArray(q, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(q, 3)); });
+  proto[to] = s; return to;
+}
 const T0 = .6; // Überblendung am Schleifenende langer Clips
 const acc = new Float32Array(64 * 4), pos = new Float32Array(3);
 let UPPER = []; // Knochen des Oberkörpers: Kampfhaltung läuft auch im Gehen
@@ -128,6 +140,7 @@ export class Rig {
     this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0; this.sw = 0; this.gw = 0; this.sh = null; this.jolt = 0; this.js = 1;
   }
   b(n) { return this.map[n]; }
+  hat(c) { const g = HATS[this.id] || HATS[HELMET]; if (c == null || !g) return; const o = new THREE.Mesh(g, hatM[c] ??= new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c).multiplyScalar(.78), roughness: .5, clearcoat: .35, clearcoatRoughness: .3, side: THREE.DoubleSide })); if (!HATS[this.id]) o.scale.setScalar(1.03); o.castShadow = o.receiveShadow = true; this.b('Bip01_Head').add(o); (this.headMeshes ??= []).push(o); }
   write(list) {
     acc.fill(0); pos.fill(0); for (const [cl, t, w, wd] of list) addClip(cl, t, w, wd);
     for (let i = 0; i < LIB.nb; i++) { const o = this.list[i]; if (!o) continue; const j = i * 4, l = 1 / (Math.hypot(acc[j], acc[j + 1], acc[j + 2], acc[j + 3]) || 1); o.quaternion.set(acc[j] * l, acc[j + 1] * l, acc[j + 2] * l, acc[j + 3] * l); }

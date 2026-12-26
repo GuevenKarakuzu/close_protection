@@ -129,12 +129,12 @@ export function buildProps() {
 
 // ---------- Navigation ----------
 export class Nav {
-  constructor(props) {
-    this.props = props; const B = BOUNDS;
+  constructor(props, out = []) { // out: Blöcke, die in diesem Auftrag nicht stehen
+    this.props = props; this.out = out; const B = BOUNDS;
     this.w = B.x1 - B.x0; this.h = B.z1 - B.z0;
     this.g = new Uint8Array(this.w * this.h);
-    this.rects = [...BLOCKS.map(b => ({ x0: b.r[0], z0: b.r[1], x1: b.r[2], z1: b.r[3], h: 12, block: true })),
-    ...props.map(p => ({ x0: p.x - p.hw, z0: p.z - p.hd, x1: p.x + p.hw, z1: p.z + p.hd, h: p.h, tall: p.h > 1.3 && p.hw > .3 && p.type !== 'tree' }))];
+    this.rects = [...BLOCKS.filter(b => !out.includes(b.id)).map(b => ({ x0: b.r[0], z0: b.r[1], x1: b.r[2], z1: b.r[3], h: 12, block: true })),
+    ...props.map(p => ({ x0: p.x - p.hw, z0: p.z - p.hd, x1: p.x + p.hw, z1: p.z + p.hd, h: p.h, tall: p.tall ?? (p.h > 1.3 && p.hw > .3 && p.type !== 'tree') }))];
     this.buckets = new Map();
     for (const r of this.rects) for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); }
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
@@ -161,7 +161,7 @@ export class Nav {
     return this.cell(x, z);
   }
   walkLine(ax, az, bx, bz) {
-    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / .5);
+    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / (this.out.length ? .12 : .5)); // Dünne Zäune brauchen feinere Schritte
     for (let i = 1; i <= n; i++) if (!this.free(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false;
     return true;
   }
