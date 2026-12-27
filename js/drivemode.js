@@ -1,16 +1,17 @@
 // Fahrphase: verbindet die Fahrsimulation mit Ansicht und Anzeige. Physik und Kamera sind unverändert.
 import * as THREE from 'three';
-import { DriveSim } from './drive.js'; import { Ride, WAY } from './ride.js'; import { Rig, MODELS } from './actors.js'; import { DN } from './roads.js'; import { HALL } from './hall.js'; import { DriveStage } from './drivestage.js'; import { texturesReady } from './assets.js'; import { drawDriveMap, paintRoads, strokePath } from './map.js'; import { DRIVE } from './data.js'; import { clamp, dist, yawTo, angDiff } from './world.js';
+import { Stage } from './stage.js'; import { DriveSim } from './drive.js'; import { Ride, WAY } from './ride.js'; import { Rig, MODELS } from './actors.js'; import { DN } from './roads.js'; import { HALL } from './hall.js'; import { DriveStage } from './drivestage.js'; import { texturesReady } from './assets.js'; import { drawDriveMap, paintRoads, strokePath } from './map.js'; import { DRIVE } from './data.js'; import { clamp, dist, yawTo, angDiff } from './world.js';
 const $ = s => document.querySelector(s), v3 = new THREE.Vector3();
 export class DriveMode {
   constructor({ renderer, hud, snd, touch, set, note, say, hint }) { Object.assign(this, { renderer, cv: hud, H: hud.getContext('2d'), snd, touch, set, note, say, hint, route: 'allee', map: false, view: { auto: true, fov: 72 } }); this.proj = (x, y, z) => { v3.set(x, y, z).project(this.R.cam); return v3.z < 1 ? [(v3.x + 1) / 2 * hud.clientWidth, (1 - v3.y) / 2 * hud.clientHeight] : null; }; }
+  async zeit(k) { const R = this.R; await Stage.prototype.time.call(R, k); R.dv.base.env = R.scene.environmentIntensity; R.dv.lichter({ night: 1, rain: .4 }[k] || 0); }
   async load() { if (this.R) return; const R = this.R = new DriveStage(this.renderer, this.set.q); await R.load(); await texturesReady(); }
   start(vipHp = 100, plan = {}, job = null) {
-    this.job = job;
+    this.job = job; this.view.weiter = !!job;
     this.ride = null; this.view.seat = 0; if (this.R.chauf) this.R.chauf.root.visible = false;
     this.route = plan.drive || 'allee'; this.scout = plan.prep === 'scout';
     const { R, view } = this, V = R.dv; this.sim = new DriveSim({ mission: job ? { id: 'fahrt', ...job } : DRIVE, route: this.route, seed: (Math.random() * 1e9) | 0, vipHp, trust: 60, armor: job?.armor || (plan.prep === 'armor' ? .85 : 0) }); this.acc = 0; this.done = 0; this.I = { thr: 0, steer: 0, hb: false, actions: [] };
-    V.use(...(job?.car || [])); V.mode = this.set.car || 'chase'; V.lx = V.ly = 0; V.camYaw = null; V.body.clear(); V.cracks = 0; V.cg.clearRect(0, 0, 1024, 512); V.ct.needsUpdate = true; V.glass.visible = false; R.shock = R.shake = 0; view.fade = 1; view.back = false; this.snd.start(); this.snd.ambience('golden'); this.snd.engine(true); this.hint(this.touch ? 'dtouch' : 'dstart');
+    V.use(...(job?.car || [])); V.mode = this.set.car || 'chase'; V.lx = V.ly = 0; V.camYaw = null; V.body.clear(); V.cracks = 0; V.cg.clearRect(0, 0, 1024, 512); V.ct.needsUpdate = true; V.glass.visible = false; R.shock = R.shake = 0; view.fade = 1; view.back = false; this.snd.start(); this.snd.ambience(job?.zeit === 'rain' ? 'rain' : 'golden'); this.snd.engine(true); this.hint(this.touch ? 'dtouch' : 'dstart');
   }
   // Mitfahrt auf dem Beifahrersitz
   startRide(mission, vip, hat) {

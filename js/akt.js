@@ -15,7 +15,7 @@ const S = {
   aktStart() {
     const L = this.legs[this.leg]; if (this.drin || L.ruhig) this.stops = []; if (this.drin && !L.meets) this.meets = []; this.waves = []; this.due = L.lagen ? this.t + 7 : 1e9; this.fear = 0; this.squad = []; this.amb = 0; this.legT = 0; this.aufg = null; this.vv = L.tempo || this.vv0; if (this.leg === this.real.leg) this.struck = 0; this.sperren(); this.beats = (L.beats || []).map(b => ({ ...b })); for (const s of L.spione || []) this.spion(...s); L.start?.(this);
   },
-  aktResume(i, keep) { if (keep) { keep.forEach((m, k) => this.men[k] && Object.assign(this.men[k], m)); Object.assign(this.men.flags, keep.flags); } this.stats.folk = 40; this.stats.resumed = 1; this.leg = i - 1; this.aktOrt(i, 1); this.aktLeg(); },
+  aktResume(i, keep) { if (keep) { keep.forEach((m, k) => this.men[k] && Object.assign(this.men[k], m)); Object.assign(this.men.flags, keep.flags); if (this.m.akt.zweige) this.zweig({}); } this.stats.folk = 40; this.stats.resumed = 1; this.leg = i - 1; this.aktOrt(i, 1); this.aktLeg(); },
   // Nächste Etappe: am selben Ort geht es sofort weiter, sonst über eine Schwarzblende
   aktNext() { const v = this.vip, N = this.legs[this.leg + 1]; this.scene = null; v.gest = null; v.crouch = 0; if (!N) { v.fixed = 0; return this.end(true); } if (N.ort !== this.ort || N.schnitt) { v.fixed = 1; const O = ORTE[N.ort]; this.scene = { k: 'gate', t: 0, out: 1, status: 'ist unterwegs', task: N.ein?.[0] || `Weiter: ${O.name}`, sub: N.ein?.[1] || 'Einen Moment' }; return; } v.fixed = 0; this.aktLeg(); },
   weiterStep() { this.aktNext(); },
@@ -152,6 +152,8 @@ const S = {
   // ---------- Helfer für Aufträge ----------
   neuerWeg(x, z, name) { const L = this.legs[this.leg] = { ...this.legs[this.leg] }; L.end = { x, z }; if (name) L.name = name; this.reroute(); },
   funk(t, w = 'Mira, über Funk') { this.ev('funk', { t, w }); }, sag(w, t) { this.ev('say', { t: [0, w, t] }); }, meld(t, c = '') { this.ev('meld', { t, c }); },
+  // Eine Entscheidung ändert die restlichen Etappen
+  zweig(o) { Object.assign(this.men.flags, o); this.legs = this.m.build({ ...this.aplan, ...this.men.flags }); },
   // Ein Ziel für dich allein: hingehen und E drücken
   auftrag(o) { this.aufg = o; this.wayNeu = 1; },
   get gefahr() { return !!(this.schuetze || this.flug || this.ramm || this.pakete || this.held || this.aufg?.pflicht); },

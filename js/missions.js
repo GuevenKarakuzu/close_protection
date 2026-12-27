@@ -1,6 +1,6 @@
 // Aufträge als reine Daten: Klient, Etappen, Leute am Weg, Texte. Neue Aufträge kommen hier dazu.
 // Etappe: p = Weg, to = Knoten für Umwege, foe = Bereich, in dem der Angreifer lauert, rivals = Anteil am Weg, an dem Pöbler stehen
-import { STUFE2 } from './stufe2.js'; import { legs as clubLegs, DEFAULT as CLUB_PLAN } from './clubplan.js'; import { legs as witLegs, DEFAULT as WIT_PLAN } from './witplan.js'; import { legs as gastroLegs, DEFAULT as GASTRO_PLAN } from './gastroplan.js';
+import { STUFE2 } from './stufe2.js'; import { STUFE3 } from './stufe3.js'; import { legs as clubLegs, DEFAULT as CLUB_PLAN } from './clubplan.js'; import { legs as witLegs, DEFAULT as WIT_PLAN } from './witplan.js'; import { legs as gastroLegs, DEFAULT as GASTRO_PLAN } from './gastroplan.js';
 const HALL = { x: 94.4, z: -20 };
 export const SCALE = { x: 91.95, z: -20, y: .42, from: HALL };
 // Halte der Einkaufstour: vor den Ladentüren, am freien Stuhl im Café, am Taxi
@@ -217,7 +217,7 @@ export const MISSIONS = {
     id: 'sommer', no: '4.1', stage: 4, title: 'Weg ins Bürgermeisteramt', client: 'anja', time: 'evening', plan: true, intro: 'Bring Bürgermeisterin Anja Sommer durch die Altstadt zum Wagen. Nicht jeder hier meint es gut.',
     hud: { meter: 'Bürgernähe', own: 'geht ihren Weg', car: true }, end: { win: 'Am Wagen. Alle vollzählig.', down: 'Du bist zu Boden gegangen.', lost: 'Sie sind an ihr drangekommen.' }, status: { photo: 'macht ein Foto', chat: 'plaudert', gripe: 'hört zu' }, hint: {},
   },
-  ...STUFE2,
+  ...STUFE2, ...STUFE3,
 };
 // Worte der Leute und die Antworten darauf
 // Was Fremde in den Lagen sagen, für alle Klienten gleich

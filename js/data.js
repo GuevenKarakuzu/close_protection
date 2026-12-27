@@ -1,5 +1,7 @@
 // Schutzperson und Auftrag
+import { LEUTE } from './leute.js';
 export const CLIENTS = {
+  ...LEUTE,
   reiter: {
     name: 'Dr. Claudia Reiter', short: 'Dr. Reiter', model: 'Business_Female_03',
     lines: {

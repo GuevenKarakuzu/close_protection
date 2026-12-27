@@ -23,8 +23,8 @@ export const wardrobe = {
   drop(r) { if (r.civ) this.used[r.id]?.delete(r.v); },
 };
 function dress(id, v, base, hex) { // Farbe nur auf Stoff, Hauttöne bleiben
-  const k = id + v + (hex || ''); if (dresses[k]) return dresses[k]; const m = base.clone(), tint = { value: new THREE.Color(hex ?? TINTS[(v * 3 + MODELS.crowd.indexOf(id)) % TINTS.length]).multiplyScalar(1.25) }; m.onBeforeCompile = s => { s.uniforms.uTint = tint; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint;').replace('#include <map_fragment>', `#include <map_fragment>
-    { vec3 q=sqrt(diffuseColor.rgb); float sk=smoothstep(.10,.18,q.r-q.b)*smoothstep(.02,.06,q.r-q.g)*smoothstep(-.02,.03,q.g-q.b)*smoothstep(.62,.45,q.r-q.b)*smoothstep(.25,.4,q.r); diffuseColor.rgb*=mix(uTint,vec3(1.),sk); }`); }; m.customProgramCacheKey = () => 'dress'; return dresses[k] = m;
+  const k = id + v + (hex || ''); if (dresses[k]) return dresses[k]; const m = base.clone(), tint = { value: new THREE.Color(hex === 'braut' ? 0xffffff : hex ?? TINTS[(v * 3 + MODELS.crowd.indexOf(id)) % TINTS.length]).multiplyScalar(1.25) }; m.onBeforeCompile = s => { s.uniforms.uTint = tint; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint;').replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 q=sqrt(diffuseColor.rgb); float sk=smoothstep(.10,.18,q.r-q.b)*smoothstep(.02,.06,q.r-q.g)*smoothstep(-.02,.03,q.g-q.b)*smoothstep(.62,.45,q.r-q.b)*smoothstep(.25,.4,q.r); ${hex === 'braut' ? 'float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(.86,.83,.78)*(.72+l*.4),diffuseColor.rgb,sk)' : 'diffuseColor.rgb*=mix(uTint,vec3(1.),sk)'}; }`); }; m.customProgramCacheKey = () => 'dress' + (hex === 'braut' ? 'B' : ''); return dresses[k] = m;
 }
 
 export async function loadActors() {
@@ -93,7 +93,7 @@ export async function outfit(kit) {
     s.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) map[o.name] = o; if (o.isMesh && o.userData.part !== 'body') off.push(o); else if (o.isMesh && kit.cloth) o.material = dress(kit.body, 0, o.material, kit.cloth); }); me.updateMatrixWorld(true); me.traverse(o => { if (o.isSkinnedMesh && o.userData.part !== 'body') add.push(o); });
     for (const o of off) o.removeFromParent(); for (const o of add) { o.removeFromParent(); s.add(o); o.bind(new THREE.Skeleton(o.skeleton.bones.map(b => map[b.name] || map.Bip01_Head), o.skeleton.boneInverses), o.bindMatrix); }
     if (kit.open) { await neck(s, add); s.traverse(o => { if (o.isMesh && o.userData.part === 'body') { const q = o.material; o.material = q.clone(); o.material.onBeforeCompile = q.onBeforeCompile; o.material.customProgramCacheKey = q.customProgramCacheKey; o.material.side = THREE.DoubleSide; } }); }
-  } proto[id] = s; return id;
+  } else if (kit.cloth) s.traverse(o => { if (o.isMesh && o.userData.part === 'body') o.material = dress(kit.body, 0, o.material, kit.cloth); }); proto[id] = s; return id;
 }
 // Zone am Körper umfärben: Warnweste der Ordner, rote Boxhose. Gemessen in der Grundhaltung, Haut bleibt
 const ZONE = {
@@ -152,14 +152,21 @@ export class Rig {
     this.map = {}; this.body.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) this.map[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; if (o.userData.part !== 'body') (this.headMeshes ??= []).push(o); } else if (o.userData.part === 'neck') (this.headMeshes ??= []).push(o); });
     if (v > 0) this.body.traverse(o => { if (o.isMesh && o.userData.part === 'body') o.material = dress(id, v, o.material); });
     this.list = LIB.bones.map(n => this.map[n]); this.hip = this.list[LIB.bones.indexOf('Bip01')]; this.k = this.hip.position.y / .898;
-    this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0; this.sw = 0; this.gw = 0; this.sh = null; this.jolt = 0; this.js = 1;
+    this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0; this.sw = 0; this.gw = 0; this.sh = null; this.jolt = 0; this.js = 1; if (id === 'Katja') this.braut();
   }
   b(n) { return this.map[n]; }
+  // Brautkleid: weiter Rock mit Falten und Schleppe, Schleier am Kopf
+  braut() {
+    const N = 72, pts = [[.135, 1.04], [.175, .97], [.225, .84], [.3, .55], [.38, .25], [.44, .03], [.445, .01]], pos = [], ix = []; pts.forEach(([r, y], j) => { for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, k = j / 6, f = 1 + Math.sin(a * 13 + j * .2) * .045 * k + Math.sin(a * 29) * .015 * k, hin = Math.max(0, Math.cos(a)) ** 2 * k * k * .42; pos.push(Math.sin(a) * r * f, y, Math.cos(a) * r * f * .92 + hin); if (j && i) { const q = j * (N + 1) + i, o = q - N - 1; ix.push(o - 1, q - 1, q, o - 1, q, o); } } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); this.rock = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: 0xe8e3da, roughness: .62, sheen: .6, sheenRoughness: .4, side: THREE.DoubleSide })); this.rock.castShadow = this.rock.receiveShadow = true; this.root.add(this.rock); this.rh = this.hip.position.y;
+    this.root.updateMatrixWorld(true); const h = this.b('Bip01_Head'), c = new V().setFromMatrixPosition(h.matrixWorld), S = new THREE.PlaneGeometry(1, 1, 24, 12), p = S.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, t = .5 - p.getY(i), a = u * 1.75, r = .098 + t * .13 + Math.sin(u * 22) * .012 * t; p.setXYZ(i, Math.sin(a) * r, .185 - t * .78 - u * u * .05 * (1 - t), Math.cos(a) * r + .02 + t * .05); } S.translate(c.x, c.y, c.z); S.applyMatrix4(h.matrixWorld.clone().invert()); S.computeVertexNormals();
+    const s = new THREE.Mesh(S, new THREE.MeshStandardMaterial({ color: 0xf2eee8, transparent: true, opacity: .5, roughness: .8, side: THREE.DoubleSide, depthWrite: false })); h.add(s); (this.headMeshes ??= []).push(s);
+  }
   hat(c) { const g = HATS[this.id] || HATS[HELMET]; if (c == null || !g) return; const o = new THREE.Mesh(g, hatM[c] ??= new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c).multiplyScalar(.78), roughness: .5, clearcoat: .35, clearcoatRoughness: .3, side: THREE.DoubleSide })); if (!HATS[this.id]) o.scale.setScalar(1.03); o.castShadow = o.receiveShadow = true; this.b('Bip01_Head').add(o); (this.headMeshes ??= []).push(o); }
   write(list) {
     acc.fill(0); pos.fill(0); for (const [cl, t, w, wd] of list) addClip(cl, t, w, wd);
     for (let i = 0; i < LIB.nb; i++) { const o = this.list[i]; if (!o) continue; const j = i * 4, l = 1 / (Math.hypot(acc[j], acc[j + 1], acc[j + 2], acc[j + 3]) || 1); o.quaternion.set(acc[j] * l, acc[j + 1] * l, acc[j + 2] * l, acc[j + 3] * l); }
-    this.hip.position.set(pos[0] * this.k, pos[1] * this.k, pos[2] * this.k);
+    this.hip.position.set(pos[0] * this.k, pos[1] * this.k, pos[2] * this.k); if (this.rock) { this.rock.position.set(-this.hip.position.x, 0, -this.hip.position.z); this.rock.scale.y = Math.max(.3, this.hip.position.y / this.rh); }
   }
   // s: { speed, back, act (Clipname), crouch 0..1, look {x,y,z}, near }
   update(dt, s) {
