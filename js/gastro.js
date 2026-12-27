@@ -59,7 +59,7 @@ const S = {
   },
   // Vor Publikum beherrscht sich Krug, dafür hören die Gäste jedes laute Wort
   warm(n) { const s = this.scene, b = this.gplan.ort === 'buero'; s.heat += n * (b ? 1.12 : .85); if (!b) this.liked(-3); },
-  pick(i) { const s = this.scene; if (s?.k !== 'deal' || s.ph !== 'wahl' || !s.opts?.[i]) return false; if (dist(this.player, this.vip) > 5) { this.ev('far'); return false; } const o = s.opts[i]; s.said = o.a; s.opts = null; s.ph = 'du'; s.w = 1.1 + o.t.length * .035; this.ev('du', { t: o.t }); return true; },
+  pick(i) { const s = this.scene; if (s?.k === 'wahl' || s?.k === 'kontrolle') return this.waehle(i); if (s?.k !== 'deal' || s.ph !== 'wahl' || !s.opts?.[i]) return false; if (dist(this.player, this.vip) > 5) { this.ev('far'); return false; } const o = s.opts[i]; s.said = o.a; s.opts = null; s.ph = 'du'; s.w = 1.1 + o.t.length * .035; this.ev('du', { t: o.t }); return true; },
   hush() { const s = this.scene; if (!s.auf) return; s.auf = null; s.w = .8; this.ev('aufgut'); },
   roccoBack() { const s = this.scene; s.back = null; this.rocco.stand = { ...TALK[this.gplan.ort].rocco }; s.trust += .25; this.ev('roccoBack'); },
   // Ergebnis: Einigung oder Abgang ohne Einigung. Beide gehen durch die Vordertür

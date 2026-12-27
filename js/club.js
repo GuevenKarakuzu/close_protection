@@ -66,6 +66,7 @@ const S = {
     if (k === 'clubF') for (const [x, z] of [[-41.8, 2.4], [-39.2, 9.4]]) { const yaw = yawTo(-40.5 - x, 5 - z); this.guest(x, z, { hall: 0, aud: 'club', yaw, job: x < -41 ? TALK : 'm_cell_phone_talk_01', cue: ['Macht eine Raucherpause', 'Redet über den letzten Song', 'Unauffällig'] }); }
   },
   spring(first) {
+    if (this.alt === 'akt') return this.los(first);
     if (this.amb) return; this.amb = 1; const L = this.squad.filter(e => !e.gone && e.state === 'lot'), known = L.some(e => e.known); if (!L.length) return; for (const e of L) { e.crouch = 0; e.gest = null; e.known = e.known || known; } const a = first || [...L].sort((a, b) => dist(a, this.vip) - dist(b, this.vip))[0]; this.rush(a, first ? 5 : 0); for (const e of L) if (e !== a) Object.assign(e, { state: 'rush', wind: .6, duel: 0 }); this.ev('ambush', { n: L.length, known });
   },
   clubStep(dt) {

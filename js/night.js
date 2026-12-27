@@ -8,8 +8,8 @@ const GUEST = [['Schaut gebannt zum Ring', 'Ruft Kevins Namen', 'Unauffällig'],
 const SPY = [['Schaut nicht zum Ring', 'Nickt Falk zu', 'Verdächtig'], ['Klatscht kein einziges Mal', 'Zählt die Schritte bis zur Kabine', 'Verdächtig'], ['Trägt Handschuhe in der warmen Halle', 'Beobachtet die Ausgänge', 'Verdächtig']];
 const S = {
   // Drei Männer warten später auf dem Parkplatz. Zwei davon stehen vorher in der Halle, einer als Ordner
-  setupNight(plan) { if (this.m.club) return this.setupClub(plan); if (this.m.gastro) return this.setupGastro(plan); this.men = [0, 1, 2].map(i => ({ n: (this.nfoe + i) % 6, gone: 0 })); this.nfoe += 3; this.stats.folk = 35; this.nw = 0; this.inside = 0; this.late = 0; this.fear = 0; this.real = { k: 'lot', leg: this.legs.length - 1, f: 9 }; this.dark = { ...LOT.dark, rot: Math.PI, on: 0, u: 0 }; },
-  get alt() { return this.m.club ? 'club' : this.m.gastro ? 'gastro' : ''; },
+  setupNight(plan) { if (this.m.club) return this.setupClub(plan); if (this.m.gastro) return this.setupGastro(plan); if (this.m.akt) return this.setupAkt(plan); this.men = [0, 1, 2].map(i => ({ n: (this.nfoe + i) % 6, gone: 0 })); this.nfoe += 3; this.stats.folk = 35; this.nw = 0; this.inside = 0; this.late = 0; this.fear = 0; this.real = { k: 'lot', leg: this.legs.length - 1, f: 9 }; this.dark = { ...LOT.dark, rot: Math.PI, on: 0, u: 0 }; },
+  get alt() { return this.m.club ? 'club' : this.m.gastro ? 'gastro' : this.m.akt ? 'akt' : ''; },
   get caught() { return this.men.filter(m => m.gone).length; },
   nightLeg() {
     if (this.alt) return this[this.alt + 'Leg'](); const i = this.leg + 1; if (i === 4) for (const e of this.ents) if (e.party) { e.party = 0; this.release(e); } this.setLeg(i); if (i === 2) { this.vip.ring = 1; this.vip.gloves = 0xb8202f; } if (this.inside) this.stops = []; this.due = this.t + 8 + this.R() * 5; if (i === 3) this.party(); if (i === 4) this.lot(); this.ev('leg');

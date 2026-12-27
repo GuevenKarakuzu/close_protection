@@ -145,7 +145,7 @@ export class Nav {
       const x = B.x0 + i + .5, z = B.z0 + j + .5;
       let bad = i < 1 || j < 1 || i >= this.w - 1 || j >= this.h - 1;
       if (!bad) for (const r of this.near(x, z)) if (x > r.x0 - .42 && x < r.x1 + .42 && z > r.z0 - .42 && z < r.z1 + .42) { bad = true; break; }
-      if (z > 48 && z < 56) bad = true; // Fahrbahn meiden
+      if (!out.frei && z > 48 && z < 56) bad = true; // Fahrbahn meiden
       this.g[j * this.w + i] = bad ? 1 : 0;
     }
     this.open = new Float32Array(this.w * this.h); this.from = new Int32Array(this.w * this.h); this.stamp = new Int32Array(this.w * this.h); this.run = 0;
@@ -161,7 +161,7 @@ export class Nav {
   free(x, z) { return this.g[this.cell(x, z)] === 0; }
   freeCell(x, z) {
     if (this.free(x, z)) return this.cell(x, z);
-    for (let r = 1; r < 9; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && x + i > BOUNDS.x0 && x + i < BOUNDS.x1 && z + j > BOUNDS.z0 && z + j < BOUNDS.z1 && this.free(x + i, z + j)) return this.cell(x + i, z + j);
+    for (const klar of this.out.frei ? [1, 0] : [0]) for (let r = 1; r < 9; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && x + i > BOUNDS.x0 && x + i < BOUNDS.x1 && z + j > BOUNDS.z0 && z + j < BOUNDS.z1 && this.free(x + i, z + j) && (!klar || this.sight(x, z, x + i, z + j))) return this.cell(x + i, z + j);
     return this.cell(x, z);
   }
   walkLine(ax, az, bx, bz) {

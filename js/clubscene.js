@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { surface, groundMat, std } from './materials.js'; import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js'; import { plate, bx, sign, text } from './arena.js'; import { slab, rod, bake } from './hallscene.js'; import { rng } from './world.js'; import { CLUBS, S1, S2, S3, BINS } from './clubmap.js';
 const V = THREE.Vector3, E = Math.PI / 2, FONT = 'Archivo, Arial, sans-serif', damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt)), BPM = { 1: 122, 2: 92, 3: 128 };
-const uT = { value: 0 }, uB = { value: 0 }, uOn = { value: 1 };
+export const uT = { value: 0 }, uB = { value: 0 }, uOn = { value: 1 };
 // Leuchtendes Material, dessen Farbe je Bild gesetzt wird. off: brennt auch bei Stromausfall
 export const glowM = (c, k = 3, o = {}) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), ...o }); m.userData.base = m.color.clone(); return m; };
 // Neonschrift: heller Kern, farbiger Hof
@@ -16,7 +16,7 @@ const danceMat = m => { const o = new THREE.MeshStandardMaterial({ map: m.map, a
     transformed.y-=(1.-abs(sin(q)))*.055*smoothstep(.12,.7,position.y)*uOn; transformed.xz=mat2(c,-n,n,c)*transformed.xz; transformed.x+=sin(q*.5+h*3.)*.06*up*uOn; }`); }; o.customProgramCacheKey = () => 'dance'; return o; };
 const CROWD = [['Male_Adult_12', 'c_dance1', 34], ['Female_Adult_01', 'c_dance2', 60], ['Male_Adult_08', 'c_dance4', 40], ['Female_Adult_05', 'c_dance3', 74], ['Female_Adult_14', 'c_dance4', 90], ['Male_Adult_13', 'c_dance2', 105], ['Male_Adult_01', 'c_dance3', 48], ['Female_Adult_08', 'c_dance1', 70]];
 let dancers = null; const poses = () => dancers ??= CROWD.map(([id, act, n]) => bake(id, act, .014, n).map(([g, m]) => [g, danceMat(m)]));
-function mob(root, areas, seed) { const R = rng(seed), L = []; for (const a of areas) for (let x = a.x - a.hw + .3; x < a.x + a.hw - .15; x += .62) for (let z = a.z - a.hd + .3; z < a.z + a.hd - .15; z += .62) L.push([x + R.range(-.12, .12), z + R.range(-.12, .12), R() * 6.28, R.range(.95, 1.04), R.range(.6, 1), L.length % CROWD.length]); const o = new THREE.Object3D(), c = new THREE.Color(); poses().forEach((P, w) => { const Q = L.filter(q => q[5] === w); if (Q.length) for (const [g, m] of P) { const I = new THREE.InstancedMesh(g, m, Q.length); Q.forEach((q, i) => { o.position.set(q[0], 0, q[1]); o.rotation.y = q[2]; o.scale.setScalar(q[3]); o.updateMatrix(); I.setMatrixAt(i, o.matrix); I.setColorAt(i, c.setScalar(q[4])); }); root.add(I); } }); }
+export function mob(root, areas, seed) { const R = rng(seed), L = []; for (const a of areas) for (let x = a.x - a.hw + .3; x < a.x + a.hw - .15; x += .62) for (let z = a.z - a.hd + .3; z < a.z + a.hd - .15; z += .62) L.push([x + R.range(-.12, .12), z + R.range(-.12, .12), R() * 6.28, R.range(.95, 1.04), R.range(.6, 1), L.length % CROWD.length]); const o = new THREE.Object3D(), c = new THREE.Color(); poses().forEach((P, w) => { const Q = L.filter(q => q[5] === w); if (Q.length) for (const [g, m] of P) { const I = new THREE.InstancedMesh(g, m, Q.length); Q.forEach((q, i) => { o.position.set(q[0], 0, q[1]); o.rotation.y = q[2]; o.scale.setScalar(q[3]); o.updateMatrix(); I.setMatrixAt(i, o.matrix); I.setColorAt(i, c.setScalar(q[4])); }); root.add(I); } }); }
 
 // ---------- Baukasten eines Raums ----------
 export function room(n, mats, wallC, ceilC, floor) {
