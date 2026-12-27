@@ -1,6 +1,6 @@
 # Close Protection
 
-Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser nach oben: Erst begleitest du einen großspurigen Boxer zum Wiegen, dann eine Influencerin durch drei Läden, danach einen Bauunternehmer über seine Baustelle, dann wieder den Boxer durch seine Kampfnacht, dann einen Clubbesitzer durch seine drei Clubs, später eine Bürgermeisterin samt Fahrt mit Verfolgern.
+Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser nach oben: Erst begleitest du einen großspurigen Boxer zum Wiegen, dann eine Influencerin durch drei Läden, danach einen Bauunternehmer über seine Baustelle, dann wieder den Boxer durch seine Kampfnacht, dann einen Clubbesitzer durch seine drei Clubs, später Politik, Popstars und Staatsgäste. Die Kampagne hat sechs Stufen und endet je nach deinen Entscheidungen auf eine von vier Arten.
 
 ## Aufträge
 
@@ -13,7 +13,29 @@ Personenschutz als 3D-Actionspiel im Browser. Du arbeitest dich vom Aufpasser na
 | 2.1 | Clubnacht, Sami Aydın (erster Einsatzplan) | spielbar |
 | 2.2 | Zeugin, Dr. Claudia Reiter (Risiko-Karte, Entführungsversuch) | spielbar |
 | 2.3 | Schuldeneintreiber, Marco Bellini (Verhandlung statt Kampf) | spielbar |
+| 2.4 | Brandnacht, Sami Aydın, Clubbesitzer | spielbar |
+| 2.5 | Aussage, Dr. Claudia Reiter, Prüfung | spielbar |
+| 3.1 | Vorstellungsgespräch, Viktor Kral | spielbar |
+| 3.2 | Die Übergabe, Viktor Kral | spielbar |
+| 3.3 | Die Hochzeit, Katja Kral | spielbar |
+| 3.4 | Der Buchhalter, Jonas Feld | spielbar |
+| 3.5 | Blutige Krone, Familie Kral, Prüfung | spielbar |
 | 4.1 | Weg ins Bürgermeisteramt, Anja Sommer | spielbar als Probeeinsatz |
+| 4.1 | Marktplatzrede, Anja Sommer, Bürgermeisterin | spielbar |
+| 4.2 | Bad in der Menge, Tim Ahrens, Kandidat | spielbar |
+| 4.3 | Konvoi, Minister Rolf Kessler | spielbar |
+| 4.4 | Bürgerdialog, Anja Sommer, Bürgermeisterin | spielbar |
+| 4.5 | Wahlabend, Prüfung | spielbar |
+| 5.1 | Ankunft, NOVA, Popstar | spielbar |
+| 5.2 | Keynote, Elias Carver, Konzernchef | spielbar |
+| 5.3 | Derby, Sofia Marín, Fußballerin | spielbar |
+| 5.4 | Leak, NOVA, Popstar | spielbar |
+| 5.5 | Finale Tournee, NOVA, Prüfung | spielbar |
+| 6.1 | Staatsbesuch, Präsidentin Helena Varga | spielbar |
+| 6.2 | Regatta, Prinz Adrian von Lorvalen | spielbar |
+| 6.3 | Nobelpreisrede, Dr. Amara Okoye | spielbar |
+| 6.4 | Gipfeltreffen, Präsidentin Helena Varga | spielbar |
+| 6.5 | Die letzte Fahrt, Präsidentin Helena Varga, Finale | spielbar |
 
 Was du trägst und dabeihast, richtet sich nach der Stufe des Auftrags. Ein neuer Auftrag ist ein Eintrag in `js/missions.js` und in `STAGES` (`js/career.js`).
 
@@ -70,6 +92,9 @@ Gamepad und Touch werden unterstützt.
 - `js/clubmap.js`, `js/clubplan.js`, `js/club.js`, `js/clubscene.js` Clubnacht: Grundrisse, Einsatzplan mit Etappen, Verhalten (Lärm, Falk, Stromausfall, Überfall je nach Plan), Ansicht
 - `js/witplan.js`, `js/wit.js` Zeugin: Wegplanung mit Risiko-Ebenen und Fahrspuren, Transporter und Entführungsversuch
 - `js/gastromap.js`, `js/gastroplan.js`, `js/gastro.js`, `js/gastroscene.js` Schuldeneintreiber: Grundriss, Einsatzplan mit allen Gesprächstexten, Verhandlung und Überfall, Ansicht
+- `js/akt.js`, `js/auftrag.js` Missionsbaukasten: Etappen, Szenen und Bedrohungen (Scharfschütze, Drohne, Rucksäcke, Rammwagen, Panik, Feuer, Maulwurf) für alle Aufträge ab 2.4
+- `js/stufe2.js` bis `js/stufe6.js` diese Aufträge als Daten, `js/leute.js` ihre Klienten
+- `js/orte.js`, `js/ortscene.js` die Schauplätze dazu: Grundriss und Ansicht
 - `js/actors.js` Figuren, Mocap-Überblendung, Arm-IK
 - `tools/` Aufbereitung der Quelldaten zu `assets/`
 
@@ -78,6 +103,8 @@ Gamepad und Touch werden unterstützt.
 ```bash
 npm test
 ```
+
+`node test/akt.mjs alle klug 4` spielt alle Aufträge ab 2.4 ohne Grafik (auch `grob` und `faul`, `faul` darf nie gewinnen). `FROM=2` setzt ab der dritten Etappe auf.
 
 `MISSION=wiegen node test/walkbot.mjs wach 5` spielt den Wiegetermin ohne Grafik, `MISSION=shopping` die Einkaufstour, `MISSION=baustelle` die Baustelle, `node test/night.mjs wach 4` die Kampfnacht, `node test/club.mjs wach 6` die Clubnacht in allen Planvarianten, `node test/wit.mjs wach 18` die Zeugin auf verschiedenen Wegen, `node test/gastro.mjs klug 12` die Restaurant-Eröffnung (auch `grob`, `stumm`, `zufall`, `faul`), `test/ride.mjs` die Mitfahrt, `test/crowd.mjs` prüft das Gedränge, `test/browser.cjs` spielt Szenen im echten Browser (benötigt Playwright), Szene `cslide` prüft je Auftrag, dass niemand gleitet.
 
