@@ -11,7 +11,7 @@ const S = {
     C.sort((a, b) => b.w - a.w); this.hit = C[0] || { s: this.len * .6, k: 'osten', at: 190 }; this.hit.go = Math.max(this.len * .2, this.hit.s - (this.hit.at / 9.5 + 3) * 1.3);
     // Vor der Haustür: Er steht schon da und fährt los, sobald ihr herauskommt
     this.truck = this.drive('wohnung', 0); Object.assign(this.truck, { st: 'steht', wait: 4.5, top: 4.6 });
-    if (p.tor === 'haupt') this.lenz = this.ent('civ', 60.6, -31.4, { state: 'walk', pace: 1.2, model: 'Business_Male_05', stand: { x: 60.6, z: -31.4, yaw: 2.6 }, job: '_idle_neutral_01', yaw: 2.6, cue: ['Wartet neben der Gerichtstür', 'Teurer Anzug, dicke Aktentasche', 'Anwalt des Konzerns'] });
+    if (p.tor === 'haupt') this.lenz = this.ent('civ', 60.6, -31.4, { state: 'walk', pace: 1.2, model: 'Business_Male_02', stand: { x: 60.6, z: -31.4, yaw: 2.6 }, job: '_idle_neutral_01', yaw: 2.6, cue: ['Wartet neben der Gerichtstür', 'Teurer Anzug, dicke Aktentasche', 'Anwalt des Konzerns'] });
     if (p.tor === 'haupt') this.pack = [[52.2, -28.4, 'Female_Adult_09'], [59.4, -27.6, 'Male_Adult_16'], [51, -30.2, 'Male_Adult_13']].map(([x, z, model], i) => this.ent('civ', x, z, { state: 'walk', pace: 1.15, model, lead: !i, stand: { x, z, yaw: yawTo(56 - x, -16 - z) }, job: i ? '_take_picture' : 'm_cell_phone_textmessage', yaw: yawTo(56 - x, -16 - z), cue: ['Presseausweis um den Hals', 'Will das Bild des Tages', 'Lästig, aber harmlos'] }));
   },
   // Fotografen an der Gerichtstreppe: einer kommt näher, die anderen halten drauf
