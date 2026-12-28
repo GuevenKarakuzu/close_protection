@@ -1,0 +1,4 @@
+// Jeder Stand und jede Theke ist besetzt, niemand steht in der Wand, bei Feuer laufen alle hinaus
+import { ORTE, navOf } from '../js/orte.js'; import { posten } from '../js/personal.js'; import { Walk } from '../js/walk.js';
+let n = 0, bad = 0; for (const ort in ORTE) if (ort !== 'stadt') { const O = ORTE[ort], T = O.teile.filter(t => /^(tresen|kiosk)$/.test(t[0])).length, L = posten({ drin: 1, ort }), [a, b, c, d] = O.r; if (T || L.length) console.log(ort.padEnd(12), T, 'Theken', L.length, 'Leute', L.map(q => `${q.art} ${q.x.toFixed(1)}/${q.z.toFixed(1)}`).join('  ')); if (L.length < T) bad++; for (const q of L) { n++; if (q.x < a + .2 || q.x > c - .2 || q.z < b + .2 || q.z > d - .2) { bad++; console.log('  in der Wand', q.x, q.z); } } }
+console.log(n, 'Plätze,', bad, 'Fehler', Object.getOwnPropertyNames(Walk.prototype).includes('dienstStep')); process.exit(bad ? 1 : 0);

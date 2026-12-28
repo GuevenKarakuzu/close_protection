@@ -153,6 +153,12 @@ const PHONE = (() => {
 })();
 // Griff im Raum der Hand (x Finger, z Daumen, y Handfläche): Das Gerät liegt schräg über der Hand, die Finger greifen um die Kante
 const GRIP = { a: .87, x: .1, y: .021, z: .012, f: [[.02, .3, 1.15], [.05, .85, .75], [.08, 1.05, .65], [.1, 1.05, .6]], t: [[-.1, .9, .4], [-.4, .9, .28], [-.75, .65, -.05]] };
+// Anschlag: x Fingerrichtung und y Handfläche im Raum der Waffe, p Griffmitte im Raum der Hand, f Finger ab Zeigefinger, t Daumen
+const ANSCHLAG = {
+  R: { x: [0, -.12, -1], y: [-1, 0, 0], p: [.078, .036, 0], f: [[.25, .45, .3], [1.1, 1.45, .8], [1.1, 1.45, .8], [1.1, 1.45, .8]], t: [[.55, .55, .6], [.85, .45, .25], [.95, .3, .1]] },
+  L: { x: [.2, -.42, -1], y: [1, 0, .2], p: [.066, .056, -.01], f: [[1.02, 1.25, .75], [1.02, 1.25, .75], [1.02, 1.25, .75], [1.05, 1.25, .75]], t: [[.7, .3, .6], [.95, .1, .2], [1, .05, .05]] },
+  S: { x: [0, -.1, -1], y: [-1, 0, 0], p: [.082, .034, 0], f: [[.85, 1.4, .8], [.9, 1.4, .8], [.95, 1.4, .8], [1, 1.4, .8]], t: [[.3, .5, .8], [.5, .55, .6], [.6, .5, .4]] },
+};
 const NIL = { x: 0, z: 0 };
 export class Rig {
   constructor(id, scale = 1, v = null) {
@@ -269,6 +275,12 @@ export class Rig {
     for (let i = 0; i < 4; i++) ['', '1', '2'].forEach((j, n) => this.b(`Bip01_${H}_Finger${i + 1}${j}`)?.quaternion.setFromAxisAngle(a.set(0, 0, 1), [.75, 1.55, 1.1][n] * ys));
     const T = [[.75, .6, .25], [.75, .35, -.55], [.35, .2, -.9]], inv = new Q(); ['0', '01', '02'].forEach((j, n) => { const o = this.b(`Bip01_${H}_Finger${j}`); d.set(T[n][0], T[n][1], T[n][2] * zs).normalize().applyQuaternion(inv); a.set(1, 0, 0).applyQuaternion(o.quaternion); o.quaternion.premultiply(q1.setFromUnitVectors(a, d)); inv.premultiply(q3.copy(o.quaternion).invert()); });
     this.b(`Bip01_${H}_Hand`).updateMatrixWorld(true); return this.grip(H, out);
+  }
+  // Waffe im Anschlag: Die rechte Hand umschließt den Griff mit dem Zeigefinger am Bügel, die linke legt sich von vorn über ihre Finger. o hat den Ursprung in der Griffmitte
+  waffe(o, ziel, yaw, w, zwei) {
+    const g = new Q().setFromAxisAngle(UP, yaw), s = this.root.scale.x, hand = (H, X, Y, p, zu) => { const h = this.b(`Bip01_${H}_Hand`); GX.set(...X).normalize(); GY.set(...Y).addScaledVector(GX, -GX.dot(d.set(...Y))).normalize(); GZ.crossVectors(GX, GY); const q = g.clone().multiply(new Q().setFromRotationMatrix(M4.makeBasis(GX, GY, GZ))), t = new V(...p).multiplyScalar(s).applyQuaternion(q); this.reach(H, zu.clone().sub(t), w, .3); h.parent.getWorldQuaternion(q3); h.quaternion.slerp(q3.invert().multiply(q), w); h.updateMatrixWorld(true); return t.add(new V().setFromMatrixPosition(h.matrixWorld)); };
+    const finger = (H, F, T) => { const zs = H === 'R' ? 1 : -1, inv = new Q(); F.forEach((f, i) => ['', '1', '2'].forEach((j, n) => this.b(`Bip01_${H}_Finger${i + 1}${j}`)?.quaternion.slerp(q1.setFromAxisAngle(a.set(0, 0, 1), f[n]), w))); ['0', '01', '02'].forEach((j, n) => { const k = this.b(`Bip01_${H}_Finger${j}`); d.set(T[n][0], T[n][1], T[n][2] * zs).normalize().applyQuaternion(inv); a.set(1, 0, 0).applyQuaternion(k.quaternion); q2.copy(k.quaternion).premultiply(q1.setFromUnitVectors(a, d)); k.quaternion.slerp(q2, w); inv.premultiply(q3.copy(k.quaternion).invert()); }); this.b(`Bip01_${H}_Hand`).updateMatrixWorld(true); };
+    const G = ANSCHLAG, R = zwei ? G.R : G.S; o.position.copy(hand('R', R.x, R.y, R.p, ziel)); o.quaternion.copy(g); finger('R', R.f, R.t); if (zwei) { hand('L', G.L.x, G.L.y, G.L.p, o.position); finger('L', G.L.f, G.L.t); }
   }
   grip(H, out) { const h = this.b(`Bip01_${H}_Hand`); h.updateWorldMatrix(true, false); return h.localToWorld(out.set(.108, .026, 0)); }
   // Drehung im Weltraum auf einen Knochen: yaw um die Hochachse, pitch um die Querachse der Figur

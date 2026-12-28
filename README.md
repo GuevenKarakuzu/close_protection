@@ -73,6 +73,8 @@ Gamepad und Touch werden unterstützt.
 
 - `js/main.js` Ablauf, Eingabe, Anzeige
 - `js/gespraech.js` Gespräche in mehreren Runden und Wegschubsen
+- `js/personal.js`: Personal an Ständen, Theken, Empfang und Kiosken
+- `js/waffe.js`: Pistole, Taser, Pfefferspray (Haltung in `actors.js`, `waffe`)
 - `js/audio.js` Ton, vollständig in Echtzeit erzeugt
 - `js/missions.js` Aufträge als Daten: Etappen, Texte, Leute am Weg
 - `js/career.js` Karrierestufen, Wertung, Ruf und Honorar

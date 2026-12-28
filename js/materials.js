@@ -26,14 +26,16 @@ export function surface(name, { grime = 1, rough = 1, normal = 1, tint = 0xfffff
   m.customProgramCacheKey = () => 'surf' + grime; return m;
 }
 
-// Pflaster: Parallax aus der Höhenkarte, Pfützen in Senken, echte Spiegelung der Szene
+// Nässe kommt vom Wetter: pud = Pfützen, nass = Glanz und dunkle Flecken. Bei Sonne ist beides null
+export const nass = { pud: { value: 0 }, nass: { value: 0 } };
+// Pflaster: Parallax aus der Höhenkarte, bei Regen Pfützen in Senken mit echter Spiegelung der Szene
 export function groundMat(name, scale, { depth = .035, wet = 1, tint = 0xffffff, normal = 1, gain = 1 } = {}) {
   const t = pbr(name), m = new THREE.MeshStandardMaterial({ map: t.map, color: new THREE.Color(tint).multiplyScalar(gain), roughness: 1 });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tN: { value: t.normalMap }, tP: { value: t.pack }, tMir: mirror.tex, mMir: mirror.mat, uMir: mirror.on, uTime });
+    Object.assign(s.uniforms, { tN: { value: t.normalMap }, tP: { value: t.pack }, tMir: mirror.tex, mMir: mirror.mat, uMir: mirror.on, uTime, uPud: nass.pud, uNass: nass.nass });
     s.vertexShader = WPOS_V(s.vertexShader).replace('varying vec3 vW;', 'varying vec3 vW;varying vec4 vMir;uniform mat4 mMir;').replace('vW=(modelMatrix*wq).xyz;', 'vW=(modelMatrix*wq).xyz; vMir=mMir*vec4(vW,1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; varying vec4 vMir; uniform sampler2D tN,tP,tMir; uniform float uMir,uTime; ${NOISE}
+      varying vec3 vW; varying vec4 vMir; uniform sampler2D tN,tP,tMir; uniform float uMir,uTime,uPud,uNass; ${NOISE}
       float gPud, gWet; vec3 gP, gN; vec2 gUv;`)
       .replace('#include <map_fragment>', `
       vec3 Vd=normalize(cameraPosition-vW); float dist=length(cameraPosition-vW);
@@ -42,10 +44,10 @@ export function groundMat(name, scale, { depth = .035, wet = 1, tint = 0xffffff,
       if(fade>.01){ vec2 st=vec2(Vd.x,-Vd.z)/max(Vd.y,.16)*${(depth * scale).toFixed(5)}*fade; const float N=14.; float h=1., hp=1., tx, tp=1.; vec2 u=uv0; for(float i=0.;i<N;i++){ h=1.-(i+1.)/N; vec2 nu=uv0-st*(1.-h); tx=textureGrad(tP,nu,dx,dy).b; if(tx>h){ float a=tx-h, b=hp-tp; u=mix(nu,u,a/max(a+b,1e-4)); break; } u=nu; hp=h; tp=tx; } gUv=u; }
       gP=textureGrad(tP,gUv,dx,dy).rgb; gN=textureGrad(tN,gUv,dx,dy).xyz*2.-1.; gN.xy*=${normal.toFixed(2)};
       vec4 tc=textureGrad(map,gUv,dx,dy); tc.rgb*=.78+.44*fbm(vW.xz*.31);
-      float pn=fbm(vW.xz*.17+3.7), lvl=smoothstep(.50,.66,pn)*${wet.toFixed(2)};
-      gWet=clamp(.35+.65*smoothstep(.36,.56,pn),0.,1.)*${wet > 0 ? '1.' : '0.'}; gPud=smoothstep(.0,.10,lvl*1.05-gP.b*.72)*step(.001,lvl); gPud*=mix(1.,.82,gP.b);
-      tc.rgb*=mix(1.,.56,gWet)*mix(1.,.62,gPud); diffuseColor*=tc;`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(gP.g,gP.g*.52,gWet); roughnessFactor=mix(roughnessFactor,.07,gPud);`)
+      float pn=fbm(vW.xz*.17+3.7), lvl=smoothstep(.50,.66,pn)*${wet.toFixed(2)}*uPud;
+      float roh=clamp(.35+.65*smoothstep(.36,.56,pn),0.,1.)*${wet > 0 ? '1.' : '0.'}; gWet=roh*uNass; gPud=smoothstep(.0,.10,lvl*1.05-gP.b*.72)*step(.001,lvl); gPud*=mix(1.,.82,gP.b);
+      tc.rgb*=mix(${wet > 0 ? '.74' : '1.'},mix(1.,.56,roh),uNass)*mix(1.,.62,gPud); diffuseColor*=tc;`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(max(gP.g,.62),gP.g*.52,gWet); roughnessFactor=mix(roughnessFactor,.07,gPud);`)
       .replace('#include <normal_fragment_maps>', `{ vec3 rip=vec3((vn(vW.xz*7.+uTime*.6)-.5)*.02,(vn(vW.zx*7.-uTime*.5)-.5)*.02,1.); vec3 tn=normalize(mix(gN,rip,gPud)); gN=tn; normal=normalize((viewMatrix*vec4(tn.x,tn.z,-tn.y,0.)).xyz); }`)
       .replace('#include <aomap_fragment>', `{ float ao=mix(gP.r,1.,.15+gPud*.85); reflectedLight.indirectDiffuse*=ao*.92; reflectedLight.directDiffuse*=mix(1.,ao,.4);
         float nv=saturate(dot(normalize(vec3(gN.x,gN.z*1.8,-gN.y)),Vd)), F=.025+.975*pow(1.-nv,5.); float k=max(gPud,gWet*.42*gP.r); vec2 mu=vMir.xy/vMir.w+vec2(gN.x,gN.y)*mix(.07,.03,gPud); float lod=mix(4.2,.6,gPud)+(1.-gPud)*gP.g;

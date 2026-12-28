@@ -1,21 +1,22 @@
 // Fahrphase auf derselben Bildpipeline wie die Altstadt: Himmel, Sonne, Spiegelung, Lichtschächte, echte Materialien.
 import * as THREE from 'three';
+import { waffe } from './waffe.js';
 import { Stage } from './stage.js'; import { buildRoadCity } from './roadcity.js'; import { DriveView } from './driveview.js'; import { loadParts } from './assets.js'; import { Rig, MODELS } from './actors.js'; import { cv, tex } from './textures.js'; import { clamp } from './world.js';
 const V3 = THREE.Vector3;
 
 // Passanten und Schützen: feste Zahl vorbereiteter Figuren, die an die nächsten Personen vergeben werden
 class People {
-  constructor(sc) { this.sc = sc; this.dt = .016; this.pool = { civ: [], foe: [] }; const gun = new THREE.BoxGeometry(.035, .13, .2).translate(0, 0, -.06), gm = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: .4, metalness: .6 }); const mk = (id, k) => { const r = new Rig(id); r.root.visible = false; sc.add(r.root); r.own = null; if (k === 'foe') { r.gun = new THREE.Mesh(gun, gm); r.gun.visible = false; sc.add(r.gun); } this.pool[k].push(r); }; for (let i = 0; i < 15; i++) mk(MODELS.crowd[i * 2 % MODELS.crowd.length], 'civ'); for (let i = 0; i < 4; i++) mk(MODELS.foes[i], 'foe'); }
+  constructor(sc) { this.sc = sc; this.dt = .016; this.pool = { civ: [], foe: [] }; const mk = (id, k) => { const r = new Rig(id); r.root.visible = false; sc.add(r.root); r.own = null; if (k === 'foe') { r.gun = waffe('pistol'); sc.add(r.gun); } this.pool[k].push(r); }; for (let i = 0; i < 15; i++) mk(MODELS.crowd[i * 2 % MODELS.crowd.length], 'civ'); for (let i = 0; i < 4; i++) mk(MODELS.foes[i], 'foe'); }
   begin() { this.want = { civ: [], foe: [] }; }
   draw(a) { this.want[a.role === 'foe' ? 'foe' : 'civ'].push(a); }
   end(cam) {
     for (const k of ['civ', 'foe']) { const P = this.pool[k], d = a => Math.hypot(a.x - cam.position.x, a.z - cam.position.z), W = this.want[k].sort((a, b) => d(a) - d(b)).slice(0, P.length); for (const r of P) if (r.own && !W.includes(r.own)) { r.own = null; r.root.visible = false; if (r.gun) r.gun.visible = false; }
       for (const a of W) { let r = P.find(q => q.own === a); if (!r) { r = P.find(q => !q.own); r.own = a; r.root.visible = true; } r.place(a.x, a.z, a.yaw || 0); r.root.position.y = a.y || 0; const D = d(a); r.update(this.dt, { speed: a.spd || 0, near: D < 14, lod: D > 45 ? 4 : D > 25 ? 2 : 0 });
-        if (r.gun) { const s = Math.sin(a.yaw), c = Math.cos(a.yaw), t = new V3(a.x - s * .6, 1.42 + (a.y || 0), a.z - c * .6); r.root.updateMatrixWorld(true); r.reach('R', t, 1); r.reach('L', t, 1); r.gun.visible = true; r.gun.position.copy(t); r.gun.rotation.y = a.yaw; } } }
+        if (r.gun) { const s = Math.sin(a.yaw), c = Math.cos(a.yaw), t = new V3(a.x - s * .5, 1.4 + (a.y || 0), a.z - c * .5); r.root.updateMatrixWorld(true); r.gun.visible = true; r.waffe(r.gun, t, a.yaw, 1, 1); } } }
   }
 }
 export class DriveStage extends Stage {
-  constructor(renderer, quality) { super(renderer.domElement, quality, renderer); Object.assign(this, { canvas: renderer.domElement, fx: [], pl: [], shake: 0, time: 0, low: 0, mood: { night: false, rain: false }, fade: 1 }); this.cam.rotation.order = 'YXZ'; this.cam.near = .1; }
+  constructor(renderer, quality) { super(renderer.domElement, quality, renderer); Object.assign(this, { canvas: renderer.domElement, fx: [], pl: [], shake: 0, time: 0, low: 0, schleier: .12, sonne: .8, mood: { night: false, rain: false }, fade: 1 }); this.cam.rotation.order = 'YXZ'; this.cam.near = .1; }
   async load() {
     const sc = this.scene, [ash] = await Promise.all([loadParts('assets/trees/ash.glb'), this.sky()]); const [gc, g] = cv(64), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); this.glowT = tex(gc); this.T = { glow: gc };
     this.city = buildRoadCity(ash); sc.add(this.city); this.hemi = new THREE.HemisphereLight(0xf3cda2, 0x6b5a48, .12); sc.add(this.hemi); this.crowd = new People(sc); this.fin = [];
