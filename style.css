@@ -94,3 +94,4 @@ div.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:12p
 /* Team über Headset */
 #cmd .funk{font-style:normal;font-size:13px;color:var(--dim);padding:0 4px 0 12px}@media(max-width:1240px){#play.walk:has(#cmd .team) #wpn{bottom:168px}#play.walk:has(#cmd .team) #subs{bottom:188px}}#touch .b[aria-pressed=true]{background:rgba(169,211,234,.5);color:#fff}
 .touchy #cmd .team{display:none}
+#deal .ton span{display:grid;grid-template-columns:86px 1fr;column-gap:10px;text-align:left;align-items:baseline}#deal .ton i{font-style:normal;font-weight:700;font-size:13px;color:#a9d3ea}#deal .ton-s i{color:#ffb27a}#deal .ton-d i{color:#ff8c9a}@media(max-width:760px){#deal .ton span{grid-template-columns:1fr}#deal .ton i{font-size:11px}}

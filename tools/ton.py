@@ -82,15 +82,82 @@ MUSIK = {
   'm_lauer': ('Instrumental thriller underscore at 84 BPM for a bodyguard watching a crowd. Muted low bass pulse, sparse ticking percussion, very soft dark synth pad, subtle and restrained, constant intensity from start to end, no melody, no intro, no ending', 32000, .1),
   'm_kampf': ('Instrumental gritty street fight film score at 112 BPM. Driving low toms and taiko, distorted bass ostinato, short string stabs, constant high intensity from start to end, no melody, no intro, no ending', 32000, .16),
 }
-def klang():
-    D = lies('klang'); jobs = []
+EFFEKT = { # gilt überall: Waffen, Technik, Fahrzeuge
+  'schuss': ('Single loud pistol gunshot outdoors in a city, sharp crack and echo off buildings, realistic', 2.2, 3, .36),
+  'gewehr': ('Single distant sniper rifle shot over a city square, sharp crack then rolling echo', 3, 2, .34),
+  'taser': ('Electroshock taser fires and crackles rapidly for half a second, close up', 1.2, 2, .2),
+  'spray': ('Pepper spray can short hiss burst, close up, dry', .9, 2, .18),
+  'waffe': ('Handgun drawn from leather holster, short metallic click, dry', .7, 2, .13),
+  'leer': ('Empty pistol trigger click, dry, single', .5, 1, .12),
+  'knall': ('Car bomb explosion close by, huge deep blast, debris falling, realistic', 5, 2, .42),
+  'flammen': ('Fire suddenly flares up with a whoosh, burning wood crackle', 3, 1, .22),
+  'funk': ('Short walkie talkie push to talk click with a tiny burst of static', .5, 3, .09),
+  'gong': ('Boxing ring bell struck once, loud, sports hall echo', 2.6, 1, .24),
+  'anfahren': ('Delivery van engine starts and pulls away on a street', 4, 2, .2),
+  'aufheulen': ('Car engine revs hard and accelerates aggressively towards the listener', 3, 2, .28),
+  'bremsen': ('Car tires screech in an emergency stop on asphalt', 1.8, 3, .24),
+  'autotuer': ('Heavy limousine car door opens and closes solidly, outdoors', 2, 2, .2),
+  'crash': ('Two cars collide, heavy metal crunch and glass, realistic, no voices', 2.2, 3, .36),
+  'streifen': ('Car scrapes along another car, short metal scrape', 1.1, 2, .22),
+  'hupe': ('Car horn honks twice, city street', 1.3, 2, .2),
+  'einschuss': ('Bullet hits car body metal, sharp ping and thud', .7, 3, .24),
+  'sirene': ('European police siren two tone passing in the distance, city', 6, 1, .12),
+  'strom': ('Electrical breaker trips, loud clunk, hum dies down to silence', 1.8, 1, .22),
+  'tuer': ('Heavy steel door slams shut in a concrete corridor', 1.8, 2, .24),
+  'kameras': ('Press photographers shoot many camera shutters and flashes in rapid bursts', 3, 3, .13),
+  'applaus': ('Audience of two hundred people applauds in a hall, warm, then fades out', 6, 3, .2),
+  'jubel_halle': ('Large excited indoor crowd erupts in cheering and whistling, then fades', 6, 2, .24),
+  'panik': ('Crowd in a hall panics, screams, chairs fall, people run', 5, 2, .24),
+  'glaeser': ('Wine glasses clink softly, cutlery on plates, restaurant, no voices', 2.5, 3, .09),
+  'moewe': ('Two seagulls call over a harbour, distant', 3, 2, .11),
+  'schiffshorn': ('Large ship horn far away across a harbour, one long blast', 5, 1, .12),
+  'kirchenglocken': ('Church bells ring for a wedding, heard from inside an old stone church', 8, 1, .12),
+  'durchsage': ('Airport public address chime, three soft tones, no voice', 2.5, 1, .1),
+  'jet': ('Passenger jet takes off in the distance, low rumble rises and fades', 9, 1, .14),
+  'anpfiff': ('Referee whistle in a football stadium, crowd reacts', 2.6, 2, .14),
+  'donner': ('Distant thunder rolls over a city in the rain', 6, 2, .14),
+  'kran': ('Construction crane motor hum and chain rattle, steel clank', 3.5, 2, .15),
+  'hammer': ('Hammer blows on steel at a construction site, some distance', 2.5, 2, .12),
+  'bohren': ('Rotary hammer drill on concrete for two seconds, some distance', 2.5, 2, .11),
+  'eule': ('Owl calls twice at night in a garden, distant', 3, 1, .1),
+  'tropfen': ('Single water drip in a large underground garage, long echo', 2, 2, .1),
+}
+ORTE = { # Dauerklang je Ort, jeder in einer eigenen Datei
+  'abend': ('Old European town street in the evening, distant traffic hum, a few far voices, faint clatter from restaurants, calm, no music', .07),
+  'nacht': ('Quiet city at night outdoors, very low distant hum, faint wind, one far car, no voices, no music', .055),
+  'regen': ('Steady rain on city pavement and window ledges, water running in gutters, no thunder, no voices', .1),
+  'land': ('Countryside at dusk around a lonely farmhouse, crickets, light wind in grass, creaking wood, no voices', .06),
+  'garten': ('Night garden of a villa, crickets, fountain far away, gentle wind in trees, no voices, no music', .055),
+  'bau': ('Busy construction site ambience, distant diesel machines, compressor hum, occasional metallic knocks, no voices, no music', .1),
+  'halle': ('Boxing arena crowd waiting for the next round, large indoor hall, excited roar and chatter, unintelligible, no music', .13),
+  'disko': ('Crowded nightclub guests talking and laughing loudly, unintelligible, glasses, no music at all', .08),
+  'lokal': ('Full elegant restaurant, relaxed murmur of guests, cutlery and glasses, unintelligible, no music', .09),
+  'foyer': ('Large marble lobby with quiet murmur, footsteps and soft reverberation, unintelligible, no music', .07),
+  'kirche': ('Inside a large old stone church, hushed congregation, soft rustle, long reverberation, no music, no speech', .05),
+  'garage': ('Underground car park ambience, low ventilation hum, distant drip, empty, no voices', .06),
+  'hafen': ('Container harbour at night, water laps against the quay, ropes creak, far crane hum, no voices', .08),
+  'marina': ('Yacht marina by day, small waves, halyards clink on masts, light breeze, distant people, no music', .08),
+  'terminal': ('Busy modern airport terminal, many travellers, trolley wheels, wide hall reverberation, unintelligible, no music', .1),
+  'vorfeld': ('Airport apron outdoors, idling jet turbine whine in the distance, wind, ground vehicles, no voices', .09),
+  'messe': ('Large trade fair hall, hundreds of visitors, buzzing murmur, wide reverberation, unintelligible, no music', .1),
+  'stadion': ('Football stadium crowd heard from a VIP box, chants and roar behind glass, unintelligible', .12),
+  'konzert': ('Huge concert crowd before the show, screaming and chanting fans, large arena, unintelligible, no music', .12),
+  'saal': ('Elegant ballroom reception, quiet refined conversation, soft glasses, unintelligible, no music', .07),
+  'turnhalle': ('Citizens meeting in a school gymnasium, chairs, murmuring, coughs, wide reverberation, unintelligible', .08),
+  'motor': ('Interior of a powerful sedan driving at constant speed, steady engine drone at constant rpm, no gear changes, no music', .13),
+  'reifen': ('Continuous tire squeal of a car sliding through a long turn, constant, no engine', .14),
+  'feuer': ('Large fire burning steadily, crackling and roaring flames, close', .14),
+  'drohne': ('Quadcopter drone hovering steadily close by, constant buzzing propellers', .13),
+}
+def geraeusch(bank, T):
+    D = lies(bank); jobs = []
     def eins(k):
-        text, sek, art, z = KLANG[k]; loop = art == 'loop'; teile = isinstance(art, tuple); n = 1 if loop or teile else art
+        text, sek, art, z = T[k]; loop = art == 'loop'; teile = isinstance(art, tuple); n = 1 if loop or teile else art
         if any(q == k or q.rsplit('.', 1)[0] == k for q in D): return {}
         out = {}
         for i in range(n):
             b = ruf('sound-generation', {'text': text, 'duration_seconds': max(.5, sek), 'prompt_influence': .5, 'loop': loop, 'model_id': 'eleven_text_to_sound_v3'}); x = auf(b, 2 if loop or sek > 4 and not teile else 1)
-            if loop: out[k] = zu(pegel(x, z), 96)
+            if loop: out[k] = zu(pegel(x, z), 80)
             elif teile:
                 for j, s in enumerate(scheiben(x, art[1], art[2])): out[f'{k}.{j}'] = zu(pegel(s, z), 96)
             else: out[f'{k}.{i}'] = zu(pegel(putz(x, .004, .1, .02), z), 96)
@@ -98,34 +165,85 @@ def klang():
     def lied(k):
         if k in D: return {}
         t, ms, z = MUSIK[k]; return {k: zu(pegel(auf(ruf('music', {'prompt': t, 'music_length_ms': ms, 'force_instrumental': True}), 2), z), 112)}
-    with ThreadPoolExecutor(4) as P:
-        for o in P.map(lambda f: f[0](f[1]), [(eins, k) for k in KLANG] + [(lied, k) for k in MUSIK]): D.update(o)
-    schreib('klang', D)
+    vor = len(D); deckel()
+    try:
+        with ThreadPoolExecutor(4) as P:
+            for o in P.map(lambda f: f[0](f[1]), [(eins, k) for k in T] + ([(lied, k) for k in MUSIK] if bank == 'klang' else [])): D.update(o)
+    finally:
+        if len(D) > vor: schreib(bank, D)
+# Obergrenze: Nie mehr als GRENZE Credits im Monat, auch nicht bei einem Fehler im Skript
+GRENZE = 280000
+def verbraucht():
+    for i in range(6): # ohne Zählerstand wird nichts erzeugt
+        try: return json.loads(subprocess.run(['curl', '-s', '-m', '20', API + 'user/subscription'], capture_output=True).stdout)['character_count']
+        except (ValueError, KeyError): time.sleep(8 + 6 * i)
+    raise SystemExit('Zählerstand nicht lesbar')
+STAND = [0, 0] # zuletzt gelesen, Zeitpunkt
+def deckel(neu=0):
+    if time.time() - STAND[1] > 90: STAND[:] = [verbraucht(), time.time()]
+    v = STAND[0]
+    if v + neu > GRENZE: raise SystemExit(f'Halt: {v} verbraucht, {neu} geplant, Grenze {GRENZE}')
+    return v
 # Rollen. Mehrere Stimmen: Jede Zeile wird von jeder gesprochen, wer spricht, entscheidet die Person im Spiel (w Frau, m Mann)
-V = dict(ruben='ofELeDx2oLGg9Ng6d7NC', marc='HzBCRGsOskP44taMg2CT', frederick='picHqyHNqhfEq8cHUtCG', roderich='BDqe1qZiwPi7xspRxTgh', kris='ukONT0PiO5smfFLmTj12', plasa='j6tJ8jbxXyUvoq0QGMNY', chris='uUnmYv9aJqaqzs1wcFRH', simon='K5ZVtkkBnuPY6YqXs70E', julius='n6JEKnKG5a8I78SoBRry', stephan='IWm8DnJ4NGjFI7QAM5lM', jantosch='CVcPLXStXPeDxhrSflDZ', ela='NE7AIW5DoJ7lUosXV2KR', dana='otF9rqKzRHFgfwf6serQ', lisa='p2Wol3C7j3rHbfOrbL18', irene='NkMe1eztMQReztnhYfeX', carla='rKiu7lQ4c5P3az3745s3')
-ROLLE = { 'Kevin': ['ruben'], 'Du': ['marc'], 'Sprecher': ['frederick'], 'Mann': ['roderich'], 'Rivale': ['kris', 'plasa'], 'Fahrer': ['jantosch'], 'Gruppe': ['chris'],
-  'fan': ['w:ela', 'w:dana', 'm:simon', 'm:julius', 'm:chris'], 'leute': ['w:irene', 'w:lisa', 'm:stephan', 'm:julius'], 'neben': ['w:carla', 'w:irene', 'm:stephan'] }
-AUSSPRACHE = { '69 Komma 8': 'Neunundsechzig Komma acht', '„': '', '“': '', 'K. o.': 'K.O.' }
+V = dict(ruben='ofELeDx2oLGg9Ng6d7NC', marc='HzBCRGsOskP44taMg2CT', frederick='picHqyHNqhfEq8cHUtCG', roderich='BDqe1qZiwPi7xspRxTgh', kris='ukONT0PiO5smfFLmTj12', plasa='j6tJ8jbxXyUvoq0QGMNY', chris='uUnmYv9aJqaqzs1wcFRH', simon='K5ZVtkkBnuPY6YqXs70E', julius='n6JEKnKG5a8I78SoBRry', stephan='IWm8DnJ4NGjFI7QAM5lM', jantosch='CVcPLXStXPeDxhrSflDZ', ela='NE7AIW5DoJ7lUosXV2KR', dana='otF9rqKzRHFgfwf6serQ', lisa='p2Wol3C7j3rHbfOrbL18', irene='NkMe1eztMQReztnhYfeX', carla='rKiu7lQ4c5P3az3745s3', doreen='mDRP1h6KfUD1XAUJxqr0',
+  ava='AnvlJBAqSLDzEevYr9Ap', milly='VD1if7jDVYtAKs4P0FIY', alice='3BJlzlfZWFVNGCc1ha9m', anna='DEZHhPbmb8LVZmWufkCh', berta='CoFoB7a7PXA8RBsMHbua', johanna='coPfQIqaxowKv5u2s2bV', carola='K75lPKuh15SyVhQC1LrE', wiseirene='6BJSwM3QRbAChpMT6OLF', louisa='1iF3vHdwHKuVKSPDK23Z', laurad='5Aahq892EEb6MdNwMM3p', kathy='9VojQrRhoFFUbqyNRsxF', pauli='S87WJpstXs0Ge2ukRiXJ', cornelia='VGPs8uAVxETgmG3lNnZD', nadine='XFigb6fqZPxl2Q2dFOXN', laurap='zKHQdbB8oaQ7roNTiDTK',
+  helmutc='Cqbq4nsuUe1we6J45miU', smoky='czb8zR3V35utWZxvKd9a', georg='LRpNiUBlcqgIsKUzcrlN', wallace='bAFkvitDGeDMmqo9gJzO', falk='GpMEuRGYD0oLjmn4ptQZ', christian='Rwqd9wksd18jej9ZWfbo', helmutd='5KvpaGteYkNayiswuX2h', willy='U2swAVvmpE98PJAkPUMP', mortimer='Lx8FLpMdqPr5gyGNDtNf', leander='qIvYM790licxrEuzK2qI', torsten='iCEMyUhOwgAy0egMANye', timo='JNpQqni9iUx1Jxy9h0P1', manuel='JH302OKVzGGJc47f08ex', titus='2HRQZj4BjKZ0bVgy6Ikf', nils='mk8kciAPymSDlinAde1e', marcus='6V1EWbNGUufEsfPFe5VA', conrad='fHhy0yYCa2scYpoTvzgV', schendel='Fghah4fztZORbiKfIGAs', william='oae6GCCzwoEbfc5FHdEu', juan='lx8LAX2EUAKftVz0Dk5z', lars='raYPS0b2ZPlIzZWkcD0G', thomas='ruSJRhA64v8HAqiqKXVw', hartlapp='AMJfLTmTy3vPtjSvrGqZ', anton='Ay1WwRHxUsu3hEeAp8JZ')
+ROLLE = { '@kevin': 'ruben', 'Kevin': 'ruben', '@lena': 'ava', '@dieter': 'georg', '@sami': 'falk', '@reiter': 'johanna', 'Dr. Reiter': 'johanna', '@marco': 'christian', '@anja': 'carola', '@viktor': 'wallace', 'Kral': 'wallace', '@ilona': 'laurad', '@katja': 'alice', '@jonas': 'torsten', 'Unbekannte Nummer': 'torsten', 'Feld': 'torsten', 'Frau Sommer': 'carola', 'Lena': 'ava', 'Hallmann': 'georg', 'Sami': 'falk', 'Bellini': 'christian', 'Frau Kral': 'laurad', 'Katja': 'alice', 'Ahrens': 'titus', 'Kessler': 'schendel', 'NOVA': 'milly', 'Carver': 'nils', 'Sofia': 'pauli', 'Präsidentin Varga': 'wiseirene', 'Prinz Adrian': 'leander', 'Dr. Okoye': 'louisa', '@tim': 'titus', '@kessler': 'schendel', '@nova': 'milly', '@carver': 'nils', '@sofia': 'pauli', '@varga': 'wiseirene', '@adrian': 'leander', '@okoye': 'louisa',
+  'Du': 'marc', 'Mira': 'laurap', 'Jannis': 'timo', 'Zentrale': 'helmutc', 'Einsatzleitung': 'helmutc', 'Bruno': 'hartlapp', 'Janko': 'anton', 'Krug': 'helmutd', 'Rocco': 'willy', 'Falk': 'smoky', 'Kranich': 'mortimer', 'Käufer': 'manuel', 'Kowalski': 'marcus', 'Manager': 'conrad', 'Rosa': 'kathy', 'Nele': 'berta', 'Juno': 'anna', 'Kellner': 'juan', 'Barkeeper': 'lars', 'Pfarrer': 'william', 'Stange': 'willy', 'Polier': 'anton', 'Kranführer': 'marcus', 'Lindner': 'william', 'Delegierter': 'schendel', 'Kapitän': 'hartlapp', 'Ehrenwache': 'anton', 'Gast': 'juan', 'Falscher Page': 'juan', 'Anwalt des Konzerns': 'thomas', 'Demonstrant': 'conrad', 'Vermummter': 'conrad',
+  'Richterin': 'doreen', 'Staatsanwältin': 'cornelia', 'Aktivistin': 'anna', 'Studentin': 'nadine', 'Frau Berger': 'lisa', 'Herr Kolb': 'helmutd', 'Mann mit Blumen': 'roderich', 'Sprecher': 'frederick', 'Stadionsprecher': 'frederick', 'Ringrichter': 'thomas', 'Moderator': 'thomas', 'Mann': 'roderich', 'Rivale': ['kris', 'plasa'], 'Fahrer': 'jantosch', 'Gruppe': 'chris', 'Novak-Fan': 'kris', 'Brandstifter': 'plasa', 'Mann am Nebentisch': 'plasa', 'Trauzeuge': 'lars', 'Kopfgeldjäger': 'marcus', 'Mann im Garten': 'kris', 'Krals Mann': 'manuel',
+  'fan': ['w:ela', 'w:dana', 'm:simon', 'm:julius'], 'leute': ['w:irene', 'w:lisa', 'm:stephan', 'm:julius'], 'neben': ['w:carla', 'w:irene', 'm:stephan'] }
+ROLLE = {k: [v] if isinstance(v, str) else v for k, v in ROLLE.items()}
+AUSSPRACHE = { 'Aydın': 'Eidin', '69 Komma 8': 'Neunundsechzig Komma acht', '„': '', '“': '', 'K. o.': 'K.O.' }
 def name(stimme, text): return stimme + '.' + hashlib.sha1(text.encode()).hexdigest()[:10]
 def sprechtext(t):
     for a, b in AUSSPRACHE.items(): t = t.replace(a, b)
     return t
-def mission(m):
-    L = json.loads(subprocess.run(['node', R + '/tools/zeilen.mjs', m], capture_output=True, check=True).stdout); D = lies(m); J, plan = {}, {}
-    for rolle, text, regie in L:
-        for i, s in enumerate(ROLLE[rolle]):
-            g, v = s.split(':') if ':' in s else ('', s)
-            if rolle == 'neben' and i != len(plan.get('neben', {})) % len(ROLLE['neben']): continue
-            J[name(v, text)] = (v, (regie + ' ' if regie else '') + sprechtext(text)); plan.setdefault(rolle, {}).setdefault(text, []).append([g, name(v, text)])
-    fehlt = [k for k in J if k not in D]; print(len(J), 'Aufnahmen,', len(fehlt), 'neu,', sum(len(J[k][1]) for k in fehlt), 'Zeichen')
+def stimmen():
+    Z = json.loads(subprocess.run(['node', R + '/tools/zeilen.mjs'], capture_output=True, check=True).stdout); J, wo, plan = {}, {}, {}; import glob
+    alt = {}
+    for p in glob.glob(R + '/ton/*.json'): alt.update(lies(os.path.basename(p)[:-5]))
+    for p in ('alle', *[os.path.basename(q)[:-4] for q in glob.glob(R + '/ton/k_*.bin')]): alt.update(lies(p))
+    for m, L in Z.items():
+        T, nb = plan.setdefault(m, {}), 0
+        for rolle, text, regie in L:
+            if rolle not in ROLLE: raise SystemExit('Keine Stimme für ' + rolle)
+            S = ROLLE[rolle]
+            if rolle == 'neben': S = [S[nb % len(S)]]; nb += 1
+            if rolle == 'fan' and any(name('chris', text) in alt for _ in [0]): S = S + ['m:chris']
+            for s in S:
+                g, v = s.split(':') if ':' in s else ('', s); k = name(v, text); J.setdefault(k, (v, (regie + ' ' if regie else '') + sprechtext(text))); wo.setdefault(k, set()).add(m); T.setdefault(text, []).append((rolle, g, k))
+    K = {m: next((r for r, _, _ in L if r[0] == '@'), '') for m, L in Z.items()}; K = {m: {r for r, _, _ in L if r[0] == '@'} for m, L in Z.items()}
+    def ort(k): # Datei: nur eine Mission, sonst je Schutzperson, sonst für alle
+        M = wo[k]; g = set.intersection(*[K[m] for m in M]); return next(iter(M)) if len(M) == 1 else 'k_' + sorted(g)[0][1:] if g else 'alle'
+    fehlt = [k for k in J if k not in alt]; n = sum(len(J[k][1]) for k in fehlt); print(len(J), 'Aufnahmen,', len(fehlt), 'neu,', n, 'Zeichen, bisher', deckel(int(n * 1.05)))
     if '-n' in sys.argv: return
-    def eins(k): v, t = J[k]; return k, zu(pegel(putz(auf(ruf('text-to-speech/' + V[v], {'text': t, 'model_id': 'eleven_v4', 'language_code': 'de', 'voice_settings': {'stability': .4, 'similarity_boost': .8}}))), .15), 64)
+    def eins(k): v, t = J[k]; return k, zu(pegel(putz(auf(ruf('text-to-speech/' + V[v], {'text': t, 'model_id': 'eleven_v4', 'language_code': 'de', 'voice_settings': {'stability': .4, 'similarity_boost': .8}}))), .15), 56)
+    grenz = int(sys.argv[sys.argv.index('-z') + 1]) if '-z' in sys.argv else 450; t0 = time.time(); fertig = 0
     try:
-        with ThreadPoolExecutor(5) as P:
-            for k, b in P.map(eins, fehlt): D[k] = b
-    finally: schreib(m, {k: b for k, b in D.items() if k in J})
-    T = {}
-    for rolle, z in plan.items():
-        for t, a in z.items(): T.setdefault(t, []).extend(q for q in a if q not in T.get(t, []))
-    open(f'{R}/ton/{m}.json', 'w').write(json.dumps(T, ensure_ascii=False, separators=(',', ':')))
-if __name__ == '__main__': os.makedirs(R + '/ton', exist_ok=True); klang() if sys.argv[1] == 'klang' else mission(sys.argv[1])
+        with ThreadPoolExecutor(8) as P:
+            for a in range(0, len(fehlt), 40):
+                if time.time() - t0 > grenz: break
+                deckel(sum(len(J[k][1]) for k in fehlt[max(0, a - 400):a + 40]))
+                for k, b in P.map(eins, fehlt[a:a + 40]): alt[k] = b; fertig += 1
+    finally:
+        B = {}
+        for k in J:
+            if k in alt: B.setdefault(ort(k), {})[k] = alt[k]
+        for b in B: schreib(b, B[b])
+        for m, T in plan.items():
+            I = {'': sorted({ort(k) for q in T.values() for _, _, k in q if k in alt} - {m})}
+            for t, q in T.items():
+                q = [x for x in q if x[2] in alt]; allg = [x for x in q if x[0] in ('fan', 'leute', 'neben', 'Mann', 'Rivale')]; W = {r for r, _, _ in q}
+                if len(W) > 1:
+                    for r in W: I[('*' if r[0] == '@' else r) + '|' + t] = [[g, k] for x, g, k in q if x == r]
+                q = allg or q
+                if q: I[t] = [list(x) for x in dict.fromkeys((g, k) for _, g, k in q)]
+            open(f'{R}/ton/{m}.json', 'w').write(json.dumps(I, ensure_ascii=False, separators=(',', ':')))
+        print(fertig, 'neu,', len(fehlt) - fertig, 'offen')
+if __name__ == '__main__':
+    os.makedirs(R + '/ton', exist_ok=True); w = sys.argv[1]
+    if w == 'klang': geraeusch('klang', KLANG)
+    elif w == 'effekt': geraeusch('effekt', EFFEKT)
+    elif w == 'orte':
+        with ThreadPoolExecutor(3) as P: list(P.map(lambda k: geraeusch('o_' + k, {k: (ORTE[k][0], 22, 'loop', ORTE[k][1])}), ORTE))
+    else: stimmen()

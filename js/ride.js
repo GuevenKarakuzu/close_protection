@@ -8,7 +8,7 @@ export function pilot(s, M) {
   if (M.rev > 0) { M.rev -= 1 / 60; return { thr: -1, steer: -M.rs, hb: false, actions: [] }; } if (Math.abs(c.f) < .8 && s.t > 2) { M.st += 1 / 60; if (M.st > 1.2) { M.rev = 1.3; M.st = 0; M.rs = Math.sign(a) || 1; } } else M.st = 0;
   return { thr: c.f < v ? .8 : c.f > v + 2 ? -.6 : 0, steer: a * 2.4 + side, hb: false, actions: [] };
 }
-const TALK = [[1.2, 'Steig ein, schnall dich an. Und frag nicht, warum du keinen Dienstwagen hast.'], [7, 'Auf der Baustelle ist dicke Luft. Drei Wochen Verzug und vierzehn Mann, die Geld wollen.'], [14, 'Einen habe ich rausgeworfen. Pfuscher. Elf Jahre dabei, und dann so eine Wand.'], [22, 'Wenn ich rede, lass mich reden. Wenn einer laut wird, bist du dran.']];
+export const TALK = [[1.2, 'Steig ein, schnall dich an. Und frag nicht, warum du keinen Dienstwagen hast.'], [7, 'Auf der Baustelle ist dicke Luft. Drei Wochen Verzug und vierzehn Mann, die Geld wollen.'], [14, 'Einen habe ich rausgeworfen. Pfuscher. Elf Jahre dabei, und dann so eine Wand.'], [22, 'Wenn ich rede, lass mich reden. Wenn einer laut wird, bist du dran.']];
 export class Ride {
   constructor(sim, hat, on) { Object.assign(this, { sim, hat, on, M: { rev: 0, st: 0, rs: 1 }, log: [], i: 0, far: 0, got: false, wait: 0, done: false }); sim.cars = sim.cars.filter(c => c === sim.me || Math.hypot(c.x - sim.me.x, c.z - sim.me.z) > 26); this.car = null; this.from = 7 + Math.random() * 4; }
   input() { return pilot(this.sim, this.M); }

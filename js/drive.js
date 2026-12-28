@@ -17,7 +17,7 @@ export class DriveSim {
     const swap = { ufer: { van: 'bike' }, tunnel: { van: 'block' }, allee: { bike: 'van' }, werk: {} }[route];
     this.beats = (mission.drive || []).map(b => ({ ...b, t: mission.training ? b.t : swap[b.t] || b.t, n: (b.n || 1) + (route === 'werk' && !mission.training && b.t === 'tail' ? 1 : 0), at: b.f * this.total + this.R.range(-15, 15), done: false }));
     for (let i = 0; i < 24; i++) this.traffic(true); for (let i = 0; i < 46; i++) this.ped(true);
-    if (!way) this.say('Zentrale', `Route über ${ROUTES[route].name}. Ziel: ${this.goalName}.`, 1); this.gap = 3;
+    if (!way) this.say('Zentrale', `Route über ${ROUTES[route].name}.`, 1); this.gap = 3;
   }
   get player() { return this.me; }
   ev(k, o = {}) { this.events.push({ k, ...o }); } say(who, text, radio) { this.ev('say', { who, text, radio }); } vsay(L) { this.say(this.client.short, this.R.pick(L)); }

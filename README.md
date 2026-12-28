@@ -57,6 +57,8 @@ Dann http://localhost:8080 öffnen. Jeder andere statische Webserver geht auch, 
 | Maus | Umsehen | Umsehen |
 | Umschalt | Rennen | |
 | Linke Taste | Schlagen, dreimal für die Kombination | |
+| C | Wegschubsen. Mit Anlauf fallen die meisten um, manche stehen auf und kämpfen weiter | |
+| E, dann 1 bis 4 | Ansprechen und den Ton wählen: freundlich, bestimmt, scharf, Drohung | |
 | E | Person im Blick ansprechen oder abweisen | |
 | F | Gespräch oder Streit beenden, weiterführen | Ducken |
 | 1 2 3 4 | Schutzperson: folgen, halt, runter, eigener Weg | |
@@ -70,6 +72,7 @@ Gamepad und Touch werden unterstützt.
 ## Aufbau
 
 - `js/main.js` Ablauf, Eingabe, Anzeige
+- `js/gespraech.js` Gespräche in mehreren Runden und Wegschubsen
 - `js/audio.js` Ton, vollständig in Echtzeit erzeugt
 - `js/missions.js` Aufträge als Daten: Etappen, Texte, Leute am Weg
 - `js/career.js` Karrierestufen, Wertung, Ruf und Honorar
@@ -128,7 +131,9 @@ npm test
 ## Ton
 
 - `js/ton.js` spielt Aufnahmen ab: Stimmen und Geräusche im Raum (HRTF), Hall je Ort, Gespräche nacheinander, Umgebung in Schichten. Fehlt eine Aufnahme, springt der künstliche Ton aus `js/audio.js` ein.
-- `python3 tools/ton.py klang` erzeugt die Geräusche, `python3 tools/ton.py <mission>` die Stimmen einer Mission (ElevenLabs, Schlüssel kommt von außen). `tools/zeilen.mjs` sammelt die Zeilen aus den Spieldaten. Vorhandene Aufnahmen bleiben, nur neue Texte werden erzeugt.
+- `python3 tools/ton.py klang|effekt|orte` erzeugt Geräusche, Effekte und den Dauerklang je Ort, `python3 tools/ton.py stimmen` alle Stimmen (`-n` zeigt nur den Umfang). Der Schlüssel kommt von außen. Eine Obergrenze (`GRENZE`) bricht ab, bevor das Kontingent überschritten wird.
+- `tools/zeilen.mjs` sammelt, was in welcher Mission gesprochen wird, aus Spieldaten und Quelltext (`tools/texte.mjs`, braucht `npm i --no-save acorn`). `test/akt.mjs` meldet Sätze ohne Stimme. Vorhandene Aufnahmen bleiben, nur neue Texte werden erzeugt.
+- Dateien: `ton/<mission>.bin` für eine Mission, `ton/k_<person>.bin` je Schutzperson, `ton/alle.bin` für gemeinsame Sätze, `ton/o_<ort>.bin` für Orte. Geladen wird nur, was die Mission braucht. Funk läuft durch einen Sprechfunk-Filter.
 - Vertont ist bisher 1.1. Neue Missionen in `VERTONT` (`js/main.js`) eintragen.
 
 ## Aussehen der Leute

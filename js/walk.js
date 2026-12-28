@@ -1,11 +1,11 @@
 // Laufphase als reine Simulation: gehen, begleiten, abwehren, decken. Kein Rendering, läuft auch in Node (test/walkbot.mjs).
-import { rng, clamp, dist, yawTo, angDiff, NODES, ADJ, edgeOf, BOUNDS, shortest } from './world.js'; import { SCALE } from './missions.js'; import { tour, BYS } from './tour.js'; import { lagen } from './lagen.js'; import { bau } from './bau.js'; import { night } from './night.js'; import { club } from './club.js'; import { wit } from './wit.js'; import { gastro } from './gastro.js'; import { truppe } from './truppe.js'; import { akt } from './akt.js'; import { navOf } from './orte.js'; import { GEAR, kitFor } from './kit.js'; import { STYLES, DEFAULT, walkOf, footPath, spot, measure, along } from './plan.js';
+import { rng, clamp, dist, yawTo, angDiff, NODES, ADJ, edgeOf, BOUNDS, shortest } from './world.js'; import { SCALE } from './missions.js'; import { tour, BYS } from './tour.js'; import { lagen } from './lagen.js'; import { bau } from './bau.js'; import { night } from './night.js'; import { club } from './club.js'; import { wit } from './wit.js'; import { gastro } from './gastro.js'; import { truppe } from './truppe.js'; import { akt } from './akt.js'; import { gespraech } from './gespraech.js'; import { navOf } from './orte.js'; import { GEAR, kitFor } from './kit.js'; import { STYLES, DEFAULT, walkOf, footPath, spot, measure, along } from './plan.js';
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 export const CREW = ['Male_Adult_17', 'Male_Adult_12', 'Male_Adult_16', 'Male_Adult_04'];
 export const SPEED = { walk: 1.5, vip: 1.15, sprint: 5.5, shield: 1.3 };
 
 // Bewegungen aus den Aufnahmen: Dauer, Trefferzeitpunkt, Abspieltempo
-export const MOVES = { jab: { dur: .567, hit: .27, rate: 1.5 }, cross: { dur: .667, hit: .34, rate: 1.5 }, upper: { dur: .867, hit: .43, rate: 1.4 }, fall: { dur: 1.067, rate: 1.25, stay: .7 }, getup: { dur: 4.367, rate: 1.75 } };
+export const MOVES = { jab: { dur: .567, hit: .27, rate: 1.5 }, cross: { dur: .667, hit: .34, rate: 1.5 }, upper: { dur: .867, hit: .43, rate: 1.4 }, fall: { dur: 1.067, rate: 1.25, stay: .7 }, getup: { dur: 4.367, rate: 1.75 }, schubs: { dur: .52, hit: .16, rate: 1 } };
 const COMBO = ['jab', 'cross', 'upper'];
 
 // Bürger mit Anliegen: wie lange es dauert und was es der Bürgernähe bringt
@@ -78,10 +78,10 @@ export class Walk {
   move1(e, k, tgt) { e.mv = { k, t: 0, tgt }; }
   moveStep(e, dt) {
     const m = e.mv; if (!m) return; const M = MOVES[m.k], was = m.t; m.t += dt * M.rate; if (e.out && m.k === 'fall') { m.t = Math.min(m.t, M.dur); return; } if (M.hit && was < M.hit && m.t >= M.hit) this.land(e, m); if (m.t < M.dur + (M.stay || 0) * M.rate) return;
-    e.mv = null; if (m.k === 'fall' && e !== this.player) this.move1(e, 'getup'); else if (m.k === 'getup' && e.role === 'foe') this.flee(e);
+    e.mv = null; if (m.k === 'fall' && e !== this.player) this.move1(e, 'getup'); else if (m.k === 'getup' && e.role === 'foe') e.wieder ? this.aufgestanden(e) : this.flee(e);
   }
   land(e, m) {
-    const t = m.tgt; if (!t || t.gone || t.state === 'down' || t.state === 'flee' || dist(e, t) > 1.55) return; const d = dist(e, t) || 1, nx = (t.x - e.x) / d, nz = (t.z - e.z) / d;
+    const t = m.tgt; if (!t || t.gone || t.state === 'down' || t.state === 'flee' || dist(e, t) > 1.55) return; if (m.k === 'schubs') return this.gestossen(t, e); const d = dist(e, t) || 1, nx = (t.x - e.x) / d, nz = (t.z - e.z) / d;
     if (t === this.player) { if (this.shield) return this.ev('blocked', { x: e.x, z: e.z }); t.hp -= (e.prop === 'iron' ? 19 : 11) * (1 - this.kit.vest); t.stag = .28; t.jolt = 1; t.kx += nx * 2.2; t.kz += nz * 2.2; this.ev('phurt', { x: e.x, z: e.z }); if (t.hp <= 0) { this.move1(t, 'fall'); this.end(false, 'down'); } return; }
     if (t.role === 'civ') { t.kx += nx * 2.6; t.kz += nz * 2.6; t.stag = .7; t.jolt = 1; this.stats.bumped++; this.liked(-20); if (t.fan) this.bye(t); if (t.crew && t.crew === this.hot) this.brawl(); return this.ev('bump', { x: t.x, z: t.z }); }
     this.wound(t, e, e.role === 'ally' ? .6 : m.k === 'upper' ? 1.5 : 1); if (e === this.player) { this.free = .05; t.duel = 3.5; }
@@ -160,8 +160,8 @@ export class Walk {
   // Provokation: Die Pöbler rufen, er geht hin, die Lage heizt sich auf
   crewStep(dt) {
     const v = this.vip, p = this.player; if (!this.hot) { if (this.alarm || this.meet || this.scene) return; const g = this.crews.find(g => g.st === 'wait' && dist(g, v) < 9.5 && this.nav.sight(v.x, v.z, g.x, g.z)); if (!g) return; g.st = 'hot'; this.hot = g; for (const e of this.ents) if (e.fan) this.bye(e); for (const e of g.M) e.obs = 9; return this.ev('jeer', { e: g.lead, x: g.x, z: g.z }); }
-    const g = this.hot, d = dist(v, g.lead), was = g.t; if (g.rage && !this.alarm) return this.rageStep(g, dt); if (this.alarm) { g.st = 'done'; this.hot = null; return; } if (this.shield && dist(v, g) > 5.5 || d > 15) return this.settle('pull'); if (d < 3.4) g.t += dt; g.heat += dt * (d < 3.4 ? 1 / 12 : 1 / 45) * (this.cmd === 'halt' || this.cmd === 'down' || this.shield ? .5 : 1);
-    if (was < 1.2 && g.t >= 1.2) this.ev('bark'); if (was < 5 && g.t >= 5) this.ev('back', { x: g.x, z: g.z }); if (g.heat >= 1) this.brawl();
+    const g = this.hot, d = dist(v, g.lead), was = g.t; if (g.rage && !this.alarm) return this.rageStep(g, dt); if (this.alarm) { g.st = 'done'; this.hot = null; return; } if (this.shield && dist(v, g) > 5.5 || d > 15) return this.settle('pull'); if (d < 3.4) g.t += dt; g.heat += dt * (d < 3.4 ? 1 / 12 : 1 / 45) * (this.wort ? .3 : this.cmd === 'halt' || this.cmd === 'down' || this.shield ? .5 : 1);
+    if (was < 1.2 && g.t >= 1.2) this.ev('bark'); if (was < 5 && g.t >= 5 && !this.wort) this.ev('back', { x: g.x, z: g.z }); if (g.heat >= 1) this.brawl();
   }
   settle(r) { const g = this.hot; if (!g) return; g.st = 'done'; this.hot = null; this.liked(r === 'calm' ? 12 : -6); this.stats[r === 'calm' ? 'calmed' : 'pulled']++; this.ev('settled', { r }); }
   pull() { const g = this.hot; if (dist(this.player, this.vip) > 4.5) { this.ev('far'); return false; } if (g.heat > .6 && !g.no) { g.no = 1; this.ev('deny'); return false; } this.settle('pull'); return true; }
@@ -194,7 +194,7 @@ export class Walk {
     p.back = i.fp && l && Math.abs(angDiff(yawTo(dx, dz), i.yaw)) > 1.9;
     // Schläge lassen sich vormerken und reihen sich zur Kombination
     this.gearStep(dt, i); if (this.shield || p.sprint && this.drawn) this.drawn = null; if (this.drawn || this.tool) { this.want = 0; if (!m && !this.shield) this.turn(p, this.aimYaw, 16, dt); return; }
-    if (i.strike) this.want = .35; else this.want = Math.max(0, (this.want || 0) - dt); if (this.want && !p.stag && !this.shield && (!m || m.t > MOVES[m.k].hit + .14)) { this.want = 0; this.lunge(i.yaw); }
+    if (i.shove) { this.want = 0; this.schubs(i.yaw); return; } if (i.strike) this.want = .35; else this.want = Math.max(0, (this.want || 0) - dt); if (this.want && !p.stag && !this.shield && (!m || m.t > MOVES[m.k].hit + .14)) { this.want = 0; this.lunge(i.yaw); }
   }
   fpYaw(cam, dir) { const d = angDiff(dir, cam), b = Math.abs(d) > 1.9; return cam + (b ? angDiff(dir + Math.PI, cam) : clamp(d, -1, 1)); }
   lunge(yaw) {
@@ -263,7 +263,7 @@ export class Walk {
   director(dt) {
     // Fortschritt entlang der Route: nächster Punkt voraus
     for (let s = this.prog, b = dist(this.vip, this.at(s)); s < Math.min(this.len, this.prog + 9); s += .75) { const d = dist(this.vip, this.at(s)); if (d < b) { b = d; this.prog = s; } }
-    const on = this.foes().some(f => f.state === 'rush'); if (on) this.alarm = .8; else if (this.alarm > 0) { this.alarm = Math.max(0, this.alarm - dt); if (!this.alarm) this.ev('clear'); }
+    const on = this.foes().some(f => f.state === 'rush') || this.ents.some(e => e.wieder && !e.gone); if (on) this.alarm = .8; else if (this.alarm > 0) { this.alarm = Math.max(0, this.alarm - dt); if (!this.alarm) this.ev('clear'); }
     if (this.scene) return; this.off = this.hot ? 0 : dist(this.vip, this.at(this.prog)) > 15 && !this.alarm ? (this.off || 0) + dt : 0; if (this.off > 2.5) { this.off = 0; this.reroute(); }
     const w = this.waves[0]; if (w && this.prog >= w.s && !this.foes().length) { this.waves.shift(); for (let i = 0; i < w.n; i++) this.spawn(i); this.ev('spotted', { n: w.n }); }
     const m = this.meets[0]; if (m && this.prog >= m.s && !this.alarm && !this.meet && !this.hot && !this.scene && !this.lage && !this.crews.some(g => g.st === 'wait' && dist(g, this.vip) < 24) && !this.ents.some(e => e.fan)) { this.meets.shift(); this.callFan(m.kind); }
@@ -277,4 +277,4 @@ export class Walk {
     const A = this.ents, w = e => e.fixed ? 0 : e.role === 'player' ? .06 : e.role === 'vip' ? .35 : 1; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (a.state === 'down' || b.state === 'down') continue; const dx = b.x - a.x, dz = b.z - a.z, m = (this.shield && a.role !== 'civ' && b.role !== 'civ' && a.role !== 'foe' && b.role !== 'foe') ? .4 : .54, d = Math.hypot(dx, dz); if (d >= m || d < 1e-5) continue; const s = w(a) + w(b); if (!s) continue; const k = (m - d) / d / s; a.x -= dx * k * w(a); a.z -= dz * k * w(a); b.x += dx * k * w(b); b.z += dz * k * w(b); }
   }
 }
-tour(Walk); lagen(Walk); bau(Walk); night(Walk); club(Walk); wit(Walk); gastro(Walk); akt(Walk); truppe(Walk);
+tour(Walk); lagen(Walk); bau(Walk); night(Walk); club(Walk); wit(Walk); gastro(Walk); akt(Walk); truppe(Walk); gespraech(Walk);
