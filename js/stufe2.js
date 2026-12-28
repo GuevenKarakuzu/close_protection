@@ -11,7 +11,7 @@ export const STUFE2 = {
     lines: { start: ['Riechst du das? Frische Farbe. Und Erfolg.', 'Heute passiert nichts. Heute tanzen wir.'], done: ['Den Laden baue ich wieder auf. Und du bekommst einen Schlüssel.'], panic: ['Mein Laden! Mein Laden brennt!', 'Was will der noch hier drin?!'] }, legs_say: { 1: ['Das ist Rauch. Das ist echter Rauch!'], 2: ['Luft. Endlich Luft. Sind alle draußen?'] },
     talk: { call: { photo: ['Sami! Ein Foto vor der Bar!'], chat: ['Sami! Der Laden ist der Wahnsinn!'] }, civ: ['Mega Abend, oder?', 'Ich warte auf mein Getränk.'], false: ['Ich warte auf meine Freundin, Mann.', 'Darf man hier nicht mehr stehen?'], spy: ['Ich wollte eh gerade gehen.', 'Schon gut. Ist mir hier sowieso zu warm.'] },
     akt: {
-      men: 3, laune: 55, ruf: 'Hier geht keiner raus, Aydın!', abwehr: 'Wehr den Brandstifter ab', leute: { pulsar: 22, hinterhof: 12 },
+      men: 3, laune: 55, ruf: 'Hier geht keiner raus, Aydın!', abwehr: 'Wehr den Brandstifter ab', leute: { pulsar: 27, hinterhof: 12 },
       cues: [['Tanzt am Platz', 'Singt jedes Wort mit', 'Unauffällig'], ['Hält zwei Gläser', 'Sucht seine Freunde', 'Unauffällig'], ['Filmt die Lichter', 'Lacht über das eigene Video', 'Unauffällig'], ['Holt kurz Luft', 'Schwitzt vom Tanzen', 'Unauffällig']],
       plan: {
         map: 'Grundriss des Pulsar mit dem Weg hinein und dem Fluchtweg', legend: ['Zur Lounge', 'Hinaus'],
@@ -42,7 +42,7 @@ export const STUFE2 = {
     lines: { start: ['Zimmer 303. Ich habe kein Auge zugemacht.', 'Sagen Sie mir einfach, wohin ich gehen soll.'], done: ['Es ist so still hier. Danke. Für alles.'] }, legs_say: { 2: ['So viele Kameras. Bleiben Sie bitte dicht bei mir.'], 3: ['Ich habe es gesagt. Ich habe wirklich alles gesagt.'], 4: ['Ist das da vorne das Haus?'] },
     talk: { civ: ['Ich warte auf eine Verhandlung.', 'Ja bitte?'], who: ['Reporterin', 'Reporter'], call: { photo: ['Frau Dr. Reiter! Ein Bild!'], chat: ['Frau Dr. Reiter, ein Satz dazu?'] } },
     akt: {
-      men: 4, laune: 60, abwehr: 'Wehr die Männer ab', leute: { hotel: 13, gericht: 12 }, wer: 'Mann',
+      men: 4, laune: 60, abwehr: 'Wehr die Männer ab', leute: { hotel: 18, gericht: 16 }, wer: 'Mann',
       plan: {
         map: 'Karten der drei Orte: Hotel, Landgericht und das sichere Haus', legend: ['Hotel und Gericht', 'Sicheres Haus'],
         steps: [['aus', 'Raus aus dem Hotel', 'Jemand hat nach ihrem Zimmer gefragt. Wie kommt sie hinaus?', { lobby: { name: 'Durch die Lobby', text: 'Unter Leuten, mit Portier und Kameras. Jeder sieht euch.' }, garage: { name: 'Durch die Garage', text: 'Niemand sieht euch. Auch dann nicht, wenn etwas passiert.' } }, 'two'],

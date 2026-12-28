@@ -138,7 +138,7 @@ export class Nav {
     this.w = B.x1 - B.x0; this.h = B.z1 - B.z0;
     this.g = new Uint8Array(this.w * this.h);
     this.rects = [...BLOCKS.filter(b => !out.includes(b.id)).map(b => ({ x0: b.r[0], z0: b.r[1], x1: b.r[2], z1: b.r[3], h: 12, block: true })),
-    ...props.map(p => ({ x0: p.x - p.hw, z0: p.z - p.hd, x1: p.x + p.hw, z1: p.z + p.hd, h: p.h, cam: p.cam, tall: p.tall ?? (p.h > 1.3 && p.hw > .3 && p.type !== 'tree') }))];
+    ...props.map(p => ({ x0: p.x - p.hw, z0: p.z - p.hd, x1: p.x + p.hw, z1: p.z + p.hd, h: p.h, cam: p.cam, weich: p.type === 'menge', tall: p.tall ?? (p.h > 1.3 && p.hw > .3 && p.type !== 'tree') }))];
     this.buckets = new Map();
     for (const r of this.rects) for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); }
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
@@ -155,7 +155,9 @@ export class Nav {
     this.base ??= this.g.slice(); r.dyn = 1; this.rects.push(r); for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); }
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) { const x = BOUNDS.x0 + i + .5, z = BOUNDS.z0 + j + .5; if (x > r.x0 - .42 && x < r.x1 + .42 && z > r.z0 - .42 && z < r.z1 + .42) this.g[j * this.w + i] = 1; }
   }
-  wipe() { if (!this.base) return; this.g.set(this.base); this.rects = this.rects.filter(r => !r.dyn); for (const [k, L] of this.buckets) if (L.some(r => r.dyn)) this.buckets.set(k, L.filter(r => !r.dyn)); }
+  // Läuft die Menge davon, wird ihr Platz frei
+  oeffne() { const W = this.rects.filter(r => r.weich); if (!W.length) return; this.base ??= this.g.slice(); (this.fort ??= []).push(...W); this.rects = this.rects.filter(r => !r.weich); for (const [k, L] of this.buckets) if (L.some(r => r.weich)) this.buckets.set(k, L.filter(r => !r.weich)); for (const r of W) for (let j = Math.floor(r.z0 - BOUNDS.z0) - 1; j <= r.z1 - BOUNDS.z0 + 1; j++) for (let i = Math.floor(r.x0 - BOUNDS.x0) - 1; i <= r.x1 - BOUNDS.x0 + 1; i++) { const x = BOUNDS.x0 + i + .5, z = BOUNDS.z0 + j + .5; if (i > 0 && j > 0 && i < this.w - 1 && j < this.h - 1 && x > r.x0 - .42 && x < r.x1 + .42 && z > r.z0 - .42 && z < r.z1 + .42) this.g[j * this.w + i] = this.near(x, z).some(q => x > q.x0 - .42 && x < q.x1 + .42 && z > q.z0 - .42 && z < q.z1 + .42) ? 1 : 0; } }
+  wipe() { if (!this.base) return; for (const r of this.fort || []) { this.rects.push(r); for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); } } this.fort = null; this.g.set(this.base); this.rects = this.rects.filter(r => !r.dyn); for (const [k, L] of this.buckets) if (L.some(r => r.dyn)) this.buckets.set(k, L.filter(r => !r.dyn)); }
   near(x, z) { return this.buckets.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) || []; }
   cell(x, z) { return clamp(Math.floor(z - BOUNDS.z0), 0, this.h - 1) * this.w + clamp(Math.floor(x - BOUNDS.x0), 0, this.w - 1); }
   free(x, z) { return this.g[this.cell(x, z)] === 0; }

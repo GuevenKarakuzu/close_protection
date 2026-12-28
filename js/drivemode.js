@@ -6,7 +6,8 @@ export class DriveMode {
   constructor({ renderer, hud, snd, touch, set, note, say, hint }) { Object.assign(this, { renderer, cv: hud, H: hud.getContext('2d'), snd, touch, set, note, say, hint, route: 'allee', map: false, view: { auto: true, fov: 72 } }); this.proj = (x, y, z) => { v3.set(x, y, z).project(this.R.cam); return v3.z < 1 ? [(v3.x + 1) / 2 * hud.clientWidth, (1 - v3.y) / 2 * hud.clientHeight] : null; }; }
   async zeit(k) { const R = this.R; await Stage.prototype.time.call(R, k); R.dv.base.env = R.scene.environmentIntensity; R.dv.lichter({ night: 1, rain: .4 }[k] || 0); }
   async load() { if (this.R) return; const R = this.R = new DriveStage(this.renderer, this.set.q); await R.load(); await texturesReady(); }
-  start(vipHp = 100, plan = {}, job = null) {
+  start(vipHp = 100, plan = {}, job = null, wer = [MODELS.player, MODELS.vip]) {
+    this.R.besetze(wer);
     this.job = job; this.view.weiter = !!job;
     this.ride = null; this.view.seat = 0; if (this.R.chauf) this.R.chauf.root.visible = false;
     this.route = plan.drive || 'allee'; this.scout = plan.prep === 'scout';

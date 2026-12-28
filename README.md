@@ -95,6 +95,8 @@ Gamepad und Touch werden unterstützt.
 - `js/akt.js`, `js/auftrag.js` Missionsbaukasten: Etappen, Szenen und Bedrohungen (Scharfschütze, Drohne, Rucksäcke, Rammwagen, Panik, Feuer, Maulwurf) für alle Aufträge ab 2.4
 - `js/stufe2.js` bis `js/stufe6.js` diese Aufträge als Daten, `js/leute.js` ihre Klienten
 - `js/orte.js`, `js/ortscene.js` die Schauplätze dazu: Grundriss und Ansicht
+- `js/einrichtung.js` zusätzliche Möbel und Leute je Schauplatz, geprüft mit `node test/einrichtung.mjs` (Wege und Ausgänge frei)
+- `js/masse.js` Menge: Publikum, Tanzende und Sitzende mit eigenen Bewegungen, Flucht zu den Ausgängen bei Panik
 - `js/actors.js` Figuren, Mocap-Überblendung, Arm-IK
 - `tools/` Aufbereitung der Quelldaten zu `assets/`
 

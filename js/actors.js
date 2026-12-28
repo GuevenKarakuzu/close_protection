@@ -155,6 +155,8 @@ export class Rig {
     this.t = Math.random() * 20; this.ph = Math.random(); this.w = [1, 0, 0, 0]; this.act = null; this.aw = 0; this.look = null; this.ly = 0; this.lp = 0; this.lean = 0; this.leanF = 0; this.arm = [0, 0]; this.crouch = 0; this.skip = 0; this.sw = 0; this.gw = 0; this.sh = null; this.jolt = 0; this.js = 1; if (id === 'Katja') this.braut();
   }
   b(n) { return this.map[n]; }
+  // Clip nach Namen, je nach Körper, und die Dauer eines Durchlaufs
+  clip(n) { const c = LIB.clips[(this.f ? 'f' : 'm') + n] || LIB.clips[n] || LIB.clips['m' + n]; return Object.assign(c, { lauf: c.loco ? c.dur : c.dur - T0 }); }
   // Brautkleid: weiter Rock mit Falten und Schleppe, Schleier am Kopf
   braut() {
     const N = 72, pts = [[.135, 1.04], [.175, .97], [.225, .84], [.3, .55], [.38, .25], [.44, .03], [.445, .01]], pos = [], ix = []; pts.forEach(([r, y], j) => { for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, k = j / 6, f = 1 + Math.sin(a * 13 + j * .2) * .045 * k + Math.sin(a * 29) * .015 * k, hin = Math.max(0, Math.cos(a)) ** 2 * k * k * .42; pos.push(Math.sin(a) * r * f, y, Math.cos(a) * r * f * .92 + hin); if (j && i) { const q = j * (N + 1) + i, o = q - N - 1; ix.push(o - 1, q - 1, q, o - 1, q, o); } } });

@@ -57,7 +57,7 @@ export const STUFE4 = {
     about: [['Klient', 'Rolf Kessler, 59, Innenminister. Kurz angebunden, immer zu spät, und Schuld haben die anderen.'], ['Was man hört', 'In der Nacht war die Kamera am Hof des Ministeriums elf Minuten lang schwarz.'], ['Worauf es ankommt', 'Wer die Strecke kennt, muss nur warten. Drei Leute im Ministerium kennen sie.']],
     end: { win: 'Der Minister sitzt im Flugzeug. Pünktlich.', lost: 'Der Minister wurde getroffen.' }, lines: { start: ['Wieso stehen wir hier noch herum?', 'Der Flieger wartet nicht. Nicht einmal auf mich.'] }, legs_say: { 1: ['Steigen wir jetzt endlich ein?'], 2: ['Da steht die Maschine. Na also.'] }, talk: { civ: ['Ich arbeite im dritten Stock.', 'Presse, guten Morgen.'], false: ['Ich bin der Pressesprecher!', 'Ich warte auf meinen Bus.'] },
     akt: {
-      men: 4, laune: 40, team: TEAM, leute: { ministerium: 9, vorfeld: 0 }, wer: 'Mann im Overall', gegner: ['Construction_Male_03', 'Male_Adult_10', 'Male_Adult_18', 'Male_Adult_11'], gaeste: { vorfeld: [[-3, -2, { model: 'Pilot_Male_03', fest: 1, yaw: P, cue: ['Steht an der Treppe', 'Schaut auf die Uhr', 'Der Kapitän'], sagt: ['Kapitän', 'Wir sind startklar.'] }]] },
+      men: 4, laune: 40, team: TEAM, leute: { ministerium: 17, vorfeld: 0 }, wer: 'Mann im Overall', gegner: ['Construction_Male_03', 'Male_Adult_10', 'Male_Adult_18', 'Male_Adult_11'], gaeste: { vorfeld: [[-3, -2, { model: 'Pilot_Male_03', fest: 1, yaw: P, cue: ['Steht an der Treppe', 'Schaut auf die Uhr', 'Der Kapitän'], sagt: ['Kapitän', 'Wir sind startklar.'] }]] },
       plan: {
         map: 'Lagepläne von Ministerium und Vorfeld', legend: ['Abfahrt', 'Ankunft'],
         steps: [['drive', 'Die Strecke', 'Eine davon steht im Fahrtenbuch des Ministeriums.', { allee: { name: 'Über die Allee', text: 'Die übliche Strecke. Breit, schnell, bekannt.' }, werk: { name: 'Durch das Werksviertel', text: 'Unbequem. Kessler wird sich beschweren.' }, ufer: { name: 'Uferstraße', text: 'Länger, mit weiter Sicht.' } }, 'three'],
@@ -80,7 +80,7 @@ export const STUFE4 = {
     about: [['Klientin', 'Anja Sommer, 48. Sie will keine Kontrollen wie am Flughafen. Ihr habt euch auf „freundlich“ geeinigt.'], ['Was man hört', 'Der Hausmeister vermisst einen Schlüssel für die Umkleide.'], ['Worauf es ankommt', 'Taschen lügen selten. Hände auch nicht. Gesichter schon.']],
     end: { win: 'Alle Fragen sind gestellt. Fast alle beantwortet.', lost: 'Eine Waffe kam an dir vorbei.' }, lines: { start: ['Sie sind freundlich, ja? Das sind Menschen, keine Koffer.'] }, legs_say: { 1: ['Voll. Hören Sie das? Die Halle ist voll.'], 2: ['Einer davon hatte wirklich eine gute Frage.'] }, talk: { ...VOLK, false: ['Ich bin Elternsprecherin!', 'Das ist meine Brotdose!', 'Ich habe nur eine Frage zur Buslinie.'] },
     akt: {
-      men: 3, laune: 55, team: TEAM, leute: { turnhalle: 10 }, wer: 'Mann', ruf: 'Meine Frage beantwortet mir niemand!',
+      men: 3, laune: 55, team: TEAM, leute: { turnhalle: 16 }, wer: 'Mann', ruf: 'Meine Frage beantwortet mir niemand!',
       plan: {
         map: 'Grundriss der Turnhalle mit Einlass, Bühne und Ausgängen', legend: ['Einlass und Bühne', 'Hinaus'],
         steps: [['jannis', 'Jannis', 'Er kann nur an einem Ort stehen.', { einlass: { name: 'Beim Einlass', text: 'Er flüstert dir zu, was ihm auffällt.' }, umkleide: { name: 'Vor der Umkleide', text: 'Niemand kommt von hinten herein.' } }, 'two'],
@@ -107,7 +107,7 @@ export const STUFE4 = {
     about: [['Lage', 'Wen du heute schützt, hat mit deinem Ruf zu tun. In der Politik hat jeder von der Sache mit Kral gehört.'], ['Was man hört', 'Der Caterer hat kurzfristig drei Leute ausgetauscht.'], ['Worauf es ankommt', 'Wenn vorn etwas passiert, schau nach hinten. Wer Zeit hatte, plant zweimal.']],
     end: { win: 'Gewählt und heil zu Hause.', lost: 'Der Wahlabend endet im Krankenhaus.', weg: 'Sie haben die Hauptperson des Abends entführt.' }, lines: { start: ['Gleich kommen die Zahlen. Mir ist schlecht.'] }, legs_say: { 1: ['Raus hier. Das war kein Zufall.'] }, talk: { ...VOLK, false: ['Ich bin vom Catering!', 'Ich bin der Schatzmeister!', 'Das ist ein Sektkorken!'] },
     akt: {
-      men: 5, laune: 60, team: TEAM, leute: { festsaal: 15, garage: 0 }, abwehr: 'Schütz den Wahlsieg', gegner: ['Business_Male_07', 'Male_Adult_10', 'Male_Adult_18', 'Male_Adult_11', 'Male_Adult_20'],
+      men: 5, laune: 60, team: TEAM, leute: { festsaal: 24, garage: 0 }, abwehr: 'Schütz den Wahlsieg', gegner: ['Business_Male_07', 'Male_Adult_10', 'Male_Adult_18', 'Male_Adult_11', 'Male_Adult_20'],
       klient: c => (c.moral || 0) < 0 ? ['kessler', 'Kessler', 'Er'] : ['anja', 'Frau Sommer', 'Sie'],
       plan: {
         map: 'Grundrisse von Festsaal und Tiefgarage', legend: ['Party und Rede', 'Abfahrt'],
