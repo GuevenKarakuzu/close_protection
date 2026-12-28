@@ -1,7 +1,7 @@
 # Baut dist/: alle Assets in wenige Pakete, sonst unverändert. Aufruf: python3 tools/dist.py
 import json, os, shutil, struct, glob
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); os.chdir(R); shutil.rmtree('dist', ignore_errors=True); os.makedirs('dist/packs')
-for d in ('js', 'vendor', 'licenses'): shutil.copytree(d, 'dist/' + d)
+for d in ('js', 'vendor', 'licenses', 'ton'): shutil.copytree(d, 'dist/' + d)
 shutil.copy('style.css', 'dist'); shutil.copytree('assets/kits', 'dist/assets/kits'); F = sorted((f for f in glob.glob('assets/**/*', recursive=True) if os.path.isfile(f) and not f.startswith('assets/kits/')), key=os.path.getsize, reverse=True); N = 5; B = [[] for _ in range(N)]; S = [0] * N
 for f in F: i = S.index(min(S)); B[i].append(f); S[i] += os.path.getsize(f)
 meta = []

@@ -124,3 +124,14 @@ npm test
 ## Ausliefern
 
 `python3 tools/dist.py` baut `dist/`: dieselben Dateien, Assets in fünf Pakete zusammengefasst.
+
+## Ton
+
+- `js/ton.js` spielt Aufnahmen ab: Stimmen und Geräusche im Raum (HRTF), Hall je Ort, Gespräche nacheinander, Umgebung in Schichten. Fehlt eine Aufnahme, springt der künstliche Ton aus `js/audio.js` ein.
+- `python3 tools/ton.py klang` erzeugt die Geräusche, `python3 tools/ton.py <mission>` die Stimmen einer Mission (ElevenLabs, Schlüssel kommt von außen). `tools/zeilen.mjs` sammelt die Zeilen aus den Spieldaten. Vorhandene Aufnahmen bleiben, nur neue Texte werden erzeugt.
+- Vertont ist bisher 1.1. Neue Missionen in `VERTONT` (`js/main.js`) eintragen.
+
+## Aussehen der Leute
+
+- `js/kleider.js` färbt Oberteil, Hose oder Rock, Haar und Kopftuch im Shader. `js/actors.js` kombiniert Köpfe und Körper, `js/masse.js` macht dasselbe für Menschenmengen.
+- `python3 tools/masken.py` erzeugt Farbmasken und `js/stoffe.js`, einschließlich der Liste, welcher Kopf auf welchen Kragen passt (`tools/passt.py`).

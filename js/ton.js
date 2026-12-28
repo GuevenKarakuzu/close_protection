@@ -1,0 +1,56 @@
+// Aufgenommener Ton: Geräusche und Stimmen aus Tonbänken (tools/ton.py), im Raum verteilt. Fehlt eine Aufnahme, klingt der künstliche Ton aus audio.js.
+// Ein Sprecher nach dem anderen: Zeilen warten, bis die vorige gesagt ist. Bei Gefahr fällt man sich ins Wort.
+import { Sound } from './audio.js';
+const bank = new Map(), roh = {}, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+async function hol(n) {
+  const [b, t] = await Promise.all([fetch(`ton/${n}.bin`).then(r => r.ok ? r.arrayBuffer() : null), n === 'klang' ? {} : fetch(`ton/${n}.json`).then(r => r.ok ? r.json() : {})]); if (!b) return null;
+  const l = new DataView(b).getUint32(0, true), I = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))); for (const k in I) bank.set(k, { b, o: 4 + l + I[k][0], l: I[k][1] }); return t;
+}
+const lade = n => roh[n] ??= hol(n).catch(() => null);
+const NAH = { ref: 3.2, roll: 1 }, RAUM = { platz: [.16, 1.5, 2600], gasse: [.2, .8, 3400], drinnen: [.3, 1.6, 3000] };
+export class Ton extends Sound {
+  // Mission wählen: Geräusche gelten überall, Stimmen nur, wo sie aufgenommen sind
+  async mission(id, vertont) { this.id = id; this.txt = null; this.dreh = {}; const [, t] = await Promise.all([lade('klang'), vertont ? lade(id) : null]); if (this.id === id) this.txt = t; this.vor(); }
+  start() {
+    super.start(); const c = this.c; if (!c || this.bus) return; this.dreh = {}; const G = v => { const g = c.createGain(); g.gain.value = v; return g; }, lim = c.createDynamicsCompressor(); lim.threshold.value = -7; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .16; lim.connect(this.g);
+    this.bus = { wort: G(1.5), klang: G(1), welt: G(1), musik: G(1), hall: G(1) }; for (const k in this.bus) if (k !== 'hall') this.bus[k].connect(lim); this.duck = this.bus.welt; this.faltung = c.createConvolver(); this.bus.hall.connect(this.faltung).connect(lim); this.raum('platz'); this.schicht = {}; this.reihe = []; this.redet = null; this.vor();
+  }
+  // Kurze Geräusche vorab entpacken, damit ein Schlag sofort klingt. Stimmen erst, wenn sie gebraucht werden
+  vor() { if (!this.c || this.fertig) return; for (const k of bank.keys()) if (/\.\d$/.test(k)) { this.fertig = 1; this.puffer(k); } }
+  puffer(k) { const q = bank.get(k); if (!q || !this.c) return null; if (q.a) return q.a; q.p ??= this.c.decodeAudioData(q.b.slice(q.o, q.o + q.l)).then(a => { q.a = a; if (!/\.\d$|^[a-z_]+$/.test(k)) { const V = this.alt ??= []; V.push(q); if (V.length > 24) { const w = V.shift(); w.a = w.p = null; } } return a; }, () => null); return q.p; }
+  hat(n) { return bank.has(n + '.0'); }
+  raum(n) { const c = this.c; if (!c || this.rn === n) return; this.rn = n; const [v, s, f] = RAUM[n], N = c.sampleRate * s | 0, b = c.createBuffer(2, N, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let y = 0; const a = 1 - Math.exp(-2 * Math.PI * f / c.sampleRate); for (let i = 0; i < N; i++) { const t = i / N; y += ((Math.random() * 2 - 1) * (1 - t) ** 4 - y) * a; d[i] = y * (i < N * .012 ? i / N / .012 : 1); } for (let i = 1; i < 6; i++) d[(i * (.011 + k * .002) + Math.random() * .004) * c.sampleRate | 0] += .1 / i; } this.faltung.buffer = b; this.bus.hall.gain.setTargetAtTime(v, c.currentTime, .3); }
+  // Ohr auf Höhe der eigenen Figur, Blickrichtung der Kamera
+  ohr(p, yaw) { const l = this.c?.listener; if (!l) return; this.px = p.x; this.pz = p.z; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), t = this.c.currentTime; if (l.positionX) { for (const [k, v] of [['positionX', p.x], ['positionY', 1.6], ['positionZ', p.z], ['forwardX', fx], ['forwardY', 0], ['forwardZ', fz], ['upX', 0], ['upY', 1], ['upZ', 0]]) l[k].setTargetAtTime(v, t, .02); } else { l.setPosition(p.x, 1.6, p.z); l.setOrientation(fx, 0, fz, 0, 1, 0); } for (const q of this.zieht || []) q.p.positionX && (q.p.positionX.setTargetAtTime(q.e.x, t, .05), q.p.positionZ.setTargetAtTime(q.e.z, t, .05)); }
+  // Einen Puffer an einem Ort abspielen. e: Figur, der der Ton folgt
+  spiel(a, bus, o = {}) {
+    const c = this.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + (o.at || 0); s.buffer = a; s.playbackRate.value = o.rate || 1; g.gain.value = o.v ?? 1; s.connect(g); let z = g; const e = o.e || (o.x != null ? o : null);
+    if (e && Math.hypot(e.x - this.px, e.z - this.pz) > .45) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = o.ref || NAH.ref; p.rolloffFactor = o.roll || NAH.roll; if (p.positionX) { p.positionX.value = e.x; p.positionY.value = o.y ?? 1.5; p.positionZ.value = e.z; } else p.setPosition(e.x, o.y ?? 1.5, e.z); const d = Math.hypot(e.x - this.px, e.z - this.pz), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = clamp(19000 - d * 420, 2600, 18000); g.connect(l).connect(p); z = p; if (o.e) { const q = { p, e }; (this.zieht ??= new Set()).add(q); s.onended = () => this.zieht.delete(q); } }
+    z.connect(this.bus[bus]); if (o.hall !== 0) { const h = c.createGain(); h.gain.value = o.hall ?? .5; g.connect(h).connect(this.bus.hall); } s.start(t); return { s, g };
+  }
+  // Geräusch mit Varianten, nie zweimal dieselbe hintereinander. Liefert false, wenn es keine Aufnahme gibt
+  kl(n, o = {}) { if (!this.bus || !this.hat(n)) return false; let N = 0; while (bank.has(n + '.' + N)) N++; const L = this.letzt ??= {}; let i = Math.random() * N | 0; if (N > 1 && i === L[n]) i = (i + 1) % N; L[n] = i; const a = this.puffer(n + '.' + i), f = b => b && this.spiel(b, 'klang', { rate: 1 + (Math.random() - .5) * (o.streu ?? .08), ...o }); a?.then ? a.then(f) : f(a); return true; }
+  // Welche Aufnahme gehört zu dieser Person? Sie behält ihre Stimme
+  stimme(text, w, id = 0) { const L = this.txt?.[text]; if (!L) return null; const P = L.filter(q => !q[0] || q[0] === (w ? 'w' : 'm')), U = P.length ? P : L; return U[Math.abs(id | 0) % U.length][1]; }
+  // Zeile einreihen. zeig() blendet den Untertitel ein, wenn wirklich gesprochen wird
+  sag(o) { if (!this.bus || !o.k) return false; if (o.eil) { this.reihe.length = 0; if (this.redet) { this.redet.g.gain.setTargetAtTime(0, this.c.currentTime, .04); this.redet = null; } } o.t0 = this.c.currentTime; this.reihe.push(o); this.puffer(o.k); return true; }
+  get spricht() { return !!(this.bus && (this.redet && this.c.currentTime < this.redet.bis || this.reihe.length)); }
+  stumm() { if (!this.bus) return; this.reihe.length = 0; if (this.redet) { try { this.redet.s.stop(); } catch { } this.redet = null; } }
+  sprich() {
+    const t = this.c.currentTime; if (this.redet && t > this.redet.bis) this.redet = null; const o = this.reihe[0]; this.bus.welt.gain.setTargetAtTime(this.redet ? .55 : 1, t, this.redet ? .12 : .5); this.bus.musik.gain.setTargetAtTime(this.redet ? .6 : 1, t, .3);
+    if (!o || this.redet) return; const a = this.puffer(o.k); if (a?.then) return; this.reihe.shift(); if (t - o.t0 > (o.warte ?? 6)) return; if (!a) return o.zeig(4.2); this.redet = { ...this.spiel(a, 'wort', { e: o.e, ref: o.ref || 4.5, roll: .8, hall: o.hall ?? .35, rate: o.rate }), bis: t + a.duration + .12 }; o.zeig(Math.max(3, a.duration + 1.1));
+  }
+  // Dauerschichten (Straße, Leute, Gasse, Publikum, Musik) mit weicher Naht
+  lage(n, v, bus = 'welt', zeit = .8) { let q = this.schicht[n]; if (!q) { if (v < .004 || !bank.has(n)) return; q = this.schicht[n] = { g: this.c.createGain(), n: 0 }; q.g.gain.value = 0; q.g.connect(this.bus[bus]); const los = a => { if (!a || this.schicht[n] !== q) return; const F = Math.min(2, a.duration / 5), c = this.c, runde = (t, o) => { if (this.schicht[n] !== q) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = a; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + F); g.gain.setValueAtTime(1, t + a.duration - o - F); g.gain.linearRampToValueAtTime(0, t + a.duration - o); s.connect(g).connect(q.g); s.start(t, o); q.s = s; q.naht = t + a.duration - o - F; q.runde = runde; }; runde(c.currentTime + .02, bus === 'welt' ? Math.random() * a.duration * .5 : 0); }; const a = this.puffer(n); a?.then ? a.then(los) : los(a); } if (q.naht && this.c.currentTime > q.naht - .6) { const t = q.naht; q.naht = 0; q.runde(Math.max(t, this.c.currentTime), 0); } q.g.gain.setTargetAtTime(v, this.c.currentTime, zeit); }
+  stopAmb() { super.stopAmb(); if (!this.bus) return; this.stumm(); for (const k in this.schicht) { const q = this.schicht[k]; q.g.gain.setTargetAtTime(0, this.c.currentTime, .15); setTimeout(() => { try { q.s?.stop(); } catch { } q.g.disconnect(); }, 900); } this.schicht = {}; }
+  // Altstadt: Grundton der Straße, Stimmen je nach Betrieb, enge Gassen still und hallig, dazu einzelne Klänge aus der Umgebung. Anspannung nimmt alles zurück
+  stadt(sim, dt, o) {
+    if (!this.bus || !bank.has('stadt')) return false; const p = sim.player, still = 1 - (o.angst || 0) * .78, aus = sim.over ? .4 : 1; let n = 0; for (const e of sim.ents) if (e.role === 'civ' && !e.off) n += 1 / (1 + ((e.x - p.x) ** 2 + (e.z - p.z) ** 2) * .012); const eng = this.eng2 = (this.eng2 || 0) + (((o.eng ? 1 : 0) - (this.eng2 || 0)) * Math.min(1, dt * .8)); if (this.crowdG) { this.crowdG.gain.value = 0; this.crowdG2.gain.value = 0; }
+    this.raum(eng > .5 ? 'gasse' : 'platz'); this.lage('stadt', (.9 - eng * .55) * still * aus); this.lage('leute', clamp(n * .13, .08, .95) * (1 - eng * .75) * still * aus); this.lage('gasse', eng * .9 * aus); const P = o.publikum; if (P) { const d = Math.hypot(P.x - p.x, P.z - p.z); this.lage('publikum', clamp(1.15 - d / 42, 0, 1) ** 1.6 * still * aus); }
+    this.lage('m_lauer', sim.over || o.kampf ? 0 : clamp((o.angst || 0) * 1.25 - .12, 0, .85), 'musik', 1.4); this.lage('m_kampf', o.kampf && !sim.over ? .8 : 0, 'musik', o.kampf ? .25 : 1.6);
+    this.naechst = (this.naechst ?? 5) - dt * (o.angst > .5 ? .35 : 1); if (this.naechst < 0 && !sim.over) { this.naechst = 5 + Math.random() * 9; const L = eng > .5 ? ['tauben', 'tauben', 'hund', 'rollladen', 'moped'] : ['fahrrad', 'cafe', 'cafe', 'tauben', 'hund', 'koffer', 'ladentuer', 'ladentuer', 'kinder', 'rollladen', 'moped', 'glocke'], w = Math.random() * 6.28, r = 9 + Math.random() * 16; let k = L[Math.random() * L.length | 0]; if (k === this.zuletzt) k = 'cafe'; this.zuletzt = k; this.kl(k, { x: p.x + Math.sin(w) * r, z: p.z + Math.cos(w) * r, ref: 9, v: k === 'glocke' ? 1.1 : .9, hall: .7 }); }
+    // Im Vorbeigehen ein Satz aus einem fremden Gespräch
+    this.neben = o.kampf ? 16 : (this.neben ?? 9) - dt; if (this.neben < 0 && this.txt && !this.redet && !this.reihe.length && !(o.angst > .3) && !sim.over && !o.kampf && !sim.scene) { const e = sim.ents.filter(e => e.role === 'civ' && !e.fan && !e.crew && !e.bys && !e.lage && !e.said2 && Math.hypot(e.x - p.x, e.z - p.z) < 6.5)[0]; this.neben = 1.5; if (e && o.neben) { e.said2 = 1; const L = o.neben.filter(t => this.txt[t] && !this.dreh[t]), w = o.frau(e), M = L.filter(t => this.txt[t].some(q => q[0] === (w ? 'w' : 'm'))), t = M[Math.random() * M.length | 0]; if (t) { this.dreh[t] = 1; this.neben = 14 + Math.random() * 12; const k = this.stimme(t, w, e.id), a = this.puffer(k), f = b => b && this.spiel(b, 'welt', { e, v: 1.1, ref: 2.4, roll: 1.25, hall: .4 }); a?.then ? a.then(f) : f(a); } } }
+    return true;
+  }
+}

@@ -221,6 +221,8 @@ export const MISSIONS = {
 };
 // Worte der Leute und die Antworten darauf
 // Was Fremde in den Lagen sagen, für alle Klienten gleich
+// Was man im Vorbeigehen aufschnappt. Hat nichts mit dem Auftrag zu tun
+export const NEBENBEI = ['Und dann sagt der zu mir, das Ersatzteil kommt erst im März. Im März!', 'Nein, die Brötchen waren wirklich noch warm.', 'Ich bin gleich da. Zwei Minuten. Ja, wirklich.', 'Hast du die Nachbarin gesehen? Die hat schon wieder eine neue Katze.', 'Also ich nehme immer den mit Hafermilch.', 'Ach komm, das hat er nie gesagt!', 'Der Zug hatte vierzig Minuten Verspätung. Vierzig!', 'Weißt du noch, wie der Laden früher hieß?', 'Wir könnten am Sonntag zu deiner Mutter fahren.', 'Mein Rücken, sag ich dir. Das Wetter schlägt um.', 'Ist morgen nicht dieser Boxkampf in der Halle?', 'Ruf mich zurück, wenn du das hier hörst.'];
 export const STREET = {
   runner: ['Halt! Warten! Mein Bus!', 'Vorsicht, ich muss durch!'], way: ['Entschuldigung, wo geht es zum Rathaus?', 'Verzeihung, kennen Sie sich hier aus?'], group: ['Einmal ist keinmal! Prost, Tobi!', 'Platz da, der Bräutigam kommt!'], van: ['Moment noch, ich lade gerade ab!', 'Geht gleich weiter, zwei Kisten noch!'], vanfree: ['So, jetzt passt es. Danke!', 'Fertig. Ihr könnt durch.'],
   answer: { runner: 'Mein Bus! Lassen Sie mich!', gift: 'Schade. Dann eben nicht.', way: 'Ah, am Markt links. Danke!', shadow: 'Ich? Ich wohne hier vorne.', hand: 'Ich wollte nur ein Bild machen.' }, ask: { runner: 'Langsam! Hier lang, bitte.', gift: 'Danke, wir nehmen nichts an.', way: 'Am Markt links, dann sehen Sie es.', shadow: 'Kann ich Ihnen helfen?', hand: 'Hände bitte so, dass ich sie sehe.' },
@@ -253,6 +255,7 @@ export const TALK = {
     calm: ['Lasst gut sein, Jungs. Samstag könnt ihr pfeifen, so viel ihr wollt.', 'Er kämpft morgen, nicht heute. Schönen Tag noch.'], calmed: ['Schon gut. Wir sehen uns am Ring.', 'Pff. Glück gehabt.'], pull: ['Ja, ja. Ich komm ja schon.', 'Okay. Aber merk dir sein Gesicht.'], deny: ['Entspann dich mal.', 'Du bist nicht mein Trainer.', 'Gleich.'],
     weigh: { hello: ['Sprecher', 'Meine Damen und Herren: Kevin „The Hammer“ Brandt!'], kilo: ['Sprecher', '69 Komma 8 Kilo. Das Limit ist gehalten!'], boo: ['Novak-Fan', 'Buh! Leg noch die große Klappe dazu, dann passt es nicht mehr!'], boast: ['Kevin', 'Sagt Novak, er soll ein Kissen mitbringen!'] }, fist: ['Aua. Verdammt, meine Hand!', 'Der hat angefangen!'],
     msg: ['Schau mal, was der schreibt: „Hübsche Jacke, Hammer.“', '„Dreh dich nicht um.“ Wer hat meine Nummer?'], given: ['Ein Energydrink, schon offen. Den trinke ich lieber nicht.', 'Selbst gemixt. Willst du mal probieren?'], gift: ['Hammer! Ich hab was für dich!', 'Für den Champ! Selbst gemacht!'],
+    att: ['Samstag fällt aus, Hammer!', 'Deine Hand, Brandt. Mehr will ich nicht.', 'Schönen Gruß aus dem Wettbüro!'],
   },
   dieter: {
     call: { gripe: ['Chef! Mein Lohn von letztem Monat fehlt!', 'Herr Hallmann! So geht das nicht weiter!'], chat: ['Chef, kurze Frage zur Decke!', 'Herr Hallmann, haben Sie eine Minute?'], photo: ['Chef!'] },
