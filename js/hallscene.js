@@ -1,6 +1,6 @@
 // Optik der Kampfnacht: Halle mit Ring und Publikum, Parkplatz bei Nacht. Maße stehen in hallmap.js.
 import * as THREE from 'three';
-import { surface, groundMat, std } from './materials.js'; import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js'; import { plate, bx, mesh, sign, text } from './arena.js'; import { carGeo } from './cars.js'; import { Rig } from './actors.js'; import { rng } from './world.js';
+import { surface, groundMat, std } from './materials.js'; import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js'; import { plate, bx, mesh, sign, text } from './arena.js'; import { carGeo } from './cars.js'; import { Masse } from './masse.js'; import { rng } from './world.js';
 import { HALLR, RING, WALLS, STANDS, FURN, LOT, PARK } from './hallmap.js'; import { BOUT } from './night.js';
 const V = THREE.Vector3, E = Math.PI / 2, TOP = 7, INK = '#1c1d22', IVORY = '#f4f1ea', FONT = 'Archivo, Arial, sans-serif', damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 // Quader mit Textur in Metern
@@ -8,28 +8,8 @@ export const slab = (w, h, d, x, y, z, c = 0xffffff, s = .4) => { const g = bx(w
 export const rod = (a, b, r, c, n = 8) => { const p = new V(...a), q = new V(...b), g = new THREE.CylinderGeometry(r, r, p.distanceTo(q), n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), q.clone().sub(p).normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2), k = new THREE.Color(c), m = g.attributes.position.count, A = new Float32Array(m * 3); for (let i = 0; i < m; i++) A.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(A, 3)); return g; };
 
 // ---------- Publikum ----------
-// Eine Figur in fester Haltung zu starren Netzen backen, je Material eines
-export function bake(id, act, cell, n = 50) {
-  const r = new Rig(id), out = {}, v = new V(); r.place(0, 0, 0); for (let i = 0; i < n; i++) r.update(.05, { speed: 0, act, near: false }); r.root.updateMatrixWorld(true);
-  r.body.traverse(o => {
-    if (!o.isSkinnedMesh) return; const n = o.geometry.attributes.position.count, U = o.geometry.attributes.uv, P = [], uv = [], at = new Int32Array(n), key = {}, I = o.geometry.index.array, ix = [];
-    for (let i = 0; i < n; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const a = U.getX(i), b = U.getY(i), k = cell ? [v.x / cell, v.y / cell, v.z / cell, a * 7, b * 7].map(Math.round).join() : i; if (key[k] === undefined) { key[k] = P.length / 3; P.push(v.x, v.y, v.z); uv.push(a, b); } at[i] = key[k]; }
-    for (let i = 0; i < I.length; i += 3) { const a = at[I[i]], b = at[I[i + 1]], c = at[I[i + 2]]; if (a !== b && b !== c && a !== c) ix.push(a, b, c); }
-    // Weiche Normalen auch über Texturnähte hinweg
-    const N = {}, W = [], a = new V(), b = new V(), c = new V(); for (let i = 0; i < P.length; i += 3) W.push([P[i], P[i + 1], P[i + 2]].map(q => Math.round(q / (cell || .002))).join()); for (let i = 0; i < ix.length; i += 3) { a.fromArray(P, ix[i] * 3); b.fromArray(P, ix[i + 1] * 3).sub(a); c.fromArray(P, ix[i + 2] * 3).sub(a); b.cross(c); for (let j = 0; j < 3; j++) (N[W[ix[i + j]]] ??= new V()).add(b); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(W.flatMap(k => { const q = N[k] ? N[k].clone().normalize() : v.set(0, 1, 0); return [q.x, q.y, q.z]; }), 3)); g.setIndex(ix); out[o.userData.part + o.id] = [g, o.material];
-  }); return Object.values(out);
-}
-const FANS = ['Male_Adult_05', 'Female_Adult_01', 'Male_Adult_12', 'Male_Adult_08', 'Female_Adult_05', 'Business_Male_04', 'Male_Adult_13', 'Female_Adult_08'];
-export const FANS_N = FANS.length, uC = { cheer: { value: 0 }, t: { value: 0 } };
-// Jeder Platz entscheidet über seinen Zufallswert, ob er sitzt oder jubelnd aufspringt
-const fanMat = (m, up) => { const o = new THREE.MeshStandardMaterial({ map: m.map, alphaTest: m.alphaTest, roughness: .85 }); o.onBeforeCompile = s => { s.uniforms.uCheer = uC.cheer; s.uniforms.uT = uC.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uCheer,uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
-  { float h=fract(sin(dot(instanceMatrix[3].xz,vec2(12.99,78.23)))*43758.55), on=step(h,uCheer); transformed*=${up ? 'on' : '1.-on'}; ${up ? 'transformed.y+=abs(sin(uT*(5.+h*3.)+h*40.))*.09;' : 'transformed.x+=sin(uT*(.7+h)+h*40.)*.025*smoothstep(.5,1.4,position.y); transformed.z+=sin(uT*(.5+h*.6)+h*70.)*.03*smoothstep(.5,1.4,position.y);'} }`); }; o.customProgramCacheKey = () => 'fan' + !!up; return o; };
-export function seats() { const R = rng(41), L = []; for (const [x0, z0, x1, z1, d] of STANDS) { const ns = d === 's' || d === 'n', W = ns ? x1 - x0 : z1 - z0, D = ns ? z1 - z0 : x1 - x0, rows = Math.floor(D / .98), n = Math.floor((W - .3) / .63), yaw = { s: Math.PI, n: 0, w: E, e: -E }[d]; for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { if (ns && i % 13 === 12) continue; const u = (i + .5) * W / n, k = .55 + r * .98, x = ns ? x0 + u : d === 'w' ? x0 + k : x1 - k, z = ns ? d === 's' ? z1 - k : z0 + k : z0 + u; L.push({ x, z, y: ns ? r * .42 : 0, yaw, r, who: R() < .9 ? R.int(0, FANS.length - 1) : -1, s: R.range(.95, 1.04), c: R.range(.72, 1.1), j: R.range(-.12, .12) }); } } return L; }
-export function crowd(root, L, steht) {
-  const o = new THREE.Object3D(), c = new THREE.Color(), ups = []; FANS.forEach((id, w) => { for (const near of [1, 0]) { const Q = L.filter(q => q.who === w && (q.r < 1) === !!near); if (!Q.length) continue; for (const up of [0, 1]) for (const [g, m] of bake(id, up ? id.includes('Female') ? 'f_cheer_01' : 'm_cheer_01' : steht ? '_idle_neutral_01' : '_sit_chair_idle_neutral_01', near ? 0 : .026)) {
-    const I = new THREE.InstancedMesh(g, fanMat(m, up), Q.length); Q.forEach((q, i) => { o.position.set(q.x, q.y, q.z); o.rotation.y = q.yaw + q.j; o.scale.setScalar(q.s); o.updateMatrix(); I.setMatrixAt(i, o.matrix); I.setColorAt(i, c.setScalar(q.c)); }); I.receiveShadow = true; root.add(I); if (up) ups.push(I); } } }); return ups;
-}
+export const uC = { cheer: { value: 0 }, t: { value: 0 } };
+export function seats() { const R = rng(41), L = []; for (const [x0, z0, x1, z1, d] of STANDS) { const ns = d === 's' || d === 'n', W = ns ? x1 - x0 : z1 - z0, D = ns ? z1 - z0 : x1 - x0, rows = Math.floor(D / .98), n = Math.floor((W - .3) / .63), yaw = { s: Math.PI, n: 0, w: E, e: -E }[d]; for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { if (ns && i % 13 === 12) continue; const u = (i + .5) * W / n, k = .55 + r * .98, x = ns ? x0 + u : d === 'w' ? x0 + k : x1 - k, z = ns ? d === 's' ? z1 - k : z0 + k : z0 + u; L.push({ x, z, y: ns ? r * .42 : 0, yaw, r, who: R() < .92, j: R.range(-.12, .12) }); } } return L; }
 
 // ---------- Halle ----------
 function arena(mats) {
@@ -59,7 +39,7 @@ function arena(mats) {
   // Ränge: Stufen und Klappstühle
   const L0 = seats(), ch = []; for (const [x0, z0, x1, z1, d] of STANDS) if (d === 's' || d === 'n') { const n = Math.floor((z1 - z0) / .98); for (let i = 1; i < n + 1; i++) { const w = Math.min(.98, z1 - z0 - i * .98); if (w > .05) add('dark', bx(x1 - x0, .42 * i, i === n ? w : .98, (x0 + x1) / 2, .21 * i, d === 's' ? z1 - i * .98 - w / 2 : z0 + i * .98 + w / 2, 0x26282f), bx(x1 - x0, .02, .05, (x0 + x1) / 2, .42 * i, d === 's' ? z1 - i * .98 - .02 : z0 + i * .98 + .02, 0x8a8468)); } }
   { const C2 = mergeGeometries([bx(.44, .035, .4, 0, .375, -.04, 0xffffff), bx(.44, .42, .03, 0, .66, .2, 0xffffff), ...[-1, 1].flatMap(s => [bx(.025, .36, .025, s * .19, .18, -.2, 0x9a9ea6), bx(.025, .66, .025, s * .19, .33, .19, 0x9a9ea6)])]), I = new THREE.InstancedMesh(C2, std({ roughness: .6 }), L0.length), o = new THREE.Object3D(), c = new THREE.Color(); L0.forEach((q, i) => { o.position.set(q.x, q.y, q.z); o.rotation.y = q.yaw; o.updateMatrix(); I.setMatrixAt(i, o.matrix); I.setColorAt(i, c.set(q.r % 2 ? 0x24324a : 0x5a1822)); }); I.receiveShadow = true; g.add(I); ch.push(I); }
-  const ups = crowd(g, L0);
+  const masse = new Masse(g, { seed: 41, r: HALLR, sitze: L0.filter(q => q.who).map(q => ({ x: q.x, z: q.z, y: q.y, yaw: q.yaw + q.j })) });
   // Banner
   const ban = (w, h, x, yy, z, ry, a, b, c1, c2) => g.add(sign(plate(1024, 1024 * h / w | 0, (c, W, H) => { const q = c.createLinearGradient(0, 0, W, H); q.addColorStop(0, c1); q.addColorStop(1, c2); c.fillStyle = q; c.fillRect(0, 0, W, H); text(c, a, W / 2, b ? H * .4 : H / 2, W - 90, `900 ${H * .4 | 0}px ${FONT}`, '#fff'); if (b) text(c, b, W / 2, H * .78, W - 90, `700 ${H * .17 | 0}px ${FONT}`, '#ecd29a'); }), w, h, x, yy, z, ry, { emissive: 0x30303a, emissiveIntensity: .3 }));
   ban(5.4, 1.7, -11, 5.6, Z0 + .62, 0, 'BRANDT', 'THE HAMMER', '#8e1f2f', '#2a0f16'); ban(5.4, 1.7, 3, 5.6, Z0 + .62, 0, 'NOVAK', 'DER EISBÄR', '#1d3a5c', '#0f1826'); ban(5.4, 1.7, -11, 5.6, Z1 - .62, Math.PI, 'NOVAK', 'DER EISBÄR', '#1d3a5c', '#0f1826'); ban(5.4, 1.7, 3, 5.6, Z1 - .62, Math.PI, 'BRANDT', 'THE HAMMER', '#8e1f2f', '#2a0f16'); ban(5, 1.2, 11.48, 4.6, -40, -E, 'KAMPFNACHT', '', '#23303a', '#1c1d22'); ban(5, 1.2, -19.98, 4.6, -40, E, 'KAMPFNACHT', '', '#23303a', '#1c1d22');
@@ -78,7 +58,7 @@ function arena(mats) {
   for (let i = 0; i < 9; i++) { const z = -44.4 + (i + .5) * 8.8 / 9; add('gloss', bx(lock.hw * 2, 1.95, .94, lock.x, 1, z, 0x3f5f73)); add('dark', bx(.02, 1.85, .02, lock.x + .31, 1, z - .47, 0x1c2a34), bx(.03, .12, .03, lock.x + .32, 1.1, z + .32, 0xb9bdc2)); for (let k = 0; k < 3; k++) add('dark', bx(.012, .02, .4, lock.x + .305, 1.6 + k * .06, z, 0x1c2a34)); }
   add('dark', bx(bank.hw * 2, .1, bank.hd * 2, bank.x, .78, bank.z, 0x7a1a28)); for (const i of [-1, 1]) for (const j of [-1, 1]) add('gloss', bx(.05, .73, .05, bank.x + i * 1.05, .37, bank.z + j * .32, 0xb9bdc2)); add('dark', bx(.5, .06, .3, bank.x + .6, .86, bank.z, 0xf4f1ea), bx(2.6, 1.1, .03, -23, 1.65, -45.48, 0x8fa6ae), bx(2.7, .05, .06, -23, 2.22, -45.46, 0xb9bdc2)); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1), new THREE.MeshStandardMaterial({ color: 0xc9d6da, metalness: 1, roughness: .06 })); m.position.set(-23, 1.65, -45.455); g.add(m); }
   for (const [x, z, w, d] of [[-26.4, -40, 2.4, .2], [-26.4, -42.6, 2.4, .2], [17, -38, .2, 2.4], [17, -45, .2, 2.4], [17, -33, .2, 2.4]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .05, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.1, 2.8) })); m.position.set(x, x < 0 ? 3.17 : 3.37, z); g.add(m); }
-  for (const k in L) { const m = new THREE.Mesh(mergeGeometries(L[k].map(q => q.index ? q.toNonIndexed() : q)), mats[k]); m.castShadow = k !== 'wall' && k !== 'ceil'; m.receiveShadow = true; g.add(m); } return { g, ups, score, floors };
+  for (const k in L) { const m = new THREE.Mesh(mergeGeometries(L[k].map(q => q.index ? q.toNonIndexed() : q)), mats[k]); m.castShadow = k !== 'wall' && k !== 'ceil'; m.receiveShadow = true; g.add(m); } return { g, masse, score, floors };
 }
 
 // ---------- Parkplatz ----------
@@ -101,10 +81,10 @@ const HL = [[17, 3, -43.5, 0xffecd2, 17, 13], [17, 3, -36, 0xffecd2, 14, 13], [-
 export async function buildNight(town) {
   const mats = { wall: surface('painted_plaster_wall', { grime: .15, gain: 1.5, normal: .35 }), dark: std({ roughness: .75 }), ceil: std({ roughness: .9 }), gloss: std({ roughness: .3, metalness: .25 }), brick: surface('white_sandstone_bricks', { grime: .6 }), trim: std({ roughness: .8 }), line: std({ roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) }, A = arena(mats), P = park(mats), pool = new THREE.Group(), pts = HL.map(() => { const l = new THREE.PointLight(0xffffff, 0, 14, 1.7); pool.add(l); return l; }), spot = new THREE.SpotLight(0xe8f0ff, 0, 34, .62, .5, 1.3); pool.add(spot, spot.target); pool.visible = false; const street = town.userData.by.lamp.filter(p => p.z < 11), S = {
     hall: A.g, lot: P.g, pool, grounds: [P.gr, ...A.floors], kind: sim => sim.inside ? 'hall' : sim.late ? 'night' : 'evening', cheer: 0,
-    frame(sim, dt, st) {
+    frame(sim, dt, st, view) {
       const p = sim.player, s = sim.scene, D = sim.dark; uC.t.value = st.t;
       if (sim.inside) {
-        HL.forEach(([x, y, z, c, i, d], k) => { const l = pts[k]; l.position.set(x, y, z); l.color.set(c); l.distance = d; l.intensity = i; l.key = null; }); spot.intensity = 0; const b = s?.k === 'bout' ? s : null; S.cheer = damp(S.cheer, b?.cheer && b.t < BOUT.end - 3 ? .62 : b && (b.t < 6 || b.t > BOUT.down && b.t < BOUT.down + 6) ? .2 : 0, b?.cheer ? 6 : 2, dt); uC.cheer.value = S.cheer < .015 ? 0 : S.cheer; for (const o of A.ups) o.visible = S.cheer > .015;
+        HL.forEach(([x, y, z, c, i, d], k) => { const l = pts[k]; l.position.set(x, y, z); l.color.set(c); l.distance = d; l.intensity = i; l.key = null; }); spot.intensity = 0; const b = s?.k === 'bout' ? s : null; S.cheer = damp(S.cheer, b?.cheer && b.t < BOUT.end - 3 ? .62 : b && (b.t < 6 || b.t > BOUT.down && b.t < BOUT.down + 6) ? .2 : 0, b?.cheer ? 6 : 2, dt); uC.cheer.value = S.cheer < .015 ? 0 : S.cheer; A.masse.welle = S.cheer; A.masse.frame(sim, dt, view.cam);
         if (b) { const i = BOUT.rounds.findIndex(q => b.t < q[1]), R = BOUT.rounds[i], n = R && b.t >= R[0] ? Math.ceil((R[1] - b.t) * 180 / (R[1] - R[0])) : null; b.t >= BOUT.ko ? A.score('Sieg durch K. o.', 'BRANDT') : n != null ? A.score(`Runde ${i + 1}`, `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`) : A.score(b.t < BOUT.rounds[0][0] ? 'Kampfnacht' : 'Pause', `Runde ${i + 1}`); } else A.score('Kampfnacht', '20:00'); return;
       }
       if (!sim.late) { for (const l of pts) l.intensity = 0; spot.intensity = 0; lampsOff(); return; }

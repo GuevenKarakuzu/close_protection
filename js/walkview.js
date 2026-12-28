@@ -61,6 +61,8 @@ export class WalkView {
       const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), rx = -fz, rz = fx, hand = (s, f, side, h, w) => r.reach(s, U.set(e.x + fx * f + rx * side, h, e.z + fz * f + rz * side), w);
       if (e === p) { r.arm[1] = damp(r.arm[1], sim.shield ? 1 : 0, 10, dt); if (r.arm[1] > .02) { hand('R', .42, .42, 1.32, r.arm[1]); hand('L', .42, -.42, 1.32, r.arm[1]); } if (!title) this.gearFrame(sim, r, p, dt); else for (const o of Object.values(this.held)) o.visible = false;
         const head = !title && (o.fp || this.cd < .95), all = !title && !o.fp && this.cd < .95; if (!r.meshes) { r.meshes = []; r.root.traverse(q => q.isMesh && r.meshes.push(q)); } for (const m of r.meshes) { m.userData.mat ??= m.material; m.material = all || head && r.headMeshes.includes(m) ? GHOST : m.userData.mat; } }
+      // Schützling reißt die Hände hoch, Team schiebt mit gestreckten Armen
+      if (e === v) { r.arm[0] = damp(r.arm[0], sim.schreck > 0 && !down ? 1 : 0, 12, dt); if (r.arm[0] > .02) { const h = sim.duckt ? 1.0 : 1.6; hand('R', .2, .13, h, r.arm[0]); hand('L', .2, -.13, h - .03, r.arm[0]); } } if (e.role === 'ally') { r.arm[0] = damp(r.arm[0], e.schieb > 0 ? 1 : 0, 10, dt); if (r.arm[0] > .02) { hand('R', .62, .2, 1.3, r.arm[0]); hand('L', .62, -.2, 1.3, r.arm[0]); } }
       if (e.role === 'foe') { r.arm[0] = damp(r.arm[0], e.grab && e.state === 'rush' && !e.stag ? 1 : 0, 10, dt); if (r.arm[0] > .02) { hand('R', .6, .14, 1.36, r.arm[0]); hand('L', .6, -.14, 1.3, r.arm[0]); } }
       if (e === p || e === v) { const q = Math.floor(r.ph * 2); if (r.sp !== q && e.spd > .4) this.steps.push({ x: e.x, z: e.z, v: e === p ? e.spd : e.spd * .35, vip: e === v }); r.sp = q; }
     }

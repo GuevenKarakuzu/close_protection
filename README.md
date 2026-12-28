@@ -97,6 +97,8 @@ Gamepad und Touch werden unterstützt.
 - `js/orte.js`, `js/ortscene.js` die Schauplätze dazu: Grundriss und Ansicht
 - `js/einrichtung.js` zusätzliche Möbel und Leute je Schauplatz, geprüft mit `node test/einrichtung.mjs` (Wege und Ausgänge frei)
 - `js/masse.js` Menge: Publikum, Tanzende und Sitzende mit eigenen Bewegungen, Flucht zu den Ausgängen bei Panik
+- `js/truppe.js` Angst der Schutzperson und Teambefehle über Headset (5 voraus, 6 Weg frei oder Person im Blick wegbringen, 7 abschirmen), geprüft mit `node test/team.mjs`
+- `js/gefaehrt.js` Löschfahrzeug, Yachten, Boote, Segler, Flugzeug, Bagger, Radlader, Drohne
 - `js/actors.js` Figuren, Mocap-Überblendung, Arm-IK
 - `tools/` Aufbereitung der Quelldaten zu `assets/`
 

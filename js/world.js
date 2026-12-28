@@ -163,7 +163,8 @@ export class Nav {
   free(x, z) { return this.g[this.cell(x, z)] === 0; }
   freeCell(x, z) {
     if (this.free(x, z)) return this.cell(x, z);
-    for (const klar of this.out.frei ? [1, 0] : [0]) for (let r = 1; r < 9; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && x + i > BOUNDS.x0 && x + i < BOUNDS.x1 && z + j > BOUNDS.z0 && z + j < BOUNDS.z1 && this.free(x + i, z + j) && (!klar || this.sight(x, z, x + i, z + j))) return this.cell(x + i, z + j);
+    // Zuerst eine Zelle auf derselben Seite, auch niedrige Absperrungen trennen
+    for (const klar of this.out.frei ? [2, 1, 0] : [2, 0]) for (let r = 1; r < (klar > 1 ? 4 : 9); r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && x + i > BOUNDS.x0 && x + i < BOUNDS.x1 && z + j > BOUNDS.z0 && z + j < BOUNDS.z1 && this.free(x + i, z + j) && (!klar || (klar > 1 ? !this.near(x, z).some(q => segRect(x, z, x + i, z + j, q)) && !this.near(x + i, z + j).some(q => segRect(x, z, x + i, z + j, q)) : this.sight(x, z, x + i, z + j)))) return this.cell(x + i, z + j);
     return this.cell(x, z);
   }
   walkLine(ax, az, bx, bz) {

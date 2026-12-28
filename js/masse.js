@@ -68,7 +68,7 @@ export class Masse {
   fluchtziele(nav, m) { if (this.o.raus) return this.o.raus; const L = []; for (let i = 0; i < 16; i++) { const w = i / 16 * 6.28; for (const r of [46, 38, 30]) { const x = m.x + Math.sin(w) * r, z = m.z + Math.cos(w) * r; if (nav.free(x, z)) { L.push({ x, z }); break; } } } return L; }
   frame(sim, dt, cam) {
     const L = this.L, nav = sim.nav, v = sim.vip, R = this.R; if (this.sim !== sim) { this.sim = sim; this.reset(); this.war = 0; } if (!L.length) return; this.t = (this.t || 0) + dt; dt = Math.min(dt, .1);
-    const panik = !!sim.panik, feuer = sim.feuer?.length || 0, laut = sim.alarm > .5, jubel = sim.scene?.cheer || sim.jubel, ort = feuer ? sim.feuer[0] : v;
+    const panik = !!sim.panik, feuer = sim.feuer?.length || 0, laut = sim.alarm > .5, welle = this.welle ?? (sim.scene?.cheer || sim.jubel ? 1 : 0), jubel = welle > .1, ort = feuer ? sim.feuer[0] : v;
     if (panik && (!this.feld || this.fn !== feuer || this.t - this.ft > 4)) { const m = this.L[L.length >> 1]; this.feld = this.wege(nav, this.fluchtziele(nav, { x: m.hx, z: m.hz }), { x: m.hx, z: m.hz }); this.fn = feuer; this.ft = this.t; }
     if (panik && !this.war) for (const a of L) { const d = Math.hypot(a.x - ort.x, a.z - ort.z); a.bleibt = sim.raus ? 0 : R() < .3; a.schreck = .15 + d * .05 + R() * 1.1; } this.war = panik;
     if (laut) this.unruhe = 5; else this.unruhe = Math.max(0, (this.unruhe || 0) - dt);
@@ -87,7 +87,7 @@ export class Masse {
       if (a.gafft && !sim.black) { a.gafft = 0; a.wart = R.range(0, 3); if (a.art !== 'sitz' && Math.hypot(a.x - a.hx, a.z - a.hz) > .4) { a.st = 'heim'; a.pfad = [{ x: a.hx, z: a.hz }]; } }
       if (sim.black && a.art !== 'sitz') { if (!a.gafft) { a.gafft = 1; this.act(a, a.r < .55 ? 'tipp' : 'schau'); } continue; }
       // Ovation: ein Teil steht auf
-      if (a.art === 'sitz') { const auf = jubel && a.r < .55 && (this.auf = 1); if (auf && a.k === 'sitz') { if ((a.da += dt) > a.r * 3) { this.act(a, a.r < .4 ? 'klatsch' : 'jubel'); a.x = a.hx - Math.sin(a.hw) * .3; a.z = a.hz - Math.cos(a.hw) * .3; } } else if (!jubel && a.k !== 'sitz' && (a.da -= dt * 2) < -a.r * 2) { a.da = 0; this.act(a, 'sitz'); a.x = a.hx; a.z = a.hz; } continue; }
+      if (a.art === 'sitz') { const auf = jubel && a.r < Math.min(.62, welle); if (auf && a.k === 'sitz') { if ((a.da += dt) > a.r * 3) { this.act(a, a.r < .4 ? 'klatsch' : 'jubel'); a.x = a.hx - Math.sin(a.hw) * .3; a.z = a.hz - Math.cos(a.hw) * .3; } } else if (!jubel && a.k !== 'sitz' && (a.da -= dt * 2) < -a.r * 2) { a.da = 0; this.act(a, 'sitz'); a.x = a.hx; a.z = a.hz; } continue; }
       if (a.wart < 0) { a.wart = R.range(3.5, 13); const r = R(); if (jubel && r < .8) { this.act(a, r < .5 ? 'jubel' : 'klatsch'); a.wart = R.range(2, 5); } else if (r < .13 && fort < L.length * .08 && this.los(a, nav)) fort++; else if (r < .4 && !a.gr) { const w = R() * 6.28, d = R.range(.25, .6), x = a.x + Math.sin(w) * d, z = a.z + Math.cos(w) * d; if (Math.hypot(x - a.hx, z - a.hz) < .7 && !this.voll(a, x, z)) { a.st = 'heim'; a.kurz = 1; a.pfad = [{ x, z }]; } } else this.act(a, this.wahl(a)); }
       a.yaw += clamp(angDiff(a.hw + Math.sin(this.t * (.25 + a.r * .3) + a.r * 40) * (a.art === 'tanz' ? .5 : .2), a.yaw), -1.6 * dt, 1.6 * dt);
     }
