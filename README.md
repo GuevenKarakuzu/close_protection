@@ -101,6 +101,7 @@ Gamepad und Touch werden unterstützt.
 - `js/stufe2.js` bis `js/stufe6.js` diese Aufträge als Daten, `js/leute.js` ihre Klienten
 - `js/orte.js`, `js/ortscene.js` die Schauplätze dazu: Grundriss und Ansicht
 - `js/einrichtung.js` zusätzliche Möbel und Leute je Schauplatz, geprüft mit `node test/einrichtung.mjs` (Wege und Ausgänge frei)
+- `test/koepfe.cjs` misst, ob jeder getauschte Kopf in allen Haltungen auf seinem Körper sitzt
 - `js/masse.js` Menge: Publikum, Tanzende und Sitzende mit eigenen Bewegungen, Flucht zu den Ausgängen bei Panik
 - `js/truppe.js` Angst der Schutzperson und Teambefehle über Headset (5 voraus, 6 Weg frei oder Person im Blick wegbringen, 7 abschirmen), geprüft mit `node test/team.mjs`
 - `js/gefaehrt.js` Löschfahrzeug, Yachten, Boote, Segler, Flugzeug, Bagger, Radlader, Drohne
