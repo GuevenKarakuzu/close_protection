@@ -1,5 +1,5 @@
 // Laufphase als reine Simulation: gehen, begleiten, abwehren, decken. Kein Rendering, läuft auch in Node (test/walkbot.mjs).
-import { rng, clamp, dist, yawTo, angDiff, NODES, ADJ, edgeOf, BOUNDS, shortest } from './world.js'; import { SCALE } from './missions.js'; import { tour, BYS } from './tour.js'; import { lagen } from './lagen.js'; import { bau } from './bau.js'; import { night } from './night.js'; import { club } from './club.js'; import { wit } from './wit.js'; import { gastro } from './gastro.js'; import { truppe } from './truppe.js'; import { akt } from './akt.js'; import { gespraech } from './gespraech.js'; import { personal } from './personal.js'; import { navOf } from './orte.js'; import { GEAR, kitFor } from './kit.js'; import { STYLES, DEFAULT, walkOf, footPath, spot, measure, along } from './plan.js';
+import { rng, clamp, dist, yawTo, angDiff, NODES, ADJ, edgeOf, BOUNDS, shortest } from './world.js'; import { SCALE } from './missions.js'; import { tour, BYS } from './tour.js'; import { lagen } from './lagen.js'; import { rueck } from './rueck.js'; import { bau } from './bau.js'; import { night } from './night.js'; import { club } from './club.js'; import { wit } from './wit.js'; import { gastro } from './gastro.js'; import { truppe } from './truppe.js'; import { akt } from './akt.js'; import { gespraech } from './gespraech.js'; import { personal } from './personal.js'; import { navOf } from './orte.js'; import { GEAR, kitFor } from './kit.js'; import { STYLES, DEFAULT, walkOf, footPath, spot, measure, along } from './plan.js';
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 export const CREW = ['Male_Adult_17', 'Male_Adult_12', 'Male_Adult_16', 'Male_Adult_04'];
 export const SPEED = { walk: 1.5, vip: 1.15, sprint: 5.5, shield: 1.3 };
@@ -40,7 +40,7 @@ export class Walk {
   resume(i, keep) { if (this.m.night) return this.nightResume(i, keep); if (this.m.tour) return this.tourResume(i); if (this.m.site) return this.siteResume(i); const v = this.vip, p = this.player, T = SCALE.from; for (const g of this.crews) for (const m of g.M) this.release(m); this.crews = []; for (const e of this.aud || []) if (e.role === 'foe') { this.suspect = { n: e.n, back: true }; e.gone = 1; } else this.release(e); this.stops = []; v.x = T.x; v.z = T.z; p.x = T.x + 1.6; p.z = T.z + 1.4; p.yaw = v.yaw = Math.PI; this.stats.folk = 40; this.stats.resumed = 1; this.setLeg(i); }
   release(e) { if (e.site) return this.backToWork(e); if (this.drin) return void this.aktWalker(e); Object.assign(e, { stand: null, crew: null, aud: null, bys: null, gest: null, from: 'sport', to: this.R.pick(['n5', 'm7']) }); if (dist(e, { x: 97, z: -20 }) <= 30) return this.aim(e); if (!this.m?.tour) return void this.addWalker(true, e); this.walkOff(e); }
   ent(role, x, z, o = {}) { const e = { id: ++this.id, role, x, z, vx: 0, vz: 0, kx: 0, kz: 0, yaw: 0, spd: 0, r: .3, stag: 0, crouch: 0, act: null, look: null, state: '', ...o }; this.ents.push(e); return e; }
-  ev(k, o = {}) { this.events.push({ k, ...o }); if (this.vip) this.schreckt(k, o); }
+  ev(k, o = {}) { this.events.push({ k, ...o }); if (this.vip) { this.schreckt(k, o); this.rueckEv(k, o); } }
   at(s) { return along(this.path, s); }
   // Passanten laufen auf dem Straßennetz und werden hinter Häusern oder in der Ferne neu eingesetzt
   addWalker(first, e) {
@@ -53,6 +53,7 @@ export class Walk {
   aim(e) { const ed = edgeOf(e.from, e.to), B = NODES[e.to], w = Math.min(ed?.w ?? 6, 13) / 2 - 1.3; e.gx = clamp(B[0] + this.R.range(-w, w), -98, 98); e.gz = clamp(B[1] + this.R.range(-w, w), -55.5, 47); }
   go(e, x, z, speed, dt, stop = .35, acc = 7) {
     const d = Math.hypot(x - e.x, z - e.z); if (d < stop) { this.steer(e, 0, 0, dt, acc); return true; } e.pt = (e.pt ?? 0) - dt;
+    if (e.y > .35 && (this.alarm || e.role === 'foe') && this.hoehe(e.x, e.z) && !this.hoehe(x, z)) { this.steer(e, (x - e.x) / d * speed, (z - e.z) / d * speed, dt, acc); return false; } // eilig: über die Bühnenkante
     // Läuft er auf der Stelle, geht er erst einen Bogen um das Hindernis
     if (e.st1 == null || this.t - e.st1 > 1.5) { e.st1 = this.t; e.sx = e.x; e.sz = e.z; } else if (this.t - e.st1 > .9) { const near = Math.hypot(e.x - e.sx, e.z - e.sz) < speed * .16; e.st1 = this.t; e.sx = e.x; e.sz = e.z; if (near) { const a0 = Math.atan2(x - e.x, z - e.z); for (const o of [1.1, -1.1, 1.7, -1.7, 2.4, -2.4]) { const px = e.x + Math.sin(a0 + o) * 1.5, pz = e.z + Math.cos(a0 + o) * 1.5; if (this.nav.free(px, pz) && this.nav.walkLine(e.x, e.z, px, pz)) { e.dx = px; e.dz = pz; e.dt = 1.4; break; } } } }
     if (e.dt > 0) { e.dt -= dt; const q = Math.hypot(e.dx - e.x, e.dz - e.z); if (q < .3) { e.dt = 0; e.pt = 0; e.px = 1e9; } else { this.steer(e, (e.dx - e.x) / q * speed, (e.dz - e.z) / q * speed, dt, acc); return false; } }
@@ -71,7 +72,7 @@ export class Walk {
   step(dt, inp) {
     this.t += dt; this.cam = inp.yaw; this.neig = inp.pitch; if (this.over) { for (const e of this.ents) { this.moveStep(e, dt); this.steer(e, 0, 0, dt, 5); this.move(e, dt); } return; }
     for (const e of this.ents) this.moveStep(e, dt); this.playerStep(dt, inp); if (this.crane) this.siteStep(dt); this.crewStep(dt); if (this.real) this.lageStep(dt); this.scene ? this.scene.k ? this.stopStep(dt) : this.weighStep(dt) : this.vipStep(dt); if (this.m?.night) this.nightStep(dt); if (this.m?.wit) this.witStep(dt); for (const e of this.ents) { if (e.role === 'civ') this.civStep(e, dt); else if (e.role === 'foe') this.foeStep(e, dt); else if (e.role === 'ally') this.allyStep(e, dt); }
-    for (const e of this.ents) this.move(e, dt); this.separate(); this.ents = this.ents.filter(e => !e.gone); this.director(dt);
+    for (const e of this.ents) this.move(e, dt); this.separate(); this.hoehenStep(dt); this.rueckStep(dt); this.ents = this.ents.filter(e => !e.gone); this.director(dt);
     if (this.vip.hp <= 0) this.end(false); else if (dist(this.vip, this.goal) < 2.6 && dist(this.player, this.goal) < 4.5 && !this.alarm && !this.scene && !this.hot && !(this.m?.akt && (this.gefahr || this.nachher)) && !this.offen(dt)) { if (this.leg < this.legs.length - 1) this.legs[this.leg].scene ? this.startStop() : this.startWeigh(); else if (this.m?.akt && this.legs[this.leg].scene.k !== 'weiter') this.startStop(); else this.end(true); }
   }
   // Vor dem Angriff endet die letzte Etappe nicht. Kommt keiner mehr, weil alle schon ausgeschaltet sind, geht es nach kurzer Ruhe trotzdem weiter
@@ -279,4 +280,4 @@ export class Walk {
     const A = this.ents, w = e => e.fixed ? 0 : e.role === 'player' ? .06 : e.role === 'vip' ? .35 : 1; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (a.state === 'down' || b.state === 'down') continue; const dx = b.x - a.x, dz = b.z - a.z, m = (this.shield && a.role !== 'civ' && b.role !== 'civ' && a.role !== 'foe' && b.role !== 'foe') ? .4 : .54, d = Math.hypot(dx, dz); if (d >= m || d < 1e-5) continue; const s = w(a) + w(b); if (!s) continue; const k = (m - d) / d / s; a.x -= dx * k * w(a); a.z -= dz * k * w(a); b.x += dx * k * w(b); b.z += dz * k * w(b); }
   }
 }
-tour(Walk); lagen(Walk); bau(Walk); night(Walk); club(Walk); wit(Walk); gastro(Walk); akt(Walk); truppe(Walk); gespraech(Walk); personal(Walk);
+rueck(Walk); tour(Walk); lagen(Walk); bau(Walk); night(Walk); club(Walk); wit(Walk); gastro(Walk); akt(Walk); truppe(Walk); gespraech(Walk); personal(Walk);

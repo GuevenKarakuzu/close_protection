@@ -138,7 +138,7 @@ export class Nav {
     this.w = B.x1 - B.x0; this.h = B.z1 - B.z0;
     this.g = new Uint8Array(this.w * this.h);
     this.rects = [...BLOCKS.filter(b => !out.includes(b.id)).map(b => ({ x0: b.r[0], z0: b.r[1], x1: b.r[2], z1: b.r[3], h: 12, block: true })),
-    ...props.map(p => ({ x0: p.x - p.hw, z0: p.z - p.hd, x1: p.x + p.hw, z1: p.z + p.hd, h: p.h, cam: p.cam, weich: p.type === 'menge', tall: p.tall ?? (p.h > 1.3 && p.hw > .3 && p.type !== 'tree') }))];
+    ...props.map(p => ({ x0: p.x - p.hw, z0: p.z - p.hd, x1: p.x + p.hw, z1: p.z + p.hd, h: p.h, cam: p.cam, kante: p.kante, weich: p.type === 'menge', tall: p.tall ?? (p.h > 1.3 && p.hw > .3 && p.type !== 'tree') }))];
     this.buckets = new Map();
     for (const r of this.rects) for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); }
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
@@ -209,6 +209,7 @@ export class Nav {
   }
   collide(a, r = .32) {
     for (const q of this.near(a.x, a.z)) {
+      if (q.kante && a.y > .35) continue; // Von der Bühne darf man springen, hinauf geht es nur über die Treppe
       const cx = clamp(a.x, q.x0, q.x1), cz = clamp(a.z, q.z0, q.z1), dx = a.x - cx, dz = a.z - cz, d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
       if (d2 > 1e-8) { const d = Math.sqrt(d2); a.x = cx + dx / d * r; a.z = cz + dz / d * r; }
