@@ -20,7 +20,7 @@ export function surface(name, { grime = 1, rough = 1, normal = 1, tint = 0xfffff
   m.onBeforeCompile = s => {
     s.vertexShader = WPOS_V(s.vertexShader);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 wuv=vec2(vW.x+vW.z,vW.y); float big=fbm(wuv*.23), streak=vn(vec2(wuv.x*2.6,wuv.y*.22)), low=smoothstep(1.5,0.,vW.y+big*1.1-.4);
+      { vec2 wuv=vec2(vW.x+vW.z,vW.y); float big=fbm(wuv*.23), streak=vn(vec2(wuv.x*2.6,wuv.y*.22)), low=(1.-smoothstep(0.,1.5,vW.y+big*1.1-.4));
       float g=${grime.toFixed(2)}; diffuseColor.rgb*=mix(1.,.80+.40*big,g); diffuseColor.rgb*=1.-g*.20*smoothstep(.55,.95,streak)*smoothstep(.4,.7,big);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.44,.42,.37),low*.75*g); }`);
   };
@@ -73,7 +73,7 @@ export function glassMat() {
           if(shop>.5){ float art=floor(q.w-1.5), seit=step(tm,t.x)*step(t.x,tm); vec2 u=vec2(seit>.5?.2+.6*dep:(h.x-lo.x)/(hi.x-lo.x),(h.y-lo.y)/(hi.y-lo.y)); c=textureLod(uHi,zelle(u,art),log2(max(1.,fw*float(textureSize(uHi,0).x)/5./(hi.x-lo.x)*1.5))+seit*2.).rgb*.95; }
           else { float pic=step(abs(fract(b.x*.5)-.5),.2)*step(abs(h.y-1.25),.27); c=mix(c,mix(vec3(.12,.16,.18),vec3(.55,.35,.2),vn(h.xy*6.)),pic); float cab=step(h.y,.55)*step(.35,fract(b.x*.33)); c=mix(c,vec3(.20,.11,.06),cab); } }
         if(tm==t.x) h.x=(d.x>0.?hi.x:lo.x); vec3 L=vec3((lo.x+hi.x)*.5+(fract(r*3.)-.5),hi.y-.35,lo.z*.5); float li=1./(.35+dot(h-L,h-L)*.55); vec3 e=c*mix(vec3(.030,.034,.040)*(1.25-dep),mix(vec3(1.,.66,.34)*1.4,vec3(1.,.83,.62)*1.55,shop)*li+shop*vec3(.10,.09,.075),lit);
-        float sd=length(cross(L-p,d)); e+=lit*vec3(1.,.72,.40)*4.5*smoothstep(.13,.09,sd);
+        float sd=length(cross(L-p,d)); e+=lit*vec3(1.,.72,.40)*4.5*(1.-smoothstep(.09,.13,sd));
         if(shop>.5){ vec3 vp=p+d*(-.4/d.z); vec2 u=vec2(vp.x/q.x+.5,vp.y/(q.x*1.04)); if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec4 a=textureLod(uVo,zelle(u,floor(q.w-1.5)),log2(max(1.,fw*float(textureSize(uVo,0).x)/5./q.x))); e=e*(1.-a.a)+a.rgb*vec3(1.,.88,.70)*.8; } }
         if(shop>.5) e=pow(e,vec3(1.22))*.86;
         if(shop<.5){ vec3 cp=p+d*(-.12/d.z); float cw=.15+.2*fract(r*5.), ed=abs(cp.x)/(q.x*.5); float cur=smoothstep(1.-cw-.02,1.-cw,ed+.03*sin(cp.y*3.+r*9.)); float fold=.72+.28*sin(cp.x*70.+sin(cp.y*4.)); vec3 cc=mix(vec3(.80,.76,.68),vec3(.55,.35,.28),step(.7,fract(r*11.)))*fold; e=mix(e,cc*mix(vec3(.12,.125,.13),vec3(.62,.40,.20),lit),cur*.96); }

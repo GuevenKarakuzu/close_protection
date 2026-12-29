@@ -23,6 +23,7 @@ export const KOPF = k => `{ float w=${k ? '1.' : 'texture2D(uMaske,vMapUv).r'}; 
 const NEIN = new THREE.Color(-1, -1, -1), masken = {}, maske = (id, k) => masken[id + k] ??= Object.assign(tex(`assets/chars/${id}_${k}.webp`, false), { flipY: false });
 export const haut = (leib, kopf) => { const a = STOFFE[leib]?.[2], b = STOFFE[kopf]?.[2]; return a && b && leib !== kopf ? new THREE.Vector3(...a.map((v, i) => Math.min(3, b[i] / v))) : new THREE.Vector3(1, 1, 1); };
 // Uniforms eines Teils (body, head, opacity) für Modell und Kopf
+export const kleiderMasken = () => Object.values(masken);
 export function werte(teil, leib, kopf) { const K = STOFFE[kopf]; if (teil === 'body') return STOFFE[leib] ? { uMaske: { value: maske(leib, 'maske') }, uM: { value: new THREE.Vector2(STOFFE[leib][0], STOFFE[leib][1]) }, uH: { value: haut(leib, kopf) } } : null; return K?.[3] ? { uMaske: { value: maske(kopf, 'kopf') }, uM: { value: new THREE.Vector2(K[3], 0) } } : null; }
 export function faerbe(m, teil, leib, kopf, st) {
   const U = werte(teil, leib, kopf); if (!U) return m; const o = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey; o.onBeforeCompile = (s, r) => { was?.call(m, s, r); Object.assign(s.uniforms, U, teil === 'body' ? { cT: { value: st.t || NEIN }, cB: { value: st.b || NEIN } } : { cH: { value: st.h || NEIN } });

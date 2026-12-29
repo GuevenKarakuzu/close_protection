@@ -5,7 +5,7 @@ const VORHER = new Set(['spy', 'lot', 'lurk', 'watch', 'lage', 'stalk']), BLICK 
 export const zeit = t => `${t / 60 | 0}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const S = {
   rueckStep(dt) {
-    const B = this.band ??= { spur: [], fall: new Map(), treffer: [], lagen: [], falsch: [], warn: {} }; B.dt = (B.dt || 0) + dt; if (B.dt < .2) return; const s = B.dt, p = this.player, v = this.vip; B.dt = 0; if (this.scene?.k === 'gate' || this.over) return;
+    const B = this.band ??= { spur: [], fall: new Map(), treffer: [], lagen: [], falsch: [], warn: {} }; B.dt = (B.dt || 0) + dt; if (B.dt < .2) return; const s = B.dt, p = this.player, v = this.vip; B.dt = 0; if (this.scene?.k === 'gate' || this.over) return; this.habeStep();
     B.spur.push([r1(this.t), r1(p.x), r1(p.z), Math.round((this.cam ?? p.yaw) * 100) / 100, r1(v.x), r1(v.z), this.karte || '', this.leg]);
     for (const e of this.ents) {
       if (e.role !== 'foe' || e.gone && !e.known) continue; const k = e.man != null ? 'm' + e.man : e.schuetze ? 's' + e.id : 'n' + (e.n ?? 'e' + e.id), vor = VORHER.has(e.state); let F = B.fall.get(k); if (!F) { if (!vor && e.state !== 'rush') continue; B.fall.set(k, F = { k, bild: 0, weg: [] }); }

@@ -1,0 +1,22 @@
+// Lernender Gegner. node test/lernt.mjs: Gewohnheit entsteht, wird ausgenutzt und verschwindet wieder
+import { Nav, buildProps, dist, yawTo } from '../js/world.js'; import { Walk } from '../js/walk.js'; import { solids, without } from '../js/places.js'; import { MISSIONS } from '../js/missions.js'; import { planOf } from '../js/auftrag.js'; import { merke, gewohnheiten, hoert, weiss } from '../js/lernt.js';
+let bad = 0; const ok = (b, ...a) => { if (!b) bad++; console.log(b ? 'ok ' : 'FEHLER', ...a); }, props = buildProps(), stadt = new Nav(props);
+// Spieler hält Abstand quer (seite) und längs (vorn) zur Schutzperson
+function lauf(M, akte, seite, vorn, seed) {
+  const nav = M ? new Nav([...props, ...solids(M)], without(M)) : stadt, s = new Walk({ nav, seed, mission: M, plan: M ? planOf(M, {}) : undefined, crowd: 12, akte }), p = s.player, v = s.vip, i = { mx: 0, mz: 0, yaw: 0 }, A = [], da = new Set();
+  for (let n = 0; n < 60 * 300 && !s.over; n++) {
+    if (s.scene?.k === 'fahrt') { s.gefahren(90); continue; } if (s.scene?.opts) s.pick(0); const R = s.foes().find(f => f.state === 'rush'); let g; if (R) g = R; else { const hx = v.hx ?? -1, hz = v.hz ?? 0; g = { x: v.x + hx * vorn - hz * seite, z: v.z + hz * vorn + hx * seite }; if (!s.nav.free(g.x, g.z)) g = v; } const D = dist(p, g), P = s.nav.walkLine(p.x, p.z, g.x, g.z) ? null : s.nav.path(p.x, p.z, g.x, g.z), q = P?.find(o => Math.hypot(o.x - p.x, o.z - p.z) > .7) || g;
+    i.strike = !!R && D < 2.4 && n % 12 === 0; if (D > .25) i.yaw = yawTo(q.x - p.x, q.z - p.z); i.mz = D > (R ? 1 : g === v ? 1.5 : .3) ? Math.min(1, D) : 0; i.sprint = D > 3.5; s.step(1 / 60, i); s.events.length = 0;
+    for (const e of s.ents) if (e.role === 'foe' && !da.has(e.id) && (e.state === 'stalk' || s.squad?.includes(e))) { da.add(e.id); const hx = v.hx ?? -1, hz = v.hz ?? 0; A.push([(e.z - v.z) * hx - (e.x - v.x) * hz, (e.x - v.x) * hx + (e.z - v.z) * hz]); }
+  } return { s, A };
+}
+{ let a = null; for (let k = 0; k < 3; k++) a = merke(a, lauf(null, a, 1.6, -.4, 3 + k).s); console.log(JSON.stringify(a)); ok(gewohnheiten(a).includes('rechts'), 'wer rechts geht, wird als rechts gemerkt', gewohnheiten(a)); ok(hoert(a, 'x').includes('Seite'), 'Andeutung im Briefing'); ok(weiss(a, 'NOVA')[0].length === 2, 'Auswertung nennt Gewohnheit und Gegenmittel'); for (let k = 0; k < 3; k++) a = merke(a, lauf(null, a, k % 2 ? 1.3 : -1.3, -.4, 9 + k).s); ok(!gewohnheiten(a).includes('rechts'), 'wer wechselt, wird sie los', JSON.stringify(a)); }
+ok(!gewohnheiten({ n: 1, seite: 3, vorn: 0, abst: 1 }).length, 'nach einem Einsatz weiß noch niemand etwas'); ok(gewohnheiten({ n: 5, seite: 2, vorn: -3, abst: 5 }).length === 2, 'höchstens zwei auf einmal');
+// Bürgermeisterin: Seite und Richtung der Angreifer über viele Läufe
+const T = { rechts: { n: 3, seite: 1.6, vorn: 0, abst: 1.8 }, links: { n: 3, seite: -1.6, vorn: 0, abst: 1.8 }, hinten: { n: 3, seite: 0, vorn: -2.5, abst: 2.5 }, vorn: { n: 3, seite: 0, vorn: 2.5, abst: 2.5 } }, B = {};
+for (const [k, a] of Object.entries(T)) { const L = []; for (let i = 0; i < 6; i++) L.push(...lauf(null, a, 0, -1, 20 + i).A); B[k] = L; }
+const an = (L, i, f) => L.filter(q => f(q[i])).length / L.length; console.log('Anteil vorn:', an(B.hinten, 1, v => v > 0).toFixed(2), 'bei „hinten“,', an(B.vorn, 1, v => v > 0).toFixed(2), 'bei „vorn“, Angreifer', B.hinten.length, B.vorn.length); ok(an(B.hinten, 1, v => v > 0) > an(B.vorn, 1, v => v > 0) + .3, 'wer hinten läuft, wird von vorn angegriffen');
+// Direkt geprüft, ohne den Zufall eines ganzen Laufs: Plätze des Baukastens
+for (const id of ['tournee', 'gipfel', 'krone']) { const M = MISSIONS[id]; if (!M?.akt) continue; for (const k of ['rechts', 'links']) { let gut = 0, n = 0; for (let j = 0; j < 12; j++) { const s = new Walk({ nav: new Nav([...props, ...solids(M)], without(M)), seed: 40 + j, mission: M, plan: planOf(M, {}), crowd: 0, akte: T[k] }); s.prog = Math.min(4, s.len / 4); for (let r = 0; r < 6; r++) { const q = s.platz('vorn'); let m = 0, d = 99; for (let u = 0; u < s.len; u += .5) { const e = dist(s.at(u), q); if (e < d) { d = e; m = u; } } n++; if (s.offeneSeite(q, m)) gut++; } } ok(gut / n > .75, id, 'offene Seite bei', k, `${gut}/${n}`); } }
+// Ob die Aufträge spielbar bleiben, prüft der Bot: AKTE='{"n":3,"seite":1.6,"vorn":-2,"abst":4}' node test/akt.mjs <auftrag> klug 3
+console.log(bad, 'Fehler'); process.exitCode = bad ? 1 : 0;

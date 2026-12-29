@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
 import { tex, bytes, loadGlb } from './assets.js';
-import { clamp, angDiff } from './world.js'; import { stil, faerbe } from './kleider.js'; import { PAARE } from './stoffe.js';
+import { clamp, angDiff } from './world.js'; import { stil, faerbe , kleiderMasken } from './kleider.js'; import { PAARE } from './stoffe.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, ID = new Q();
 export const MODELS = {
@@ -23,6 +23,8 @@ export function kreuz(l, k) {
   if (l === k) return l; const id = l + '+' + k; if (proto[id]) return id; const s = clone(proto[l]), d = clone(proto[k]), map = {}, off = [], add = []; s.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) map[o.name] = o; if (o.isMesh && o.userData.part !== 'body') off.push(o); }); d.updateMatrixWorld(true); d.traverse(o => { if (o.isSkinnedMesh && o.userData.part !== 'body') add.push(o); });
   for (const o of off) o.removeFromParent(); for (const o of add) { o.removeFromParent(); s.add(o); o.bind(new THREE.Skeleton(o.skeleton.bones.map(b => map[b.name] || map.Bip01_Head), o.skeleton.boneInverses), o.bindMatrix); } HATS[id] = HATS[k]; proto[id] = s; return id;
 }
+// Alle Texturen der geladenen Figuren, zum Hochladen vor dem Einsatz
+export const texturen = () => { const T = new Set(); for (const k in proto) proto[k].traverse(o => { if (o.isMesh) for (const q of ['map', 'normalMap']) if (o.material[q]) T.add(o.material[q]); }); for (const x of kleiderMasken()) T.add(x); return T; };
 export const wardrobe = {
   leib: {}, kopf: {}, worn: null, vip: null, cast: [], take(id) {
     let v = null; if (id) { if (this.leib[id]) v = stil(id, id, Math.random, true); } else { const frei = k => k !== this.worn && k !== this.vip && !this.cast.includes(k), C = MODELS.crowd.filter(frei), l = rar(C, k => this.leib[k] || 0), k = rar(C.filter(q => passt(l, q)), q => (this.kopf[q] || 0) + (q === l ? 1.5 : 0)); id = kreuz(l, k); v = stil(l, k); }
@@ -32,7 +34,7 @@ export const wardrobe = {
 };
 function dress(id, base, hex) { // Farbe nur auf Stoff, Hauttöne bleiben
   const k = id + hex; if (dresses[k]) return dresses[k]; const m = base.clone(), tint = { value: new THREE.Color(hex === 'braut' ? 0xffffff : hex).multiplyScalar(1.25) }; m.onBeforeCompile = s => { s.uniforms.uTint = tint; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint;').replace('#include <map_fragment>', `#include <map_fragment>
-    { vec3 q=sqrt(diffuseColor.rgb); float sk=smoothstep(.10,.18,q.r-q.b)*smoothstep(.02,.06,q.r-q.g)*smoothstep(-.02,.03,q.g-q.b)*smoothstep(.62,.45,q.r-q.b)*smoothstep(.25,.4,q.r); ${hex === 'braut' ? 'float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(.86,.83,.78)*(.72+l*.4),diffuseColor.rgb,sk)' : 'diffuseColor.rgb*=mix(uTint,vec3(1.),sk)'}; }`); }; m.customProgramCacheKey = () => 'dress' + (hex === 'braut' ? 'B' : ''); return dresses[k] = m;
+    { vec3 q=sqrt(diffuseColor.rgb); float sk=smoothstep(.10,.18,q.r-q.b)*smoothstep(.02,.06,q.r-q.g)*smoothstep(-.02,.03,q.g-q.b)*(1.-smoothstep(.45,.62,q.r-q.b))*smoothstep(.25,.4,q.r); ${hex === 'braut' ? 'float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(.86,.83,.78)*(.72+l*.4),diffuseColor.rgb,sk)' : 'diffuseColor.rgb*=mix(uTint,vec3(1.),sk)'}; }`); }; m.customProgramCacheKey = () => 'dress' + (hex === 'braut' ? 'B' : ''); return dresses[k] = m;
 }
 
 export async function loadActors() {

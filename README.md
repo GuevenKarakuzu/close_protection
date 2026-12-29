@@ -105,6 +105,7 @@ Gamepad und Touch werden unterstützt.
 - `js/einrichtung.js` zusätzliche Möbel und Leute je Schauplatz, geprüft mit `node test/einrichtung.mjs` (Wege und Ausgänge frei)
 - `test/koepfe.cjs` misst, ob jeder getauschte Kopf in allen Haltungen auf seinem Körper sitzt
 - `test/buehne.mjs` prüft jede Bühne: Treppe hinauf, Sprung herunter, feste Posten des Teams
+- `test/lernt.mjs` prüft den lernenden Gegner: Gewohnheit entsteht, wird ausgenutzt und verschwindet wieder
 - `test/rueck.mjs` prüft die Auswertung nach dem Einsatz (0 grob, 1 klug, `V=1` zeigt alle Sätze)
 - `test/hecht.mjs` prüft die Rettung in Zeitlupe (früh, im Zeitfenster, gar nicht, zu weit weg, „Runter“)
 - `test/ziel.mjs` prüft, dass jede Mission endet, auch wenn die Angreifer vorher ausgeschaltet sind, und dass jeder Boden Aufnahmen hat
@@ -161,3 +162,7 @@ npm test
 ## Auswertung nach dem Einsatz
 
 `js/rueck.js` zeichnet während des Einsatzes fünfmal pro Sekunde Wege und Blickrichtung auf und merkt sich je Gegner, wann er im Bild war, wann er erkannt wurde und wann er angriff. `auswertung(sim)` macht daraus Sätze, `js/rueckbild.js` zeigt sie mit Zeitleiste und Karte.
+
+## Lernender Gegner
+
+`js/lernt.js` misst auf ruhigem Weg, auf welcher Seite, wie weit vorn und mit wie viel Abstand du läufst. `merke` schreibt das nach jedem Einsatz in `set.akte` im Spielstand, der letzte Einsatz zählt so viel wie alle davor. Ab zwei Einsätzen nutzen Angreifer höchstens zwei auffällige Gewohnheiten aus. Im Briefing steht nur eine Andeutung, die Auswertung legt alles offen. Beim zweiten Mal im selben Auftrag verschiebt sich der Zeitpunkt der Trupps.

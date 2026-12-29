@@ -113,7 +113,7 @@ export function buildProps() {
   const R = rng(77), P = [];
   const add = (type, x, z, hw, hd, h, rot = 0, extra = {}) => P.push({ type, x, z, hw, hd, h, rot, ...extra });
   add('fountain', 64, -19, 3.3, 3.3, 1.1);
-  for (const x of [37.5, 45.5]) for (const z of [-28, -21, -7]) add('stall', x, z, 1.7, 1.1, 2.6, 0, { hue: R() });
+  for (const x of [37.5, 45.5]) for (const z of [-28, -21, -7]) { const hue = R(); if (x > 40 || z !== -28) add('stall', x, z, 1.7, 1.1, 2.6, 0, { hue }); } // Vor dem Rathaus bleibt Platz für die Bühne
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) add('table', 69.6 + j * 3.6, -14.2 + i * 4.6, .42, .42, 1, 0, { umb: (i + j) % 2 === 0 });
   for (const [x, z] of [[34.5, -14], [50, -28], [70, -28], [73.5, -30.5], [52, -4], [35, -2.5]]) add('tree', x, z, .4, .4, 7, R() * 6);
   for (let x = -88; x < 90; x += 16) if (Math.abs(x - 8) > 5) add('tree', x + 3, 45, .32, .32, 7, R() * 6, { s: .8 });
@@ -152,12 +152,17 @@ export class Nav {
   }
   // Hindernis auf Zeit, etwa ein Lieferwagen. wipe() räumt alle wieder ab
   put(r) {
-    this.base ??= this.g.slice(); r.dyn = 1; this.rects.push(r); for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); }
+    this.base ??= this.g.slice(); this.lab = null; r.dyn = 1; this.rects.push(r); for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); }
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) { const x = BOUNDS.x0 + i + .5, z = BOUNDS.z0 + j + .5; if (x > r.x0 - .42 && x < r.x1 + .42 && z > r.z0 - .42 && z < r.z1 + .42) this.g[j * this.w + i] = 1; }
   }
   // Läuft die Menge davon, wird ihr Platz frei
-  oeffne() { const W = this.rects.filter(r => r.weich); if (!W.length) return; this.base ??= this.g.slice(); (this.fort ??= []).push(...W); this.rects = this.rects.filter(r => !r.weich); for (const [k, L] of this.buckets) if (L.some(r => r.weich)) this.buckets.set(k, L.filter(r => !r.weich)); for (const r of W) for (let j = Math.floor(r.z0 - BOUNDS.z0) - 1; j <= r.z1 - BOUNDS.z0 + 1; j++) for (let i = Math.floor(r.x0 - BOUNDS.x0) - 1; i <= r.x1 - BOUNDS.x0 + 1; i++) { const x = BOUNDS.x0 + i + .5, z = BOUNDS.z0 + j + .5; if (i > 0 && j > 0 && i < this.w - 1 && j < this.h - 1 && x > r.x0 - .42 && x < r.x1 + .42 && z > r.z0 - .42 && z < r.z1 + .42) this.g[j * this.w + i] = this.near(x, z).some(q => x > q.x0 - .42 && x < q.x1 + .42 && z > q.z0 - .42 && z < q.z1 + .42) ? 1 : 0; } }
-  wipe() { if (!this.base) return; for (const r of this.fort || []) { this.rects.push(r); for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); } } this.fort = null; this.g.set(this.base); this.rects = this.rects.filter(r => !r.dyn); for (const [k, L] of this.buckets) if (L.some(r => r.dyn)) this.buckets.set(k, L.filter(r => !r.dyn)); }
+  oeffne() { const W = this.rects.filter(r => r.weich); if (!W.length) return; this.base ??= this.g.slice(); this.lab = null; (this.fort ??= []).push(...W); this.rects = this.rects.filter(r => !r.weich); for (const [k, L] of this.buckets) if (L.some(r => r.weich)) this.buckets.set(k, L.filter(r => !r.weich)); for (const r of W) for (let j = Math.floor(r.z0 - BOUNDS.z0) - 1; j <= r.z1 - BOUNDS.z0 + 1; j++) for (let i = Math.floor(r.x0 - BOUNDS.x0) - 1; i <= r.x1 - BOUNDS.x0 + 1; i++) { const x = BOUNDS.x0 + i + .5, z = BOUNDS.z0 + j + .5; if (i > 0 && j > 0 && i < this.w - 1 && j < this.h - 1 && x > r.x0 - .42 && x < r.x1 + .42 && z > r.z0 - .42 && z < r.z1 + .42) this.g[j * this.w + i] = this.near(x, z).some(q => x > q.x0 - .42 && x < q.x1 + .42 && z > q.z0 - .42 && z < q.z1 + .42) ? 1 : 0; } }
+  wipe() { if (!this.base) return; this.lab = null; for (const r of this.fort || []) { this.rects.push(r); for (let i = Math.floor((r.x0 - 1) / 8); i <= Math.floor((r.x1 + 1) / 8); i++) for (let j = Math.floor((r.z0 - 1) / 8); j <= Math.floor((r.z1 + 1) / 8); j++) { const k = i * 1000 + j; if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(r); } } this.fort = null; this.g.set(this.base); this.rects = this.rects.filter(r => !r.dyn); for (const [k, L] of this.buckets) if (L.some(r => r.dyn)) this.buckets.set(k, L.filter(r => !r.dyn)); }
+  // Zusammenhängende Flächen nummerieren. Liegt das Ziel auf einer anderen, lohnt keine Wegsuche
+  flaeche() {
+    if (this.lab) return this.lab; const L = this.lab = new Uint16Array(this.w * this.h), W = this.w, Q = this.qu ??= new Int32Array(W * this.h); let n = 0;
+    for (let c = 0; c < L.length; c++) { if (this.g[c] || L[c]) continue; let a = 0, b = 0; Q[b++] = c; L[c] = ++n; while (a < b) { const q = Q[a++]; for (const d of [1, -1, W, -W]) { const e = q + d; if (e >= 0 && e < L.length && !this.g[e] && !L[e]) { L[e] = n; Q[b++] = e; } } } } return L;
+  }
   near(x, z) { return this.buckets.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) || []; }
   cell(x, z) { return clamp(Math.floor(z - BOUNDS.z0), 0, this.h - 1) * this.w + clamp(Math.floor(x - BOUNDS.x0), 0, this.w - 1); }
   free(x, z) { return this.g[this.cell(x, z)] === 0; }
@@ -185,6 +190,7 @@ export class Nav {
   path(ax, az, bx, bz, hard) {
     const s = this.freeCell(ax, az), t = this.freeCell(bx, bz), W = this.w, tx = t % W, tz = (t / W) | 0;
     if (s === t) return [{ x: bx, z: bz }];
+    const L = this.flaeche(), lt = L[t]; if (!lt || (L[s] ? L[s] !== lt : ![1, -1, W, -W].some(d => L[s + d] === lt))) return null;
     this.run++; const { open: G, from: F, stamp: S, run } = this;
     const heap = [], push = (f, c) => { let i = heap.length; heap.push([f, c]); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
     const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return r; };

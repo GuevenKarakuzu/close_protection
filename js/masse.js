@@ -60,7 +60,7 @@ export function streu([x0, z0, x1, z1], o, R) {
 }
 export class Masse {
   constructor(root, o) {
-    const R = this.R = rng(o.seed || 7); this.o = o; this.L = []; this.feld = null; for (const z of o.zonen || []) for (const q of streu(z.r, z, R)) this.dazu({ ...q, art: z.tanz ? 'tanz' : 'warte', winkt: z.winkt, y: z.y || 0 }); for (const s of o.sitze || []) this.dazu({ ...s, art: 'sitz' });
+    const R = this.R = rng(o.seed || 7); this.o = o; this.L = []; this.feld = null; for (const z of o.zonen || []) for (const q of streu(z.r, z, R)) if (!(o.sperr || []).some(r => q.x > r[0] && q.x < r[2] && q.z > r[1] && q.z < r[3])) this.dazu({ ...q, art: z.tanz ? 'tanz' : 'warte', winkt: z.winkt, y: z.y || 0 }); for (const s of o.sitze || []) this.dazu({ ...s, art: 'sitz' });
     const satz = ['steh', 'schau', 'red', 'tipp', 'klatsch', 'jubel', 'duck', 'geh', 'renn', ...(o.sitze?.length ? ['sitz', ...Object.keys(SITZ)] : []), ...(o.zonen?.some(z => z.tanz) ? TANZ : [])]; this.G = WER.map((id, w) => { const n = this.L.filter(a => a.w === w).length; if (!n) return null; const M = modell(wer(w), satz); for (const a of this.L) if (a.w === w) a.f = stil(M.leib, M.kopf, R); return { M, near: new Gruppe(root, M.near, n, M, o.schatten), far: new Gruppe(root, M.far, n, M, o.schatten), tel: new Gruppe(root, M.tel, n, M) }; });
   }
   dazu(q) { const R = this.R, a = { y: 0, ...q, hx: q.x, hz: q.z, hy: q.y || 0, hw: q.yaw, w: R.int(0, WER_N - 1), s: R.range(.94, 1.05), f: null, r: R(), t: R() * 9, bt: R() * 9, mix: 0, spd: 0 }; this.L.push(a); this.heim(a); }
