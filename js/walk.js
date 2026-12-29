@@ -183,7 +183,7 @@ export class Walk {
 
   // Direkte, analoge Bewegung: schnell anlaufen, sofort bremsen, Richtungswechsel ohne Rutschen
   playerStep(dt, i) {
-    const p = this.player; this.cool = Math.max(0, this.cool - dt); let l = Math.min(1, Math.hypot(i.mx, i.mz)), fx = -Math.sin(i.yaw), fz = -Math.cos(i.yaw), dx = 0, dz = 0;
+    const p = this.player; if (i.shield && !this.druck && !this.over && this.greifbar?.()) this.hechten(); this.druck = !!i.shield; if (this.hecht && this.hecht.st !== 'fenster') return; this.cool = Math.max(0, this.cool - dt); let l = Math.min(1, Math.hypot(i.mx, i.mz)), fx = -Math.sin(i.yaw), fz = -Math.cos(i.yaw), dx = 0, dz = 0;
     if (l > .05) { const n = Math.hypot(i.mx, i.mz); dx = (Math.cos(i.yaw) * i.mx + fx * i.mz) / n; dz = (-Math.sin(i.yaw) * i.mx + fz * i.mz) / n; } else l = 0;
     p.sprint = i.sprint && l > .5 && p.stam > (p.sprint ? 0 : .15) && !i.shield; p.stam = clamp(p.stam + (p.sprint ? -dt / 9 : dt / 5), 0, 1); p.stag = Math.max(0, p.stag - dt); if (!this.alarm) p.hp = Math.min(100, p.hp + dt * 7); const m = p.mv, top = m ? 1.1 : p.stag ? .9 : i.shield ? SPEED.shield : p.sprint ? SPEED.sprint : this.drawn || this.tool ? 1.3 : SPEED.walk, v = top * l;
     this.shield = !!i.shield && dist(p, this.vip) < 6 && this.vip.hp > 0 && !this.vip.inside; const th = this.near();

@@ -162,6 +162,7 @@ const ANSCHLAG = {
   S: { x: [0, -.1, -1], y: [-1, 0, 0], p: [.082, .034, 0], f: [[.85, 1.4, .8], [.9, 1.4, .8], [.95, 1.4, .8], [1, 1.4, .8]], t: [[.3, .5, .8], [.5, .55, .6], [.6, .5, .4]] },
 };
 const NIL = { x: 0, z: 0 };
+const GESICHT = ['MJaw', 'MBottomLip', 'MUpperLip', 'LMouthCorner', 'RMouthCorner', 'LCheek', 'RCheek', 'LInnerEyebrow', 'RInnerEyebrow', 'LOuterEyebrow', 'ROuterEyebrow', 'MMiddleEyebrow', 'LEyeBlinkTop', 'REyeBlinkTop', 'LEyeBlinkBottom', 'REyeBlinkBottom'], LID = .011;
 export class Rig {
   constructor(id, scale = 1, v = null) {
     this.id = id; this.v = v; this.civ = !!v; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
@@ -298,5 +299,13 @@ export class Rig {
     this.world(S, q1.setFromUnitVectors(b.clone().sub(a).normalize(), el)); b.setFromMatrixPosition(E.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); this.world(E, q1.setFromUnitVectors(c.sub(b).normalize(), goal.sub(b).normalize()));
   }
   place(x, z, yaw) { this.root.position.set(x, 0, z); this.root.rotation.y = yaw; }
+  // Mimik. o: auf Kiefer 0..1, breit Lippen -1 rund bis 1 breit, angst 0..1, froh 0..1, zu Augen geschlossen 0..1. Kopfraum: x oben, y vorn, z links
+  mimik(dt, o = NIL) {
+    const G = this.ges ??= (() => { const L = {}; for (const n of GESICHT) { const b = this.map['Bip01_' + n]; if (b) L[n] = { b, p: b.position.clone(), q: b.quaternion.clone() }; } return { L, auf: 0, breit: 0, angst: 0, froh: 0, zu: 0, lid: 1 + Math.random() * 4 }; })(), L = G.L; if (!L.MJaw) return;
+    G.auf = damp(G.auf, o.auf || 0, 28, dt); G.breit = damp(G.breit, o.breit || 0, 18, dt); G.angst = damp(G.angst, o.angst || 0, 5, dt); G.froh = damp(G.froh, o.froh || 0, 4, dt); G.zu = damp(G.zu, o.zu || 0, 7, dt); G.lid -= dt; if (G.lid < -.16) G.lid = 1.6 + Math.random() * 3.6; const zu = Math.max(G.zu, G.lid < 0 ? Math.sin(-G.lid / .16 * Math.PI) : 0);
+    const dreh = (n, w) => L[n] && L[n].b.quaternion.copy(L[n].q).premultiply(q1.setFromAxisAngle(a.set(0, 0, 1), w)), rueck = (n, x, y, z) => L[n] && L[n].b.position.set(L[n].p.x + x, L[n].p.y + y, L[n].p.z + z);
+    dreh('MJaw', G.auf * .3); const f = G.froh * .0045, w = G.breit * .0035 + G.froh * .003; for (const [s, m] of [['L', 1], ['R', -1]]) { rueck(s + 'MouthCorner', f - G.auf * .006 - G.angst * .002, -Math.max(0, -w) * .3, w * m); rueck(s + 'Cheek', f * .7, 0, 0); rueck(s + 'InnerEyebrow', G.angst * .005 + G.auf * .0008, 0, 0); rueck(s + 'OuterEyebrow', -G.angst * .0015 + G.froh * .001, 0, 0); rueck(s + 'EyeBlinkTop', -zu * LID, zu * .0035, 0); rueck(s + 'EyeBlinkBottom', zu * .002, 0, 0); }
+    rueck('MMiddleEyebrow', G.angst * .003, 0, 0); rueck('MUpperLip', G.auf * .0012, Math.max(0, -G.breit) * .003, 0); rueck('MBottomLip', 0, Math.max(0, -G.breit) * .003, 0);
+  }
 }
 export { damp };

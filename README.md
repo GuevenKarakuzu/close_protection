@@ -104,6 +104,7 @@ Gamepad und Touch werden unterstützt.
 - `js/orte.js`, `js/ortscene.js` die Schauplätze dazu: Grundriss und Ansicht
 - `js/einrichtung.js` zusätzliche Möbel und Leute je Schauplatz, geprüft mit `node test/einrichtung.mjs` (Wege und Ausgänge frei)
 - `test/koepfe.cjs` misst, ob jeder getauschte Kopf in allen Haltungen auf seinem Körper sitzt
+- `test/hecht.mjs` prüft die Rettung in Zeitlupe (früh, im Zeitfenster, gar nicht, zu weit weg, „Runter“)
 - `test/ziel.mjs` prüft, dass jede Mission endet, auch wenn die Angreifer vorher ausgeschaltet sind, und dass jeder Boden Aufnahmen hat
 - `test/reden.mjs` prüft die Gespräche: Dein Satz kommt sofort, Sätze beendeter Begegnungen entfallen, nichts läuft verspätet nach
 - `js/laeden.js` malt je Ladenart Rückwand und Auslage, das Schild bestimmt den Inhalt. Altstadt und Fahrstadt nutzen dieselben Bilder
@@ -150,3 +151,7 @@ npm test
 
 - `js/kleider.js` färbt Oberteil, Hose oder Rock, Haar und Kopftuch im Shader. `js/actors.js` kombiniert Köpfe und Körper, `js/masse.js` macht dasselbe für Menschenmengen.
 - `python3 tools/masken.py` erzeugt Farbmasken und `js/stoffe.js`, einschließlich der Liste, welcher Kopf auf welchen Kragen passt (`tools/passt.py`).
+
+## Zwischensequenzen
+
+`js/film.js` enthält die Szenen als Daten (Kamera, Wege, Posen, Blicke, Mimik, Text) und den Abspieler. Aufruf über `film` im Auftrag, in einer Rede-Szene oder als Szene `{ k: 'film', film, dur }`. Lippen folgen der Sprachaufnahme (`Ton.mund`), Lider und Brauen steuert `Rig.mimik`. Das Titellied startet `js/lied.js` vor allen anderen Modulen.
