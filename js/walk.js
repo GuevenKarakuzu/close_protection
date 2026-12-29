@@ -72,8 +72,10 @@ export class Walk {
     this.t += dt; this.cam = inp.yaw; this.neig = inp.pitch; if (this.over) { for (const e of this.ents) { this.moveStep(e, dt); this.steer(e, 0, 0, dt, 5); this.move(e, dt); } return; }
     for (const e of this.ents) this.moveStep(e, dt); this.playerStep(dt, inp); if (this.crane) this.siteStep(dt); this.crewStep(dt); if (this.real) this.lageStep(dt); this.scene ? this.scene.k ? this.stopStep(dt) : this.weighStep(dt) : this.vipStep(dt); if (this.m?.night) this.nightStep(dt); if (this.m?.wit) this.witStep(dt); for (const e of this.ents) { if (e.role === 'civ') this.civStep(e, dt); else if (e.role === 'foe') this.foeStep(e, dt); else if (e.role === 'ally') this.allyStep(e, dt); }
     for (const e of this.ents) this.move(e, dt); this.separate(); this.ents = this.ents.filter(e => !e.gone); this.director(dt);
-    if (this.vip.hp <= 0) this.end(false); else if (dist(this.vip, this.goal) < 2.6 && dist(this.player, this.goal) < 4.5 && !this.alarm && !this.scene && !this.hot && !(this.m?.akt && (this.gefahr || this.nachher)) && !(this.real && !this.struck && this.leg === this.real.leg)) { if (this.leg < this.legs.length - 1) this.legs[this.leg].scene ? this.startStop() : this.startWeigh(); else if (this.m?.akt && this.legs[this.leg].scene.k !== 'weiter') this.startStop(); else this.end(true); }
+    if (this.vip.hp <= 0) this.end(false); else if (dist(this.vip, this.goal) < 2.6 && dist(this.player, this.goal) < 4.5 && !this.alarm && !this.scene && !this.hot && !(this.m?.akt && (this.gefahr || this.nachher)) && !this.offen(dt)) { if (this.leg < this.legs.length - 1) this.legs[this.leg].scene ? this.startStop() : this.startWeigh(); else if (this.m?.akt && this.legs[this.leg].scene.k !== 'weiter') this.startStop(); else this.end(true); }
   }
+  // Vor dem Angriff endet die letzte Etappe nicht. Kommt keiner mehr, weil alle schon ausgeschaltet sind, geht es nach kurzer Ruhe trotzdem weiter
+  offen(dt) { if (!this.real || this.struck || this.leg !== this.real.leg) return false; this.ruheT = this.foes().length || this.lage || this.coming || this.ents.some(e => e.state === 'lot' && !e.gone) ? 0 : (this.ruheT || 0) + dt; return this.ruheT < 6; }
   // Laufende Kampfbewegung: Treffer genau dann, wenn die Faust ankommt
   move1(e, k, tgt) { e.mv = { k, t: 0, tgt }; }
   moveStep(e, dt) {
@@ -106,7 +108,7 @@ export class Walk {
     T.sort((a, b) => a[0] - b[0]); const H = k === 'spray' ? T.map(t => t[1]) : T.slice(0, 1).map(t => t[1]), at = H[0] || { x: p.x + dx * G.range * .8, z: p.z + dz * G.range * .8 }; this.ev('fire', { g: k, yaw, x: at.x, z: at.z, hit: !!H.length }); if (k === 'pistol') { this.stats.shots++; this.liked(-10); this.scatter(26); }
     for (const e of H) {
       if (e.role === 'civ') { if (k === 'pistol') { e.stag = 2; return this.end(false, 'civ'); } e.stag = 2.6; e.jolt = 1; this.stats.bumped++; this.liked(-25); if (e.fan) this.bye(e); if (e.crew && e.crew === this.hot) this.brawl(); this.ev('bump', { x: e.x, z: e.z }); continue; }
-      if (e.state === 'stalk' || e.state === 'watch' || e.state === 'lage') this.rush(e); e.grab = false; e.known = 1; if (k === 'spray') { e.stag = 3.6; e.jolt = 1; e.hits = Math.max(e.hits || 0, 1); this.ev('blind', { x: e.x, z: e.z }); } else { e.state = 'down'; e.out = 1; e.stag = 0; this.move1(e, 'fall'); this.stats.shoved++; this.ev('beaten', { x: e.x, z: e.z }); }
+      if (e.state === 'stalk' || e.state === 'watch' || e.state === 'lage') this.rush(e); else if (e.state === 'lot') this.alt ? this.spring(e) : this.ambush(e); e.grab = false; e.known = 1; if (k === 'spray') { e.stag = 3.6; e.jolt = 1; e.hits = Math.max(e.hits || 0, 1); this.ev('blind', { x: e.x, z: e.z }); } else { e.state = 'down'; e.out = 1; e.stag = 0; this.move1(e, 'fall'); this.stats.shoved++; this.ev('beaten', { x: e.x, z: e.z }); }
     }
   }
   // Treffer: Rückschlag und ein, zwei Schritte zurück. Nach dem dritten geht er zu Boden und bleibt liegen

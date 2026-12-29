@@ -38,7 +38,7 @@ export class Ton extends Sound {
     this.bus = { wort: G(1.5), klang: G(1), welt: G(1), musik: G(1), hall: G(1) }; for (const k in this.bus) if (k !== 'hall') this.bus[k].connect(lim); this.duck = this.bus.welt; this.faltung = c.createConvolver(); this.bus.hall.connect(this.faltung).connect(lim); this.raum('platz'); this.schicht = {}; this.dau = {}; this.reihe = []; this.redet = null; this.vor();
   }
   // Kurze Geräusche vorab entpacken, damit ein Schlag sofort klingt. Stimmen erst, wenn sie gebraucht werden
-  vor() { if (!this.c || this.fertig) return; for (const k of bank.keys()) if (/^(schritt|innenschritt|lauf|schwung|treffer|block|stoff|kraft|aechz|sturz|waffe|taser|spray|schuss|funk)/.test(k) && /\.\d$/.test(k)) { this.fertig = 1; this.puffer(k); } }
+  vor() { if (!this.c || this.fertig) return; for (const k of bank.keys()) if (/^(b_|schritt|innenschritt|lauf|schwung|treffer|block|stoff|kraft|aechz|sturz|waffe|taser|spray|schuss|funk)/.test(k) && /\.\d$/.test(k)) { this.fertig = 1; this.puffer(k); } }
   puffer(k) { const q = bank.get(k); if (!q || !this.c) return null; if (q.a) return q.a; q.p ??= this.c.decodeAudioData(q.b.slice(q.o, q.o + q.l)).then(a => { q.a = a; if (!/\.\d$|^[a-z_]+$/.test(k)) { const V = this.alt ??= []; V.push(q); if (V.length > 24) { const w = V.shift(); w.a = w.p = null; } } return a; }, () => null); return q.p; }
   hat(n) { return bank.has(n + '.0'); }
   raum(n) { const c = this.c; if (!c || this.rn === n) return; const neu = !this.rn; this.rn = n; if (!neu) { this.bus.hall.gain.setTargetAtTime(0, c.currentTime, .06); setTimeout(() => this.rn === n && this.faltungBauen(n), 420); return; } this.faltungBauen(n); }

@@ -75,6 +75,7 @@ Gamepad und Touch werden unterstützt.
 - `js/gespraech.js` Gespräche in mehreren Runden und Wegschubsen
 - `js/personal.js`: Personal an Ständen, Theken, Empfang und Kiosken
 - `js/waffe.js`: Pistole, Taser, Pfefferspray (Haltung in `actors.js`, `waffe`)
+- `js/boden.js`: Untergrund je Ort und Position, bestimmt den Schrittklang
 - `js/audio.js` Ton, vollständig in Echtzeit erzeugt
 - `js/missions.js` Aufträge als Daten: Etappen, Texte, Leute am Weg
 - `js/career.js` Karrierestufen, Wertung, Ruf und Honorar
@@ -102,6 +103,7 @@ Gamepad und Touch werden unterstützt.
 - `js/orte.js`, `js/ortscene.js` die Schauplätze dazu: Grundriss und Ansicht
 - `js/einrichtung.js` zusätzliche Möbel und Leute je Schauplatz, geprüft mit `node test/einrichtung.mjs` (Wege und Ausgänge frei)
 - `test/koepfe.cjs` misst, ob jeder getauschte Kopf in allen Haltungen auf seinem Körper sitzt
+- `test/ziel.mjs` prüft, dass jede Mission endet, auch wenn die Angreifer vorher ausgeschaltet sind, und dass jeder Boden Aufnahmen hat
 - `js/masse.js` Menge: Publikum, Tanzende und Sitzende mit eigenen Bewegungen, Flucht zu den Ausgängen bei Panik
 - `js/truppe.js` Angst der Schutzperson und Teambefehle über Headset (5 voraus, 6 Weg frei oder Person im Blick wegbringen, 7 abschirmen), geprüft mit `node test/team.mjs`
 - `js/gefaehrt.js` Löschfahrzeug, Yachten, Boote, Segler, Flugzeug, Bagger, Radlader, Drohne
