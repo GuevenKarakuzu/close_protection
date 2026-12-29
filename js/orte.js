@@ -38,7 +38,7 @@ export const ORTE = {
     raus: [[20.6, 2], [17, -11.6], [-20.6, 6]],
   },
   garage: {
-    name: 'Tiefgarage', art: 'garage', innen: 1, r: [-26, -15, 26, 15], top: 2.9, wand: 0xa8a8a2, decke: 0x6a6a68, boden: tex('brushed_concrete', .26, { wet: .7, tint: 0x8a8a88 }), zoom: 22,
+    kam: 2.3, name: 'Tiefgarage', art: 'garage', innen: 1, r: [-26, -15, 26, 15], top: 2.9, wand: 0xa8a8a2, decke: 0x6a6a68, boden: tex('brushed_concrete', .26, { wet: .7, tint: 0x8a8a88 }), zoom: 22,
     lampen: [[-20, 2.6, 0, KALT, 22, 13], [-9, 2.6, 0, KALT, 22, 13, 3], [3, 2.6, 0, KALT, 22, 13], [14, 2.6, 0, KALT, 22, 13], [22, 2.6, -9, WARM, 12, 9], [-14, 2.6, 11, KALT, 9, 9], [9, 2.6, -11, KALT, 9, 9]],
     teile: [...range(4, i => ['saeule', -15.6 + i * 10.4, -5.4, { eck: 1, gelb: 1 }]), ...range(4, i => ['saeule', -15.6 + i * 10.4, 5.4, { eck: 1, gelb: 1 }]), ...[[-22, 0x7a1f24, 'sedan'], [-18.6, 0x9aa0a6, 'suv'], [-11.6, 0x24405c, 'sedan'], [-4.6, 0x2a2c30, 'suv'], [-1.4, 0xb9bdc2, 'sedan'], [5.6, 0x5a4a3a, 'sedan']].map(([x, c, kind]) => ['auto', x, -11.6, { kind, c }]), ...[[-20.4, 0x3e5a4a, 'suv'], [-13.4, 0xd8d8d4, 'sedan'], [-6, 0x34607a, 'sedan'], [1.6, 0x1d1f22, 'suv'], [8.6, 0x8c1c22, 'sedan'], [15.4, 0x6e7376, 'sedan']].map(([x, c, kind]) => ['auto', x, 11.6, { kind, c, r: P }]), ['van', 19.6, 11.4, { c: 0xd9d6cc, r: P }], ['rohr', [-26, -3, 26, -3]], ['rohr', [-26, 3.2, 26, 3.2]], ['tuer', 22, -15, { r: 0, t: 'Aufzug' }], ['tuer', -26, 0, { r: P / 2, t: 'Ausfahrt', tor: 1 }], ['schild', 14, -14.95, { w: 1.4, h: 1.4, y: 1.7, t: 'P2', r: 0 }], ['tonne', 24.8, -4.4, {}], ...range(8, i => ['linie', [-24 + i * 6.6, -9, -23.9 + i * 6.6, -8.9]])],
     raus: [[-24.4, 0], [22, -13.4]],
