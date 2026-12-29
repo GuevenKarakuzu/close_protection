@@ -153,7 +153,7 @@ export class Walk {
     const v = this.vip, f = e.fan, d = dist(e, v); e.look = v; if (this.alarm) { this.bye(e); return; }
     if (f.st === 'with') {
       f.t += dt; this.steer(e, 0, 0, dt, 9); this.turn(e, yawTo(v.x - e.x, v.z - e.z), 9, dt); e.gest = e === this.lenz ? '_gestic_talk_neutral_01' : f.kind === 'photo' || f.kind === 'pushy' ? '_take_picture' : f.kind === 'gripe' ? 'm_gestic_talk_angry_01' : '_gestic_talk_neutral_01';
-      if (f.t >= MEETS[f.kind].dur) { const kind = f.kind; this.liked(MEETS[kind].gain); if (kind !== 'pushy') this.stats.met++; if (this.m?.wit && kind !== 'pushy') this.liked(-26); this.bye(e); this.ev('met', { e, kind }); } return;
+      if (f.t >= MEETS[f.kind].dur && !(f.t < MEETS[f.kind].dur + 5 && this.stimme?.('fan'))) { const kind = f.kind; this.liked(MEETS[kind].gain); if (kind !== 'pushy') this.stats.met++; if (this.m?.wit && kind !== 'pushy') this.liked(-26); this.bye(e); this.ev('met', { e, kind }); } return;
     }
     f.wait += dt; if (d < 8 && !f.said) { f.said = 1; this.ev('call', { e, kind: f.kind, x: e.x, z: e.z }); } if (f.wait > 28) { if (f.said && f.kind !== 'pushy') this.liked(-4); this.bye(e); if (f.said && f.kind !== 'pushy') this.ev('missed', { e }); return; }
     const busy = this.shield || this.cmd === 'down' || (this.meet && this.meet !== e); if (this.go(e, v.x, v.z, f.kind === 'pushy' ? 2 : d > 5 ? 1.5 + v.spd * .4 : 1.2 + v.spd * .6, dt, busy ? 2.6 : 1.4, 6)) this.turn(e, yawTo(v.x - e.x, v.z - e.z), 8, dt);

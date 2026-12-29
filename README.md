@@ -104,7 +104,9 @@ Gamepad und Touch werden unterstützt.
 - `js/einrichtung.js` zusätzliche Möbel und Leute je Schauplatz, geprüft mit `node test/einrichtung.mjs` (Wege und Ausgänge frei)
 - `test/koepfe.cjs` misst, ob jeder getauschte Kopf in allen Haltungen auf seinem Körper sitzt
 - `test/ziel.mjs` prüft, dass jede Mission endet, auch wenn die Angreifer vorher ausgeschaltet sind, und dass jeder Boden Aufnahmen hat
-- `js/masse.js` Menge: Publikum, Tanzende und Sitzende mit eigenen Bewegungen, Flucht zu den Ausgängen bei Panik
+- `test/reden.mjs` prüft die Gespräche: Dein Satz kommt sofort, Sätze beendeter Begegnungen entfallen, nichts läuft verspätet nach
+- `js/laeden.js` malt je Ladenart Rückwand und Auslage, das Schild bestimmt den Inhalt. Altstadt und Fahrstadt nutzen dieselben Bilder
+- `js/masse.js` Menge: Publikum, Tanzende und Sitzende mit eigenen Bewegungen, Flucht zu den Ausgängen bei Panik. Wer sitzt, redet, filmt, beugt sich vor, klatscht oder springt auf, je nachdem, wie laut es gerade ist (`STIMMUNG`)
 - `js/truppe.js` Angst der Schutzperson und Teambefehle über Headset (5 voraus, 6 Weg frei oder Person im Blick wegbringen, 7 abschirmen), geprüft mit `node test/team.mjs`
 - `js/gefaehrt.js` Löschfahrzeug, Yachten, Boote, Segler, Flugzeug, Bagger, Radlader, Drohne
 - `js/actors.js` Figuren, Mocap-Überblendung, Arm-IK

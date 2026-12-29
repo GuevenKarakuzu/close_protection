@@ -88,7 +88,9 @@ const G = {
   wortStep(dt) {
     const W = this.wort; if (!W) return; const e = W.e, p = this.player; if (e.gone || this.alarm || this.over || this.shield || dist(e, p) > 6.2 || e.state === 'rush' || W.art === 'rivale' && !this.hot || (W.art === 'fan' || W.art === 'draengler') && !e.fan) return this.schluss(); if (e.role === 'civ' && !e.crew) e.wait2 = Math.max(e.wait2 || 0, .25); e.look = p;
     if (W.ph === 'wahl') { W.left -= dt; if (W.left > 0) return; W.opts = null; if (W.art === 'rivale') { this.hot.heat += .14; return this.erw(W.typ, () => this.fragen(W.line)); } return this.schluss(); }
-    W.w -= dt; if (W.w > 0) return; if (W.ph === 'du') return this.wertung(); const f = W.dann; W.dann = null; f?.();
+    W.w -= dt;
+    // Mit Stimme zählt das echte Satzende, sonst die geschätzte Lesezeit
+    if (this.stimme?.('wort')) { W.halt = (W.halt || 0) + dt; if (W.halt < 8) return; } else if (W.halt) W.w = Math.min(W.w, 0); if (W.w > 0) return; W.halt = 0; if (W.ph === 'du') return this.wertung(); const f = W.dann; W.dann = null; f?.();
   },
   // ---------- Schubsen ----------
   schubs(yaw) {

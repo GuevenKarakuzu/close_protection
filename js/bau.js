@@ -27,7 +27,9 @@ const S = {
   lookStep(dt) { const s = this.scene, v = this.vip; s.t += dt; this.talkLines(); v.spd = 0; v.look = null; this.turn(v, Math.PI / 2, 5, dt); v.gest = s.t % 5 < 2.6 ? '_gestic_talk_neutral_01' : null; if (s.t > s.dur) { this.scene = null; v.fixed = 0; v.gest = null; this.siteLeg(); } },
   // Abnahme am Mischer
   pourStep(dt) { const s = this.scene, v = this.vip; s.t += dt; this.talkLines(); v.spd = 0; v.look = null; this.turn(v, yawTo(-1.4, 1.6), 5, dt); v.gest = s.t % 7 < 4 ? 'm_gestic_talk_excited_01' : null; if (s.t > s.dur) { this.scene = null; v.fixed = 0; v.gest = null; this.siteLeg(); } },
-  talkLines() { const s = this.scene; while (s.say?.[s.i] && s.t >= s.say[s.i][0]) this.ev('say', { t: s.say[s.i++] }); },
+  talkLines() { const s = this.scene, n = s.say?.[s.i], z = n ? n[0] : s.say?.length ? s.dur : 0;
+    // Der nächste Satz und das Ende der Szene warten, bis ausgeredet ist. Der Boxkampf läuft nach der Uhr
+    if (z && s.t >= z && s.k !== 'bout' && this.stimme?.('szene') && this.t - (s.wartet ??= this.t) < 6) { s.t = z - .001; return; } if (z && s.t >= z) s.wartet = null; while (s.say?.[s.i] && s.t >= s.say[s.i][0]) this.ev('say', { t: s.say[s.i++] }); },
   // ---------- Der Ex-Mitarbeiter ----------
   enrage() { const e = this.ent('civ', -73.6, 24.2, { state: 'walk', pace: 1.3, site: 1, model: 'Construction_Male_01', hat: null, prop: 'iron', yaw: Math.PI / 2, cue: ['Hat eine Eisenstange in der Hand', 'Wütend, aber er redet noch', 'Lass ihn reden'], obs: 0 }), g = { rage: 1, lead: e, M: [e], st: 'hot', heat: .6, t: 0, n: 0, next: 3.4, last: -9, x: e.x, z: e.z }; e.crew = g; this.hot = g; for (const q of this.ents) if (q.fan) this.bye(q); if (this.lage) this.closeLage(); this.ev('rage', { e }); },
   // Wut steigt, wenn Hallmann redet, wenn du ihm auf die Pelle rückst oder nicht dazwischenstehst

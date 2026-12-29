@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor-utils.js';
 import { BLOCKS, BACKDROP, BOUNDS, SAFES, rng } from './world.js';
-import { tex, SHOPS, signAtlas, interiorAtlas } from './textures.js';
+import { tex, SHOPS, signAtlas } from './textures.js';
 const V3 = THREE.Vector3, C = THREE.Color;
 const inside = (x, z) => BLOCKS.some(b => x > b.r[0] && x < b.r[2] && z > b.r[1] && z < b.r[3]) || BACKDROP.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
 const PASTEL = [0xe8d3a8, 0xd9a883, 0xe6e0d0, 0xc98f76, 0xb9c4b4, 0xe3c37c, 0xd8c3bd, 0xa9b7bf, 0xefe3c8, 0xcf9a62, 0xbf7a62, 0xdcd3b6];
