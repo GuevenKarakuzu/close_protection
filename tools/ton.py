@@ -101,6 +101,13 @@ MUSIK = {
 SONG = ('m_song', '''Live concert recording of an energetic modern German dance pop anthem at 122 BPM, powerful young female lead vocal, two female backing singers in harmony, big synth chords, punchy four on the floor kick, bright stadium sound. Starts directly with the beat, constant high energy, no long intro. German lyrics:
 [Verse] Tausend Fenster in der Stadt, und in jedem brennt ein Licht. Ich war leise, ich war satt, heute Nacht bin ich es nicht.
 [Chorus] Alle Lichter hoch, ich will euch sehen! Heute bleibt keiner im Dunkeln stehen! Alle Lichter hoch, bis der Morgen brennt, weil hier jeder meinen Namen kennt!''', 46000, .17)
+# Titellied: ruhige Ballade der Figur NOVA. Melodie und Text sind neu für dieses Spiel
+TITEL = ('m_titel', '''Original cinematic German pop ballad, 72 BPM, D minor turning to F major. Sparse felt piano and a low solo cello from the first second, soft rain-like texture, warm analog synth bass. Young female lead singer, intimate slightly husky low register in the verse, wide and strong in the chorus. Drums and strings enter with the chorus and build steadily, final chorus full orchestra, then ends on a single piano note. Modern Scandinavian film score mood, understated, no saxophone, no gospel runs. German lyrics:
+[Verse 1] Regen auf dem Mantelkragen, du stehst da und sagst kein Wort. Alle wollen etwas fragen, du siehst nur zur Tür am Ort.
+[Pre-Chorus] Zwischen mir und dem Gedränge ist ein Schritt, und der ist deiner.
+[Chorus] Einen Schritt vor der Nacht, da gehst du, dass mich keiner berührt. Einen Schritt vor der Nacht, da stehst du, bis der Morgen mich führt. Und ich sing, weil du wachst, einen Schritt vor der Nacht.
+[Verse 2] Tausend Blitze, tausend Hände, und ich finde dein Gesicht. Kennst die Wege, kennst die Wände, nur wie müd du bist, sagst du nicht.
+[Final Chorus] Einen Schritt vor der Nacht, da gehst du, und heut geh ich mit dir. Einen Schritt vor der Nacht, da stehst du, und das Licht steht bei mir.''', 110000, .15)
 EFFEKT = { # gilt überall: Waffen, Technik, Fahrzeuge
   'schuss': ('Single loud pistol gunshot outdoors in a city, sharp crack and echo off buildings, realistic', 2.2, 3, .36),
   'gewehr': ('Single distant sniper rifle shot over a city square, sharp crack then rolling echo', 3, 2, .34),
@@ -267,6 +274,9 @@ if __name__ == '__main__':
     elif w == 'song':
         k, t, ms, z = SONG; D = lies('o_song'); deckel(2500)
         if k not in D: schreib('o_song', {k: zu(pegel(auf(ruf('music', {'prompt': t, 'music_length_ms': ms}), 2), z), 112)})
+    elif w == 'titel':
+        k, t, ms, z = TITEL; D = lies('o_titel'); deckel(6000)
+        if k not in D: schreib('o_titel', {k: zu(pegel(auf(ruf('music', {'prompt': t, 'music_length_ms': ms}), 2), z), 112)})
     elif w == 'orte':
         with ThreadPoolExecutor(3) as P: list(P.map(lambda k: geraeusch('o_' + k, {k: (ORTE[k][0], 22, 'loop', ORTE[k][1])}), ORTE))
     else: stimmen()

@@ -138,6 +138,8 @@ npm test
 
 ## Ton
 
+- Titellied „Einen Schritt vor der Nacht“ (`ton/o_titel.bin`): Text und Musik sind neu für dieses Spiel, erzeugt mit `tools/ton.py titel`. Ladebild `assets/cover/cover.webp`: aus den Spielfiguren gestellt mit `tools/cover.cjs`.
+
 - `js/ton.js` spielt Aufnahmen ab: Stimmen und Geräusche im Raum (HRTF), Hall je Ort, Gespräche nacheinander, Umgebung in Schichten. Fehlt eine Aufnahme, springt der künstliche Ton aus `js/audio.js` ein.
 - `python3 tools/ton.py klang|effekt|orte` erzeugt Geräusche, Effekte und den Dauerklang je Ort, `python3 tools/ton.py stimmen` alle Stimmen (`-n` zeigt nur den Umfang). Der Schlüssel kommt von außen. Eine Obergrenze (`GRENZE`) bricht ab, bevor das Kontingent überschritten wird.
 - `tools/zeilen.mjs` sammelt, was in welcher Mission gesprochen wird, aus Spieldaten und Quelltext (`tools/texte.mjs`, braucht `npm i --no-save acorn`). `test/akt.mjs` meldet Sätze ohne Stimme. Vorhandene Aufnahmen bleiben, nur neue Texte werden erzeugt.

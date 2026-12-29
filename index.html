@@ -4,11 +4,12 @@
 <meta name="claude:search" content="Ein 3D-Actionspiel im Browser: Karriere als Personenschützer: Erst begleitet man einen großspurigen Boxer zum Wiegen, schlichtet Streit und erkennt Verdächtige, später eine Bürgermeisterin mit anschließender Fahrt im Wagen. Realistische Figuren, nasses Kopfsteinpflaster, Lichtschächte, Schulter- oder Ego-Ansicht. Maus und Tastatur, Gamepad oder Touch. Bodyguard game, third person, first person, escort mission, driving, three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="preload" as="image" href="assets/cover/cover.webp">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
-<div id="load"><h1>Close Protection</h1><p id="loadt">Die Altstadt wird geladen …</p><i><b id="loadb"></b></i></div>
+<div id="load"><div><h1>Close Protection</h1><p id="loadt">Die Altstadt wird geladen …</p><i><b id="loadb"></b></i><small id="loadm">Klick oder tippe für das Titellied „Einen Schritt vor der Nacht“</small></div></div>
 <main id="ui"></main>
 <section id="play" hidden>
   <div id="vipbox"><b id="vn"></b><span id="vs"></span><i class="bar"><u id="vhp"></u></i><small id="vml">Bürgernähe</small><i class="bar"><u id="vfk"></u></i></div>
