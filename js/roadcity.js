@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { surface, groundMat, leafMat } from './materials.js'; import { tex as file } from './assets.js';
 import { Geo, merge, tint, bx, cy } from './city.js'; import { carGeo } from './cars.js'; import { tex, cv, normalFrom, SHOPS, signAtlas } from './textures.js'; import { rng } from './world.js'; import { ladenAtlas } from './laeden.js';
-import { cityHall } from './cityhall.js'; import { XS, ZS, HX, HZ, DN, DE, DBLOCKS, TUNNEL, TREES, COPS } from './roads.js';
+import { ziele } from './ziele.js'; import { XS, ZS, HX, HZ, DN, DE, DBLOCKS, TUNNEL, TREES, COPS } from './roads.js';
 const V3 = THREE.Vector3, C = THREE.Color, col3 = h => { const c = new C(h); return [c.r, c.g, c.b]; };
 const PAL = [0xe9d8b4, 0xd8b493, 0xe8e3d6, 0xc99c80, 0xbfc7bb, 0xe2c98e, 0xd6c8c2, 0xb3bec4, 0xefe5cf, 0xc7a077], BRICK = [0x9a5646, 0x8a4a3c, 0xa5634c, 0x7d5046];
 
@@ -55,7 +55,7 @@ export function buildRoadCity(ash) {
   const plane = (x0, z0, x1, z1, y, m, s) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (x0 + u.getX(i) * (x1 - x0)) * s, -(z0 + (1 - u.getY(i)) * (z1 - z0)) * s); const o = new THREE.Mesh(g, m); o.receiveShadow = true; G.add(o); return o; };
   grounds.push(plane(-16, -12, 706, 372, 0, groundMat('asphalt_02', .22, { depth: .006, wet: 1, gain: 1.05, tint: 0xffe9d2 }), .2));
   plane(-200, -80, 900, -11.6, -2.6, G.userData.water = new THREE.MeshStandardMaterial({ color: night ? 0x0c1820 : 0x4a6a72, roughness: .2, metalness: .1, envMapIntensity: .9 }), .06);
-  { const k = [bx(760, .16, 3.6, 345, .07, -10, 0xa9a49a), bx(693, .16, .5, 311.5, 1.05, -11.7, 0xc9c2b2), bx(760, 2.8, .4, 345, -1.2, -11.8, 0x8f897c)]; for (let x = -10; x < 658; x += 1.4) k.push(bx(.22, .9, .22, x, .55, -11.7, 0xc2baa9)); add(merge(k), std({}), true); cityHall(add, M, std); }
+  { const k = [bx(760, .16, 3.6, 345, .07, -10, 0xa9a49a), bx(693, .16, .5, 311.5, 1.05, -11.7, 0xc9c2b2), bx(760, 2.8, .4, 345, -1.2, -11.8, 0x8f897c)]; for (let x = -10; x < 658; x += 1.4) k.push(bx(.22, .9, .22, x, .55, -11.7, 0xc2baa9)); add(merge(k), std({}), true); G.userData.ziel = ziele(G, add, M, std); }
   // ---- Markierungen ----
   { const g = new Geo(), w = [.6, .59, .56], q = (x0, z0, x1, z1) => g.quad(new V3(x0, .02, z1), new V3(x1, .02, z1), new V3(x1, .02, z0), new V3(x0, .02, z0), [[0, 0], [1, 0], [1, 1], [0, 1]], w); for (const e of DE) { const [ax, az] = DN[e.a], [bX, bZ] = DN[e.b], hor = az === bZ, i0 = +e.a[0], i1 = +e.b[0], j0 = +e.a[1], j1 = +e.b[1], s0 = hor ? ax + HX[i0] : az + HZ[j0], s1 = hor ? bX - HX[i1] : bZ - HZ[j1], c = hor ? az : ax, hw = e.hw; const put = (a, b, o0, o1) => hor ? q(a, c + o0, b, c + o1) : q(c + o0, a, c + o1, b); for (let s = s0 + 9; s < s1 - 9; s += 6) put(s, s + 3, -.08, .08); for (const s of [s0 + 8, s1 - 8]) put(s - .2, s + .2, ...(s < (s0 + s1) / 2 ? [-hw, 0] : [0, hw]).map(v => hor ? v : -v).sort((a, b) => a - b)); for (const s of [s0 + 2, s1 - 6]) for (let o = -hw + .6; o < hw - .5; o += 1.15) put(s, s + 4, o, o + .55); if (hw >= 9) for (const o of [-hw / 2 - .4, hw / 2 + .4]) for (let s = s0 + 10; s < s1 - 10; s += 9) put(s, s + 2, o - .06, o + .06); } add(g.build(), std({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: .7 }), false); }
   // ---- Laternen, Bäume, Ampeln ----

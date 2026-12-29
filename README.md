@@ -94,7 +94,8 @@ Gamepad und Touch werden unterstützt.
 - `js/drive.js` Fahrsimulation, `js/driveview.js`, `js/drivestage.js`, `js/drivemode.js` Ansicht dazu, `js/cabin.js` Innenraum aus derselben Form wie die Karosserie
 - `js/stage.js` Bildpipeline: HDR-Himmel, Spiegelung, Umgebungsverdeckung, Lichtschächte, Bloom, AgX
 - `js/materials.js` Pflaster mit Parallax und Pfützen, Glas mit berechneten Innenräumen, Laub
-- `js/town.js` Altstadt, `js/roadcity.js` Fahrstadt, `js/cityhall.js` Bürgermeisteramt, `js/cars.js` Fahrzeuge
+- `js/town.js` Altstadt, `js/roadcity.js` Fahrstadt, `js/cityhall.js` Bürgermeisteramt, `js/ziele.js` übrige Fahrziele (Hotel, Motel, Flughafen, Hafen, Staatsanwaltschaft, Lager, Parkhaus, Markt), `js/voegel.js` Tauben und Möwen, `js/cars.js` Fahrzeuge
+- `js/star.js` Bühnenkleidung von NOVA und Ensemble, `js/show.js` Konzertbühne mit Lichtshow
 - `js/clubmap.js`, `js/clubplan.js`, `js/club.js`, `js/clubscene.js` Clubnacht: Grundrisse, Einsatzplan mit Etappen, Verhalten (Lärm, Falk, Stromausfall, Überfall je nach Plan), Ansicht
 - `js/witplan.js`, `js/wit.js` Zeugin: Wegplanung mit Risiko-Ebenen und Fahrspuren, Transporter und Entführungsversuch
 - `js/gastromap.js`, `js/gastroplan.js`, `js/gastro.js`, `js/gastroscene.js` Schuldeneintreiber: Grundriss, Einsatzplan mit allen Gesprächstexten, Verhandlung und Überfall, Ansicht

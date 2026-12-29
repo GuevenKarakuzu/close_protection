@@ -5,8 +5,8 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), UV = (a, b, c, d) => [[a, b],
 const draw = (w, h, f) => { const [c, g] = cv(w, h); f(g, w, h); const t = tex(c); t.anisotropy = 8; return t; };
 export function cityHall(add, M, std) {
   const cx = HALL.x, { x0, x1, z0, z: zf } = HALL, H = 16, B = { stone: new Geo(), wall: new Geo(), fac: new Geo() }, light = [1, .97, .9], cop = new Geo(), cc = [.36, .56, .49];
-  // Grundstück am Wasser, Sockel, Baukörper
-  B.stone.box(658, -2.9, -52, 724, .13, -11.6, [.78, .75, .68], .3); B.stone.box(x0 - .4, .1, z0, x1 + .4, 2.3, zf + .3, [.82, .79, .72], .4); B.wall.box(x0, 2.3, z0, x1, H, zf - .06, light);
+  // Sockel, Baukörper
+  B.stone.box(x0 - .4, .1, z0, x1 + .4, 2.3, zf + .3, [.82, .79, .72], .4); B.wall.box(x0, 2.3, z0, x1, H, zf - .06, light);
   const face = (a, b, n) => B.fac.quad(V(a[0], 2.3, a[1]), V(b[0], 2.3, b[1]), V(b[0], H - 1, b[1]), V(a[0], H - 1, a[1]), UV(0, .25, n / 4, 1), light); face([x0, zf], [x1, zf], 14); face([x0 - .05, z0], [x0 - .05, zf], 8); face([x1 + .05, zf], [x1 + .05, z0], 8);
   for (const [y, h, o] of [[6.4, .3, .25], [H - 1, .5, .4], [H - .5, .5, .7]]) B.wall.box(x0 - o, y, z0 - o, x1 + o, y + h, zf + o, light); for (const x of [x0, x1 - 1.4, 676.6, 702]) B.stone.box(x - .15, 2.3, zf, x + 1.55, H - 1, zf + .28, [.95, .92, .84], .5);
   for (let x = x0; x <= x1; x += 1.2) if (x < 679 || x > 701) B.wall.box(x - .14, H, zf + .2, x + .14, H + .9, zf + .5, light); B.wall.box(x0 - .6, H + .9, zf + .1, x1 + .6, H + 1.1, zf + .62, light);

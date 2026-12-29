@@ -78,6 +78,10 @@ KLANG = {
   'rollladen': ('Metal shop shutter is rolled up in the morning, slightly distant, street echo', 3.5, 1, .12),
   'koffer': ('Trolley suitcase wheels rattle over cobblestones, passing by', 5, 1, .1),
   'tauben': ('A few pigeons take off, flapping wings, stone square', 2.2, 2, .12),
+  'gurren': ('Two city pigeons cooing softly close by on a stone square, no wing flaps, no other birds, no traffic', 3, 3, .1),
+  'amsel': ('Single blackbird sings a clear melodic phrase from a rooftop in a quiet old town, slight echo', 4, 3, .09),
+  'spatzen': ('Small group of house sparrows chirping in a tree on a town square, close, no other sounds', 3, 3, .08),
+  'kraehe': ('One crow caws three times flying over rooftops, distant', 3, 2, .08),
   'cafe': ('Cups and spoons clink at an outdoor cafe table, chair moves on stone, no voices', 3, 3, .1),
   'ladentuer': ('Old shop door opens with a small brass bell and closes again', 3, 2, .11),
   'kinder': ('Two children laugh and run past on a street, distant, no words', 3.5, 2, .1),
@@ -93,6 +97,10 @@ MUSIK = {
   'm_lauer': ('Instrumental thriller underscore at 84 BPM for a bodyguard watching a crowd. Muted low bass pulse, sparse ticking percussion, very soft dark synth pad, subtle and restrained, constant intensity from start to end, no melody, no intro, no ending', 32000, .1),
   'm_kampf': ('Instrumental gritty street fight film score at 112 BPM. Driving low toms and taiko, distorted bass ostinato, short string stabs, constant high intensity from start to end, no melody, no intro, no ending', 32000, .16),
 }
+# NOVAs letzter Song. Text eigens für das Spiel
+SONG = ('m_song', '''Live concert recording of an energetic modern German dance pop anthem at 122 BPM, powerful young female lead vocal, two female backing singers in harmony, big synth chords, punchy four on the floor kick, bright stadium sound. Starts directly with the beat, constant high energy, no long intro. German lyrics:
+[Verse] Tausend Fenster in der Stadt, und in jedem brennt ein Licht. Ich war leise, ich war satt, heute Nacht bin ich es nicht.
+[Chorus] Alle Lichter hoch, ich will euch sehen! Heute bleibt keiner im Dunkeln stehen! Alle Lichter hoch, bis der Morgen brennt, weil hier jeder meinen Namen kennt!''', 46000, .17)
 EFFEKT = { # gilt überall: Waffen, Technik, Fahrzeuge
   'schuss': ('Single loud pistol gunshot outdoors in a city, sharp crack and echo off buildings, realistic', 2.2, 3, .36),
   'gewehr': ('Single distant sniper rifle shot over a city square, sharp crack then rolling echo', 3, 2, .34),
@@ -130,6 +138,7 @@ EFFEKT = { # gilt überall: Waffen, Technik, Fahrzeuge
   'kran': ('Construction crane motor hum and chain rattle, steel clank', 3.5, 2, .15),
   'hammer': ('Hammer blows on steel at a construction site, some distance', 2.5, 2, .12),
   'bohren': ('Rotary hammer drill on concrete for two seconds, some distance', 2.5, 2, .11),
+  'pyro': ('Stage pyrotechnic spark fountain fires on a concert stage, sharp hiss and burst, short', 2.2, 2, .2),
   'eule': ('Owl calls twice at night in a garden, distant', 3, 1, .1),
   'tropfen': ('Single water drip in a large underground garage, long echo', 2, 2, .1),
 }
@@ -255,6 +264,9 @@ if __name__ == '__main__':
     os.makedirs(R + '/ton', exist_ok=True); w = sys.argv[1]
     if w == 'klang': geraeusch('klang', KLANG)
     elif w == 'effekt': geraeusch('effekt', EFFEKT)
+    elif w == 'song':
+        k, t, ms, z = SONG; D = lies('o_song'); deckel(2500)
+        if k not in D: schreib('o_song', {k: zu(pegel(auf(ruf('music', {'prompt': t, 'music_length_ms': ms}), 2), z), 112)})
     elif w == 'orte':
         with ThreadPoolExecutor(3) as P: list(P.map(lambda k: geraeusch('o_' + k, {k: (ORTE[k][0], 22, 'loop', ORTE[k][1])}), ORTE))
     else: stimmen()

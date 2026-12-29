@@ -9,7 +9,7 @@ export class DriveMode {
   start(vipHp = 100, plan = {}, job = null, wer = [MODELS.player, MODELS.vip]) {
     this.R.besetze(wer);
     this.job = job; this.view.weiter = !!job;
-    this.ride = null; this.view.seat = 0; if (this.R.chauf) this.R.chauf.root.visible = false;
+    this.R.city.userData.ziel(job?.dest || DRIVE.dest); this.ride = null; this.view.seat = 0; if (this.R.chauf) this.R.chauf.root.visible = false;
     this.route = plan.drive || 'allee'; this.scout = plan.prep === 'scout';
     const { R, view } = this, V = R.dv; this.sim = new DriveSim({ mission: job ? { id: 'fahrt', ...job } : DRIVE, route: this.route, seed: (Math.random() * 1e9) | 0, vipHp, trust: 60, armor: job?.armor || (plan.prep === 'armor' ? .85 : 0) }); this.acc = 0; this.done = 0; this.I = { thr: 0, steer: 0, hb: false, actions: [] };
     V.use(...(job?.car || [])); V.mode = this.set.car || 'chase'; V.lx = V.ly = 0; V.camYaw = null; V.body.clear(); V.cracks = 0; V.cg.clearRect(0, 0, 1024, 512); V.ct.needsUpdate = true; V.glass.visible = false; R.shock = R.shake = 0; view.fade = 1; view.back = false; this.snd.start(); this.snd.ambience(job?.zeit === 'rain' ? 'rain' : 'golden'); this.snd.engine(true); this.hint(this.touch ? 'dtouch' : 'dstart');
@@ -28,7 +28,7 @@ export class DriveMode {
     const { sim, R, I, view } = this, V = R.dv; I.thr = inp.thr; I.steer = inp.steer; I.hb = inp.hb; view.back = inp.back; V.rest = (V.rest || 0) - dt; if (V.rest <= 0) { const k = Math.min(1, dt * 4); V.lx -= V.lx * k; V.ly -= V.ly * k; }
     this.acc += dt; let n = 0; while (this.acc >= 1 / 60 && n++ < 6) { if (this.ride) { Object.assign(I, this.ride.input()); this.ride.step(1 / 60); } sim.step(1 / 60, I); I.actions.length = 0; this.acc -= 1 / 60; } if (n >= 6) this.acc = 0; view.fade = Math.max(0, view.fade - dt * .9);
     for (const e of sim.events) { R.event(e, sim); this.snd.event(e, sim); if (e.k === 'say') this.say(e.who, e.text); else if (this.ride) continue; else if (e.k === 'note') this.note(e.text, e.good ? 'good' : e.bad ? 'bad' : ''); else if (e.k === 'safe') this.note('In Sicherheit: ' + e.name, 'good'); else if (e.k === 'clear') this.note('Wieder frei', 'good'); else if (e.k === 'alarm') this.hint(sim.block?.seen ? 'dblock' : 'dtail'); else if (e.k === 'shot') this.hint('dduck'); else if (e.k === 'ramwarn') this.hint('dram'); } sim.events.length = 0; if (sim.over?.win && !this.done) { this.done = 1; this.job ? this.say(sim.vip.name, this.job.da || sim.client.lines.thanks[0]) : this.say('Frau Sommer', ['Da sind wir. Danke, ab hier kenne ich den Weg.', 'Pünktlich im Büro. Das schafft sonst keiner.'][Math.random() * 2 | 0]); }
-    R.frame(sim, dt, view); this.hud(dt); this.snd.tickDrive(sim, dt);
+    R.vogelFrame(sim, dt); for (const q of R.voegel.laut) this.snd.kl?.(q.k, { ...q, ref: 7, v: .8 }); R.voegel.laut.length = 0; R.frame(sim, dt, view); this.hud(dt); this.snd.tickDrive(sim, dt);
   }
   size() { const c = this.cv, w = c.clientWidth, h = c.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (c.width !== (w * d | 0) || c.height !== (h * d | 0)) { c.width = w * d; c.height = h * d; } this.H.setTransform(d, 0, 0, d, 0, 0); this.H.clearRect(0, 0, w, h); return [w, h]; }
   hud(dt) {

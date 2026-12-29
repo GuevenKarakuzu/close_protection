@@ -1,7 +1,7 @@
 // Regeln der Kampfnacht: Falks Angebot, Boxkampf über drei Runden, Falks Leute im Publikum, Überfall auf dem Parkplatz.
 // Wird in Walk eingemischt, reine Simulation ohne Rendering.
 import { clamp, dist, yawTo } from './world.js'; import { RING, DOOR, POSTS, FOYER, LOT } from './hallmap.js'; import { CREW, MOVES } from './walk.js';
-const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, STEWARD = 'Male_Adult_14', VEST = 0xf08a28;
+const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, SEIL = RING.x - 3.02, stufe = x => RING.h * clamp((x - RING.x + 4.62) / 1.02, 0, 1), STEWARD = 'Male_Adult_14', VEST = 0xf08a28;
 // Runden in Sekunden nach Beginn der Szene, Kevins Niederschlag und das K. o.
 export const BOUT = { rounds: [[8, 24], [29, 46], [51, 63]], down: 38, ko: 62, end: 75 };
 const GUEST = [['Schaut gebannt zum Ring', 'Ruft Kevins Namen', 'Unauffällig'], ['Hält einen Becher', 'Zuckt bei jedem Treffer mit', 'Unauffällig'], ['Filmt den Kampf', 'Hat nur Augen für den Ring', 'Unauffällig'], ['Trägt einen Novak-Schal', 'Schimpft auf den Ringrichter', 'Laut, aber harmlos'], ['Ist zu spät gekommen', 'Sucht seinen Platz', 'Unauffällig']];
@@ -43,18 +43,21 @@ const S = {
   sendFalk() { const f = this.falk; f.job = null; f.stand = { x: 10.4, z: -40, yaw: Math.PI / 2 }; f.pace = 1.7; f.cue = ['Sitzt nicht, steht am Gang', 'Schaut mehr ins Publikum als zum Ring', 'Falk']; },
   // ---------- Der Kampf ----------
   boutStep(dt) {
-    const s = this.scene, v = this.vip, n = this.novak, B = BOUT, was = s.t, R = this.R; s.t += dt; const t = s.t, hit = x => was < x && t >= x; this.talkLines(); v.look = n; n.look = v; if (hit(2)) v.box = 1; s.next ??= B.rounds[0][0] + 1; const i = B.rounds.findIndex(([a, b]) => t >= a && t < b), on = i >= 0; if (on) s.round = i + 1;
+    const s = this.scene, v = this.vip, n = this.novak, B = BOUT, was = s.t, R = this.R; s.t += dt; const t = s.t, hit = x => was < x && t >= x; this.talkLines(); v.look = n; n.look = v; s.next ??= B.rounds[0][0] + 1; const i = B.rounds.findIndex(([a, b]) => t >= a && t < b), on = i >= 0; if (on) s.round = i + 1;
     const last = B.rounds.findLastIndex(q => t >= q[0]); s.sub = t < B.rounds[0][0] ? 'Gleich geht es los' : t > B.ko ? 'Warte am Ring auf ihn' : on ? `Runde ${i + 1}. Wer schaut nicht zum Ring?` : `Pause nach Runde ${last + 1}`;
     for (const [a, b] of B.rounds) { if (hit(a)) this.ev('bell', { n: 1 }); if (hit(b) && b < B.ko) this.ev('bell', { n: 2 }); }
     // Beide umkreisen sich. In der Pause geht jeder in seine Ecke
     const w = t * .42 + Math.sin(t * .9) * .35, ko = t >= B.ko, far = e => ({ x: RING.x + (e.x > RING.x ? -1.9 : 1.9), z: RING.z + (e.z > RING.z ? -1.9 : 1.9) }), lie = t > B.down - .1 && t < B.down + 4.6, cx = RING.x + Math.sin(t * .5) * .8, cz = RING.z + Math.cos(t * .37) * .8, sep = lie ? 1.05 : .66, go = (e, x, z, k) => { const ox = e.x, oz = e.z, f = 1 - Math.exp(-k * dt); e.x += (x - e.x) * f; e.z += (z - e.z) * f; const q = Math.hypot(e.x - ox, e.z - oz) / dt, m = 1.5; if (q > m) { e.x = ox + (e.x - ox) * m / q; e.z = oz + (e.z - oz) * m / q; } e.spd = Math.min(q, m); };
-    if (t < 6) { const k = ease((t - .4) / 2.4); v.y = RING.h * ease((t - .5) / 1.3); go(v, s.x + (RING.x - 1.9 - s.x) * k, s.z + (RING.z - 1.6 - s.z) * k, 9); }
-    else if (t > B.end - 4) { v.box = 0; v.gest = t < B.end - 2.6 ? 'm_cheer_01' : null; const k = ease((t - B.end + 2.6) / 2.4); if (k > 0) { s.fx ??= v.x; s.fz ??= v.z; go(v, s.fx + (s.x - s.fx) * k, s.fz + (s.z - s.fz) * k, 9); v.y = RING.h * (1 - ease((t - B.end + 1.5) / 1.2)); } }
+    // Kevin nimmt die Treppe, steigt zwischen den Seilen hindurch und geht nach dem Kampf denselben Weg zurück
+    const weg = (P, v0, k) => { const L = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])), S = L.reduce((a, b) => a + b, 0); let d = Math.min(v0, S), i = 0; while (i < L.length - 1 && d > L[i]) d -= L[i++]; const u = L[i] ? Math.min(1, d / L[i]) : 1, x = P[i][0] + (P[i + 1][0] - P[i][0]) * u, z = P[i][1] + (P[i + 1][1] - P[i][1]) * u, f = 1 - Math.exp(-9 * dt), ox = v.x, oz = v.z; v.x += (x - v.x) * f; v.z += (z - v.z) * f; v.y = stufe(v.x); v.spd = Math.hypot(v.x - ox, v.z - oz) / dt; const am = Math.max(0, 1 - Math.abs(v.x - SEIL) / .75); s.seil = Math.min(1, am * 1.7); v.crouch = am > .3 ? .62 : 0; if (v.spd > .12) this.turn(v, yawTo(x - ox, z - oz), 7, dt); v.look = null; return v0 >= S + .3; }, T0 = [[RING.x - 4.75, RING.z], [RING.x - 2.35, RING.z]];
+    if (t < B.rounds[0][0] - .6 && !s.drin) { v.box = 0; s.ab ??= [v.x, v.z]; s.gang = (s.gang || 0) + dt * (Math.abs(v.x - SEIL) < .7 ? .85 : 1.25) * Math.min(1, t / .8); s.drin = weg([s.ab, ...T0, [RING.x - 1.9, RING.z - 1.6]], s.gang); if (s.drin) { v.box = 1; v.crouch = s.seil = 0; v.y = RING.h; } }
+    else if (t < 6) v.spd = 0;
+    else if (t > B.end - 7.2) { v.box = 0; v.gest = t < B.end - 6.2 ? 'm_cheer_01' : null; if (t > B.end - 6.2) { s.raus ??= [[v.x, v.z], ...(Math.abs(n.z - RING.z) < 1.3 && n.x < RING.x ? [[RING.x - 2.35, n.z + (v.z > n.z ? 1.3 : -1.3)]] : []), T0[1], T0[0], [s.x, s.z]]; s.heim = (s.heim || 0) + dt * (Math.abs(v.x - SEIL) < .7 ? 1 : 1.6); weg(s.raus, s.heim); } }
     else if (ko) { v.gest = t > B.ko + 1.6 ? 'm_cheer_01' : null; v.box = t < B.ko + 1.6 ? 1 : 0; s.nc ??= far(n); if (t > B.ko + .5) go(v, s.nc.x, s.nc.z, 1.6); else v.spd = 0; n.spd = 0; }
     else if (lie) { v.spd = 0; s.nn ??= far(v); if (t > B.down + .6) go(n, s.nn.x, s.nn.z, 2); }
     else if (on) { go(v, cx + Math.sin(w) * sep, cz + Math.cos(w) * sep, 6); go(n, cx - Math.sin(w) * sep, cz - Math.cos(w) * sep, 6); }
     else { go(v, RING.x - 2, RING.z - 1.9, 3); go(n, RING.x + 2, RING.z + 1.9, 3); }
-    if (!ko || t < B.ko + 1) { this.turn(v, yawTo(n.x - v.x, n.z - v.z), 8, dt); if (!n.out) this.turn(n, yawTo(v.x - n.x, v.z - n.z), 8, dt); } else this.turn(v, yawTo(this.player.x - v.x, this.player.z - v.z), 3, dt);
+    if (!ko || t < B.ko + 1) { if (s.drin) this.turn(v, yawTo(n.x - v.x, n.z - v.z), 8, dt); if (!n.out) this.turn(n, yawTo(v.x - n.x, v.z - n.z), 8, dt); } else if (t < B.end - 6.2) this.turn(v, yawTo(this.player.x - v.x, this.player.z - v.z), 3, dt);
     const r = this.ref, ra = w + Math.PI / 2; if (ko && t < B.ko + 5) go(r, n.x + .9, n.z + .5, 3); else go(r, on ? cx + Math.sin(ra) * 1.9 : RING.x, on ? cz + Math.cos(ra) * 1.9 : RING.z - 2.2, 2); const lk = ko ? n : { x: cx, z: cz }; this.turn(r, yawTo(lk.x - r.x, lk.z - r.z), 6, dt); r.gest = lie || ko && t < B.ko + 5 ? 'm_gestic_talk_excited_01' : null;
     // Schläge treffen dann, wenn die Faust ankommt
     if (on && t > s.next && !lie && t < B.ko - 1.6 && Math.abs(t - B.down) > 1.2 && dist(v, n) < 1.5) { const me = R() < (i === 1 ? .35 : .6), a = me ? v : n, d = me ? n : v, k = R.pick(['jab', 'jab', 'cross']); s.next = t + R.range(.75, 1.5); if (!a.mv) { this.move1(a, k); s.blow = { t: t + MOVES[k].hit / MOVES[k].rate, d, hard: k === 'cross' }; } }
@@ -62,7 +65,7 @@ const S = {
     if (hit(B.down - .34)) { this.move1(n, 'upper'); v.mv = null; } if (hit(B.down)) { this.move1(v, 'fall'); this.ev('kdown', { x: v.x, z: v.z }); } if (hit(B.ko - .34)) { this.move1(v, 'upper'); n.mv = null; } if (hit(B.ko)) { n.out = 1; this.move1(n, 'fall'); s.cheer = 1; s.task = 'Kevin hat gewonnen'; this.ev('ko', { x: n.x, z: n.z }); }
     // Ein Novak-Fan will in den Ring
     s.st ??= R.range(31, 36); if (hit(s.st)) { const e = this.storm = this.guest(10.5, -36.6, { model: CREW[1], storm: 1, st: 0, stand: null, cue: ['Trägt die Farben von Novak', 'Will in den Ring', 'Stell dich ihm in den Weg'] }); this.ev('storm', { e }); }
-    if (t > B.end) { v.y = 0; v.gest = null; v.box = 0; this.scene = { k: 'gate', t: 0, out: 1, task: 'Kevin duscht', sub: 'Eine Stunde später geht es weiter' }; }
+    if (t > B.end) { v.y = v.crouch = 0; v.gest = null; v.box = 0; this.scene = { k: 'gate', t: 0, out: 1, task: 'Kevin duscht', sub: 'Eine Stunde später geht es weiter' }; }
   },
   stormStep(e, dt) {
     e.st += dt; const p = this.player, g = { x: -.2, z: -35.6 }; e.look = this.vip; if (e.done) return; if (e.st < 1.6) { e.gest = 'm_gestic_talk_angry_01'; this.steer(e, 0, 0, dt, 9); return this.turn(e, yawTo(RING.x - e.x, RING.z - e.z), 6, dt); } e.gest = null;
