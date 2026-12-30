@@ -163,7 +163,7 @@ Jeder Auftrag hat eine Eröffnung, die letzten Aufträge der Stufen einen Epilog
 
 ## Webfassung
 
-`sh tools/pages.sh` baut `dist-web/` und legt es auf den Zweig `gh-pages`. GitHub Pages zeigt ihn unter https://guevenkarakuzu.github.io/close_protection/. Änderungen auf `main` gehen erst mit diesem Aufruf online. Die Schrift Archivo (OFL) liegt bei, die Seite lädt nichts von fremden Servern.
+`sh tools/pages.sh` baut `dist-web/` und legt es auf den Zweig `gh-pages`. GitHub Pages zeigt ihn unter https://guevenkarakuzu.github.io/close_protection/. Änderungen auf `main` gehen erst mit diesem Aufruf online. Die Schrift Archivo (OFL) liegt bei, die Seite lädt nichts von fremden Servern. Während der Testphase ist sie für Suchmaschinen gesperrt (`robots` in `tools/dist.py`), das kommt zum Launch wieder heraus.
 
 ## Gedächtnis der Schutzpersonen
 

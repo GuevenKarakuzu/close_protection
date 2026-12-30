@@ -11,11 +11,11 @@ for i, L in enumerate(B):
     h = json.dumps(idx, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); p = f'packs/{i}.bin'; open('dist/' + p, 'wb').write(struct.pack('<I', len(h)) + h + data); meta.append(f'{p}:{4 + len(h) + len(data)}')
 s = open('index.html').read(); open('dist/index.html', 'w').write(s.replace('<link rel="stylesheet" href="style.css">', '<meta name="packs" content="' + ','.join(meta) + '">\n<link rel="stylesheet" href="style.css">')); print(meta)
 
-# Mit --web zusätzlich dist-web/ für GitHub Pages: Schrift liegt bei, damit keine Daten an Google gehen
+# Mit --web zusätzlich dist-web/ für GitHub Pages: Schrift liegt bei, damit keine Daten an Google gehen. robots: Suchmaschinen gesperrt, zum Launch entfernen
 import sys, re
 if '--web' in sys.argv:
     W = 'https://guevenkarakuzu.github.io/close_protection/'; T = 'Ein 3D-Actionspiel im Browser. Vom Aufpasser eines Boxers bis zum Schutz einer Präsidentin.'
     shutil.rmtree('dist-web', ignore_errors=True); shutil.copytree('dist', 'dist-web'); shutil.copytree('web/schrift', 'dist-web/schrift'); open('dist-web/.nojekyll', 'w').close(); s = open('dist-web/index.html').read()
     s, a = re.subn(r'<link rel="stylesheet" href="https://fonts[^>]*>', '<link rel="stylesheet" href="schrift/archivo.css">', s)
-    s, b = re.subn(r'<meta name="claude:search"[^>]*>', f'<meta name="description" content="{T}"><meta property="og:title" content="Close Protection"><meta property="og:description" content="{T}"><meta property="og:type" content="website"><meta property="og:url" content="{W}"><meta property="og:image" content="{W}assets/cover/cover.webp">', s)
+    s, b = re.subn(r'<meta name="claude:search"[^>]*>', f'<meta name="robots" content="noindex,nofollow,noimageindex"><meta name="description" content="{T}"><meta property="og:title" content="Close Protection"><meta property="og:description" content="{T}"><meta property="og:type" content="website"><meta property="og:url" content="{W}"><meta property="og:image" content="{W}assets/cover/cover.webp">', s)
     assert a == b == 1 and 'googleapis' not in s; open('dist-web/index.html', 'w').write(s); print('dist-web fertig')
