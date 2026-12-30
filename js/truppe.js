@@ -5,7 +5,7 @@ const SCHRECK = { hurt: [.85, 4], bumm: [1, 60], schuss: [1, 60], feuer: [.95, 3
 // Wer dünnhäutig ist, erschrickt stärker und braucht länger
 const NERV = { kevin: .5, viktor: .5, ilona: .7, varga: .4, okoye: .7, sofia: .8, reiter: .9, hallmann: .8, nova: 1.15, adrian: 1.2, jonas: 1.25, kessler: 1.1, lena: 1.1 };
 const S = {
-  get mut() { return NERV[this.m?.client] ?? 1; },
+  get mut() { return (NERV[this.m?.client] ?? 1) * (this.ruhe ?? 1); },
   schreckt(k, o) {
     const q = SCHRECK[k]; if (!q || this.over || k === 'fire' && o.g !== 'pistol') return; const v = this.vip, d = o.x == null || !q[1] ? 0 : dist(o, v); if (q[1] && d > q[1]) return; const n = q[0] * this.mut * (q[1] > 6 ? 1 - .5 * d / q[1] : 1); if (o.x != null) this.quelle = { x: o.x, z: o.z }; else if (k !== 'gedraenge' && k !== 'panik') { const f = this.near(); if (f) this.quelle = { x: f.x, z: f.z }; }
     const was = this.angst || 0; this.angst = clamp(Math.max(was, n) + (n > .3 ? was * .15 : n * .5), 0, 1); if (n < .4 || v.inside) return; if (this.t - (this.letzt ?? -9) > 5) { this.letzt = this.t; this.schreck = .55 + n * .6; this.duckt = n > .8; this.flucht = 1; if (!this.alarm || k !== 'hurt') this.aus = 1; }

@@ -46,8 +46,8 @@ const WER = { vip: s => s.vip, ich: s => s.player, team0: s => s.team?.[0], team
 const weich = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, stand = (L, t) => L?.findLast(q => t >= q[0]);
 export const gibt = k => !!FILME[k] || hatSzene(k);
 export class Film {
-  constructor(k, sim) {
-    this.k = k; this.F = FILME[k] || szene(k, sim); this.sim = sim; this.t = 0; this.n = 0; this.danach = []; this.fertig = false; this.fig = {}; for (const w of new Set(['vip', 'ich', ...Object.keys(this.F.spur || {})])) { const e = WER[w](sim); if (e) this.fig[w] = e; }
+  constructor(k, sim, mehr) {
+    this.k = k; this.F = FILME[k] || szene(k, sim, mehr); this.sim = sim; this.t = 0; this.n = 0; this.danach = []; this.fertig = false; this.fig = {}; for (const w of new Set(['vip', 'ich', ...Object.keys(this.F.spur || {})])) { const e = WER[w](sim); if (e) this.fig[w] = e; }
     // Wer im Bild stören würde, bleibt so lange weg
     if (this.F.frei) for (const e of sim.ents) if (e.role === 'civ' && this.F.frei.some(([x, z, r]) => Math.hypot(e.x - x, e.z - z) < r)) this.fig['weg' + e.id] = e;
     // Gegner bleiben im Film unsichtbar, ebenso Leute, die vor der Kamera stehen würden

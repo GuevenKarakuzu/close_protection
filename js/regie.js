@@ -4,8 +4,9 @@ const RED = '_gestic_talk_neutral_01', IDLE = '_idle_neutral_01', SCHAU = 'm_idl
 export const hatSzene = k => !!BUCH[k];
 // Lesezeit eines Satzes. Läuft die Stimme länger, wartet der Film auf sie
 const lang = t => Math.max(1.9, t.length / 14.5 + .9);
-export function szene(k, sim) {
-  const B = BUCH[k], N = sim.nav, O = ORTE[sim.ort], innen = !!(sim.drin && O?.innen) || !!sim.inside, top = innen ? Math.min(6, (O?.innen ? O.kam || (O.top || 4) - .35 : 2.9)) - .25 : 30, end = k.endsWith('_ende'), v = sim.vip, p = sim.player;
+// mehr = { bekannt, vip, du, froh, angst }: Erinnerung an den letzten Einsatz, kommt gleich nach dem ersten Bild
+export function szene(k, sim, mehr) {
+  const B0 = BUCH[k], E = mehr?.vip && !(mehr.ruf && B0.eigen) ? [['nah', 'VIP', mehr.vip, { froh: mehr.froh, angst: mehr.angst }], ['schulter', 'Du', mehr.du]] : [], C = B0.bild.filter((b, i) => !(B0.neu?.includes(i) && (mehr?.bekannt || E.length))), B = { ...B0, bild: [C[0], ...E, ...C.slice(1)] }, N = sim.nav, O = ORTE[sim.ort], innen = !!(sim.drin && O?.innen) || !!sim.inside, top = innen ? Math.min(6, (O?.innen ? O.kam || (O.top || 4) - .35 : 2.9)) - .25 : 30, end = k.endsWith('_ende'), v = sim.vip, p = sim.player;
   // Ist der Punkt frei, ist die Sicht frei? Höhe zählt: über Tische und Bänke schaut die Kamera hinweg
   const baum = N.props.filter(q => q.type === 'tree'), zu = (x, z, y, m) => { if (Math.abs(x) > 99 || z < -56 || z > 59 || y > top) return true; if (y > .9) for (const q of baum) if (Math.hypot(q.x - x, q.z - z) < (y > 1.9 ? 3.4 : 2.7) * (q.s || 1)) return true; for (const r of N.near(x, z)) if ((r.block || (r.h ?? 12) > y - .15) && x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m) return true; return false; };
   const sicht = (a, b) => { if (zu(a[0], a[2], a[1], .24)) return false; const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(l / .16); for (let i = 0; i < n; i++) { const u = i / n; if (l * (1 - u) < .4) break; if (zu(a[0] + (b[0] - a[0]) * u, a[2] + (b[2] - a[2]) * u, a[1] + (b[1] - a[1]) * u, .06)) return false; } return true; };
