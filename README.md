@@ -159,6 +159,12 @@ npm test
 
 `js/film.js` enthält die Szenen als Daten (Kamera, Wege, Posen, Blicke, Mimik, Text) und den Abspieler. Aufruf über `film` im Auftrag, in einer Rede-Szene oder als Szene `{ k: 'film', film, dur }`. Lippen folgen der Sprachaufnahme (`Ton.mund`), Lider und Brauen steuert `Rig.mimik`. Das Titellied startet `js/lied.js` vor allen anderen Modulen.
 
+Jeder Auftrag hat eine Eröffnung, die letzten Aufträge der Stufen einen Epilog (`<id>_ende`). `js/drehbuch.js` enthält nur Bildfolge und Text, `js/regie.js` stellt die Figuren am echten Startort auf und sucht freie Kameraplätze. Regel: Eine Szene verrät nie, wer angreift. Gegner sind im Film unsichtbar und werden im Text nicht erwähnt. `node test/film.mjs [-v]` prüft das für alle Aufträge, dazu freie Sicht, Sprechzeit und Rückstellung. Nach einem Fehlversuch läuft die Eröffnung nicht noch einmal.
+
+## Trefferwirkung und Übergänge
+
+`Rig.nachzug` in `js/actors.js` blendet bei jedem Wechsel der Bewegung den Versatz zur alten Pose aus, statt zwei Clips zu mischen. Treffer halten das Bild je nach Schlag 45 bis 110 ms an, der letzte Treffer läuft in Zeitlupe. `HIEB` steuert, wie Kopf und Rumpf auf Jab, Cross und Haken reagieren.
+
 ## Auswertung nach dem Einsatz
 
 `js/rueck.js` zeichnet während des Einsatzes fünfmal pro Sekunde Wege und Blickrichtung auf und merkt sich je Gegner, wann er im Bild war, wann er erkannt wurde und wann er angriff. `auswertung(sim)` macht daraus Sätze, `js/rueckbild.js` zeigt sie mit Zeitleiste und Karte.

@@ -165,6 +165,8 @@ const ANSCHLAG = {
 };
 const NIL = { x: 0, z: 0 };
 const GESICHT = ['MJaw', 'MBottomLip', 'MUpperLip', 'LMouthCorner', 'RMouthCorner', 'LCheek', 'RCheek', 'LInnerEyebrow', 'RInnerEyebrow', 'LOuterEyebrow', 'ROuterEyebrow', 'MMiddleEyebrow', 'LEyeBlinkTop', 'REyeBlinkTop', 'LEyeBlinkBottom', 'REyeBlinkBottom'], LID = .011;
+// Wirkung je Schlag: Brust nach hinten, Drehung, Nacken, Kopf, Arme
+const HIEB = { jab: [-.26, .16, .42, .16, .18], cross: [-.3, .46, .26, .1, .34], upper: [-.44, .1, .62, .34, .5], eisen: [-.36, .5, .3, .14, .4] };
 export class Rig {
   constructor(id, scale = 1, v = null) {
     this.id = id; this.v = v; this.civ = !!v; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
@@ -181,23 +183,30 @@ export class Rig {
     const N = 72, pts = [[.135, 1.04], [.175, .97], [.225, .84], [.3, .55], [.38, .25], [.44, .03], [.445, .01]], pos = [], ix = []; pts.forEach(([r, y], j) => { for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, k = j / 6, f = 1 + Math.sin(a * 13 + j * .2) * .045 * k + Math.sin(a * 29) * .015 * k, hin = Math.max(0, Math.cos(a)) ** 2 * k * k * .42; pos.push(Math.sin(a) * r * f, y, Math.cos(a) * r * f * .92 + hin); if (j && i) { const q = j * (N + 1) + i, o = q - N - 1; ix.push(o - 1, q - 1, q, o - 1, q, o); } } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); this.rock = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: 0xe8e3da, roughness: .62, sheen: .6, sheenRoughness: .4, side: THREE.DoubleSide })); this.rock.castShadow = this.rock.receiveShadow = true; this.root.add(this.rock); this.rh = this.hip.position.y;
     this.root.updateMatrixWorld(true); const h = this.b('Bip01_Head'), c = new V().setFromMatrixPosition(h.matrixWorld), S = new THREE.PlaneGeometry(1, 1, 24, 12), p = S.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, t = .5 - p.getY(i), a = u * 1.75, r = .098 + t * .13 + Math.sin(u * 22) * .012 * t; p.setXYZ(i, Math.sin(a) * r, .185 - t * .78 - u * u * .05 * (1 - t), Math.cos(a) * r + .02 + t * .05); } S.translate(c.x, c.y, c.z); S.applyMatrix4(h.matrixWorld.clone().invert()); S.computeVertexNormals();
-    const s = new THREE.Mesh(S, new THREE.MeshStandardMaterial({ color: 0xf2eee8, transparent: true, opacity: .5, roughness: .8, side: THREE.DoubleSide, depthWrite: false })); h.add(s); (this.headMeshes ??= []).push(s);
+    const s = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ color: 0xa8a39a, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); s.renderOrder = 6; s.name = 'schleier'; h.add(s); (this.headMeshes ??= []).push(s);
   }
   hat(c) { const g = HATS[this.id] || HATS[HELMET]; if (c == null || !g) return; const o = new THREE.Mesh(g, hatM[c] ??= new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c).multiplyScalar(.78), roughness: .5, clearcoat: .35, clearcoatRoughness: .3, side: THREE.DoubleSide })); if (!HATS[this.id]) o.scale.setScalar(1.03); o.castShadow = o.receiveShadow = true; this.b('Bip01_Head').add(o); (this.headMeshes ??= []).push(o); }
   write(list) {
     acc.fill(0); pos.fill(0); for (const [cl, t, w, wd] of list) addClip(cl, t, w, wd);
     for (let i = 0; i < LIB.nb; i++) { const o = this.list[i]; if (!o) continue; const j = i * 4, l = 1 / (Math.hypot(acc[j], acc[j + 1], acc[j + 2], acc[j + 3]) || 1); o.quaternion.set(acc[j] * l, acc[j + 1] * l, acc[j + 2] * l, acc[j + 3] * l); }
-    this.hip.position.set(pos[0] * this.k, pos[1] * this.k, pos[2] * this.k); if (this.rock) { this.rock.position.set(-this.hip.position.x, 0, -this.hip.position.z); this.rock.scale.y = Math.max(.3, this.hip.position.y / this.rh); }
+    this.hip.position.set(pos[0] * this.k, pos[1] * this.k, pos[2] * this.k); this.nachzug(); if (this.rock) { this.rock.position.set(-this.hip.position.x, 0, -this.hip.position.z); this.rock.scale.y = Math.max(.3, this.hip.position.y / this.rh); }
+  }
+  // Wechselt die Bewegung, läuft sie aus der letzten Haltung weiter: Der Abstand zur neuen Haltung wird gemerkt und klingt in .22 s ab
+  nachzug() {
+    const n = LIB.nb, Z = this.zug ??= { q: new Float32Array(n * 4), o: new Float32Array(n * 4), p: new V(), op: new V(), t: 9, da: 0 };
+    if (this.knick && Z.da) { for (let i = 0; i < n; i++) { const o = this.list[i]; if (!o) continue; q1.fromArray(Z.q, i * 4); q2.copy(o.quaternion).invert(); q1.multiply(q2); if (q1.w < 0) q1.set(-q1.x, -q1.y, -q1.z, -q1.w); q1.toArray(Z.o, i * 4); } Z.op.copy(Z.p).sub(this.hip.position); Z.t = 0; } this.knick = 0;
+    const u = Z.t / (this.kd || .22); if (u < 1) { const w = 1 - u * u * (3 - 2 * u); for (let i = 0; i < n; i++) { const o = this.list[i]; if (o) o.quaternion.premultiply(q2.identity().slerp(q1.fromArray(Z.o, i * 4), w)); } this.hip.position.addScaledVector(Z.op, w); }
+    for (let i = 0; i < n; i++) this.list[i]?.quaternion.toArray(Z.q, i * 4); Z.p.copy(this.hip.position); Z.da = 1;
   }
   // s: { speed, back, act (Clipname), crouch 0..1, look {x,y,z}, near }
   update(dt, s) {
-    const C = LIB.clips, L = LOCO[this.f ? 'f' : 'm'].map(n => C[n]), sp = Math.max(0, s.speed), V0 = [0, 1.35, 2.85, 5.6]; this.t += dt;
+    const C = LIB.clips, L = LOCO[this.f ? 'f' : 'm'].map(n => C[n]), dreh = Math.abs(s.turn || 0), sp = Math.max(0, s.speed, dreh > 1.1 && !s.shot && !/_sit_/.test(s.act || '') ? Math.min(.5, dreh * .14) : 0), V0 = [0, 1.35, 2.85, 5.6]; this.t += dt; if (this.zug) this.zug.t += dt; // Wer sich auf der Stelle dreht, setzt die Füße um
     const g = [0, 0, 0, 0]; if (sp < .08) g[0] = 1; else if (sp < .7) { g[1] = clamp(sp / .7, 0, 1); g[0] = 1 - g[1]; } else if (sp <= V0[1] * 1.35) g[1] = 1; else if (sp <= V0[2]) { g[2] = (sp - V0[1] * 1.35) / (V0[2] - V0[1] * 1.35); g[1] = 1 - g[2]; } else { g[3] = clamp((sp - V0[2]) / (V0[3] - V0[2]), 0, 1); g[2] = 1 - g[3]; }
     let rate = 0, wl = 0; for (let i = 0; i < 4; i++) { this.w[i] = damp(this.w[i], g[i], 11, dt); if (i) { rate += this.w[i] * (sp / Math.max(.4, L[i].speed)) / L[i].dur; wl += this.w[i]; } }
     if (wl > .02) { this.ph += clamp(rate / wl, .35, 2.4) * dt * (s.back ? -1 : 1); this.ph -= Math.floor(this.ph); }
-    const want = s.act && /take_picture/.test(s.act) ? '_idle_neutral_01' : s.act, actClip = want && C[(this.f ? 'f' : 'm') + want] || want && C[want]; if (actClip && actClip !== this.act) { if (this.aw < .05 || !this.act) this.act = actClip; else this.aw = damp(this.aw, 0, 12, dt); }
+    const want = s.act && /take_picture/.test(s.act) ? '_idle_neutral_01' : s.act, actClip = want && C[(this.f ? 'f' : 'm') + want] || want && C[want]; if (actClip && actClip !== this.act) { if (this.act && this.aw > .05) { this.knick = 1; this.kd = .34; } this.act = actClip; }
     this.aw = damp(this.aw, actClip && actClip === this.act ? 1 : 0, 7, dt); if (!actClip && this.aw < .01) this.act = null; this.mw = damp(this.mw || 0, clamp((sp - .2) / .4, 0, 1), 10, dt); this.crouch = damp(this.crouch, s.crouch || 0, 9, dt);
-    if (s.shot) { this.sh = s.shot; this.sf = s.shot.full; } this.sw = damp(this.sw, s.shot ? 1 : 0, s.shot ? 26 : 10, dt); this.gw = damp(this.gw, s.guard ? 1 : 0, 9, dt); this.jolt *= Math.exp(-9 * dt);
+    if (s.shot) { if (this.sh && this.sw > .05 && (s.shot.k !== this.sh.k || s.shot.t < this.sh.t - .05)) { this.knick = 1; this.kd = s.shot.full ? .2 : .14; } this.sh = s.shot; this.sf = s.shot.full; } this.sw = damp(this.sw, s.shot ? 1 : 0, s.shot ? 26 : 10, dt); this.gw = damp(this.gw, s.guard ? 1 : 0, 9, dt); this.jolt *= Math.exp(-9 * dt);
     if (s.lod && (this.skip = (this.skip + 1) % s.lod)) return;
     // Wer geht, behält den Gang in den Beinen: Gesten wirken dann nur im Oberkörper, reine Standposen gar nicht
     const up = this.aw * (this.act && /_idle_|_sit_/.test(this.act.name) ? 1 - this.mw : 1), low = this.aw * (1 - this.mw), cr = 1 - this.crouch, list = []; for (let i = 0; i < 4; i++) list.push([L[i], i ? (this.ph + L[i].phase) * L[i].dur : this.t, this.w[i] * cr * (1 - up), this.w[i] * cr * (1 - low)]);
@@ -215,7 +224,9 @@ export class Rig {
     // Rennen: Brust aufrichten, Schultern senken, Blick geradeaus statt Buckel
     const run = (this.w[2] + this.w[3]) * (1 - up) * (1 - this.crouch) * (1 - this.sw); if (run > .03) { this.bend('Bip01_Spine', -.02 * run, 0); this.bend('Bip01_Spine1', -.08 * run, 0); this.bend('Bip01_Spine2', -.07 * run, 0); this.bend('Bip01_L_Clavicle', 0, -.2 * run); this.bend('Bip01_R_Clavicle', 0, .2 * run); this.bend('Bip01_Neck', -.1 * run, 0); this.bend('Bip01_Head', .1 * run, 0); }
     // Treffer: Kopf und Brust schnellen kurz zurück
-    if (this.jolt > .02) { const j = Math.sin(Math.min(1, (1 - this.jolt) * 5) * Math.PI / 2) * this.jolt; this.bend('Bip01_Spine1', -.34 * j, .1 * j * this.js); this.turn('Bip01_Spine2', .3 * j * this.js, 0); this.turn('Bip01_Neck', .45 * j * this.js, .4 * j); }
+    if (this.jolt > .02) {
+      const j = Math.sin(Math.min(1, (1 - this.jolt) * 5) * Math.PI / 2) * this.jolt * (this.jf || 1), [sp1, dr, nk, kopf, arm] = HIEB[this.jk] || HIEB.jab; this.bend('Bip01_Spine1', sp1 * j, .1 * j * this.js); this.turn('Bip01_Spine2', dr * j * this.js, 0); this.turn('Bip01_Neck', dr * 1.4 * j * this.js, nk * j); this.turn('Bip01_Head', dr * .5 * j * this.js, kopf * j); for (const q of ['L', 'R']) this.bend(`Bip01_${q}_UpperArm`, -arm * j, (q === 'L' ? -1 : 1) * arm * j);
+    }
     if (s.push || this.st?.w) this.stumble(dt, !!s.push, s.push || NIL, s.vel || NIL);
     // Blick
     let ty = 0, tp = 0; if (s.look) { const h = this.b('Bip01_Head'); a.setFromMatrixPosition(h.matrixWorld); const dx = s.look.x - a.x, dy = s.look.y - a.y, dz = s.look.z - a.z; ty = angDiff(Math.atan2(-dx, -dz), this.root.rotation.y); if (Math.abs(ty) > 1.75) ty = 0; else { ty = clamp(ty, -1.15, 1.15); tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -.6, .5); } }

@@ -80,14 +80,14 @@ export class Walk {
   // Laufende Kampfbewegung: Treffer genau dann, wenn die Faust ankommt
   move1(e, k, tgt) { e.mv = { k, t: 0, tgt }; }
   moveStep(e, dt) {
-    const m = e.mv; if (!m) return; const M = MOVES[m.k], was = m.t; m.t += dt * M.rate; if (e.out && m.k === 'fall') { m.t = Math.min(m.t, M.dur); return; } if (M.hit && was < M.hit && m.t >= M.hit) this.land(e, m); if (m.t < M.dur + (M.stay || 0) * M.rate) return;
+    const m = e.mv; if (!m) return; const M = MOVES[m.k], was = m.t; m.t += dt * M.rate; if (m.k === 'fall' && was < .66 && m.t >= .66) this.ev('aufprall', { x: e.x, z: e.z, r: e.role }); if (e.out && m.k === 'fall') { m.t = Math.min(m.t, M.dur); return; } if (M.hit && was < M.hit && m.t >= M.hit) this.land(e, m); if (m.t < M.dur + (M.stay || 0) * M.rate) return;
     e.mv = null; if (m.k === 'fall' && e !== this.player) this.move1(e, 'getup'); else if (m.k === 'getup' && e.role === 'foe') e.wieder ? this.aufgestanden(e) : this.flee(e);
   }
   land(e, m) {
     const t = m.tgt; if (!t || t.gone || t.state === 'down' || t.state === 'flee' || dist(e, t) > 1.55) return; if (m.k === 'schubs') return this.gestossen(t, e); const d = dist(e, t) || 1, nx = (t.x - e.x) / d, nz = (t.z - e.z) / d;
-    if (t === this.player) { if (this.shield) return this.ev('blocked', { x: e.x, z: e.z }); t.hp -= (e.prop === 'iron' ? 19 : 11) * (1 - this.kit.vest); t.stag = .28; t.jolt = 1; t.kx += nx * 2.2; t.kz += nz * 2.2; this.ev('phurt', { x: e.x, z: e.z }); if (t.hp <= 0) { this.move1(t, 'fall'); this.end(false, 'down'); } return; }
+    if (t === this.player) { if (this.shield) return this.ev('blocked', { x: e.x, z: e.z }); t.hp -= (e.prop === 'iron' ? 19 : 11) * (1 - this.kit.vest); t.stag = .28; t.jolt = 1; t.jk = e.prop === 'iron' ? 'eisen' : m.k; t.kx += nx * 2.2; t.kz += nz * 2.2; this.ev('phurt', { x: e.x, z: e.z, nx, nz, hard: e.prop === 'iron' }); if (t.hp <= 0) { this.move1(t, 'fall'); this.end(false, 'down'); } return; }
     if (t.role === 'civ') { t.kx += nx * 2.6; t.kz += nz * 2.6; t.stag = .7; t.jolt = 1; this.stats.bumped++; this.liked(-20); if (t.fan) this.bye(t); if (t.crew && t.crew === this.hot) this.brawl(); return this.ev('bump', { x: t.x, z: t.z }); }
-    this.wound(t, e, e.role === 'ally' ? .6 : m.k === 'upper' ? 1.5 : 1); if (e === this.player) { this.free = .05; t.duel = 3.5; }
+    this.wound(t, e, e.role === 'ally' ? .6 : m.k === 'upper' ? 1.5 : 1); if (e === this.player) { const aus = t.state === 'down'; this.free = aus ? .11 : m.k === 'upper' ? .085 : m.k === 'cross' ? .06 : .045; if (aus) this.lang = .5; t.duel = 3.5; }
   }
   // ---------- Einsatzmittel ----------
   swap() { if (this.tool || !this.gear.length) return; this.drawn = null; this.sel = (this.sel + 1) % this.gear.length; this.ev('gear', { g: this.gear[this.sel].k }); }
@@ -114,8 +114,8 @@ export class Walk {
   }
   // Treffer: Rückschlag und ein, zwei Schritte zurück. Nach dem dritten geht er zu Boden und bleibt liegen
   wound(t, by, n) {
-    const d = dist(t, by) || 1, nx = (t.x - by.x) / d, nz = (t.z - by.z) / d; t.hits = (t.hits || 0) + n; t.jolt = 1; t.side = -(t.side || 1); t.stag = .42; t.yaw = yawTo(-nx, -nz); t.mv = null; t.wind = .5; if (t.state === 'lurk' || t.state === 'lage') this.rush(t, 4); else if (t.state === 'lot') this.alt ? this.spring(t) : this.ambush(t); this.ev('punch', { x: t.x, z: t.z, by: by.role, hard: n > 1 });
-    if (t.hits < 3) { t.kx += nx * 3.4; t.kz += nz * 3.4; return; } t.state = 'down'; t.out = 1; t.grab = false; t.stag = 0; t.kx = nx * 1.6; t.kz = nz * 1.6; this.move1(t, 'fall'); if (by.role === 'ally') this.stats.mira = (this.stats.mira || 0) + 1; else if (by !== this.vip) this.stats.shoved++; this.ev('beaten', { x: t.x, z: t.z });
+    const d = dist(t, by) || 1, nx = (t.x - by.x) / d, nz = (t.z - by.z) / d; t.hits = (t.hits || 0) + n; t.jolt = 1; t.jk = by.prop === 'iron' ? 'eisen' : by.mv?.k; t.side = -(t.side || 1); t.stag = n > 1 ? .55 : .42; t.yaw = yawTo(-nx, -nz); t.mv = null; t.wind = .5; if (t.state === 'lurk' || t.state === 'lage') this.rush(t, 4); else if (t.state === 'lot') this.alt ? this.spring(t) : this.ambush(t); this.ev('punch', { x: t.x, z: t.z, by: by.role, hard: n > 1, aus: t.hits >= 3, nx, nz });
+    if (t.hits < 3) { const k = n > 1 ? 4.4 : 3.4; t.kx += nx * k; t.kz += nz * k; return; } t.state = 'down'; t.out = 1; t.grab = false; t.stag = 0; t.kx = nx * 2.3; t.kz = nz * 2.3; this.move1(t, 'fall'); if (by.role === 'ally') this.stats.mira = (this.stats.mira || 0) + 1; else if (by !== this.vip) this.stats.shoved++; this.ev('beaten', { x: t.x, z: t.z });
   }
   // Anweisungen an die Schutzperson
   order(k, ziel) { if (k === 'team' || k === 'voraus') return this.teamwort(); if (k === 'frei' || k === 'nah') return this.teamwort(k, ziel); if (this.scene?.k === 'deal' && k === 'halt') return this.hush(); if (this.scene?.offen && !this.over) { if (k === 'follow') return this.abbruch(); if (k !== 'halt' && k !== this.cmd) { this.cmd = k; this.ev('order', { cmd: k }); } return; } if (this.over || this.scene) return; if (this.m?.club && k !== this.cmd && this.noisy) return this.ev('loud'); if (this.hot && !this.hot.rage && k === 'follow' && !this.pull()) return; if (this.m?.stubborn && !this.alarm && !this.meet && k !== 'free' && k !== this.cmd) { if (this.no !== k && this.R() < this.m.stubborn) { this.no = k; return this.ev('deny'); } this.no = null; } if (this.meet && (k === 'follow' || k === 'down')) this.cut(); if (this.cmd === k) return; this.cmd = k; this.ev('order', { cmd: k }); }
