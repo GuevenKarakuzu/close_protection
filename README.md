@@ -161,6 +161,10 @@ npm test
 
 Jeder Auftrag hat eine Eröffnung, die letzten Aufträge der Stufen einen Epilog (`<id>_ende`). `js/drehbuch.js` enthält nur Bildfolge und Text, `js/regie.js` stellt die Figuren am echten Startort auf und sucht freie Kameraplätze. Regel: Eine Szene verrät nie, wer angreift. Gegner sind im Film unsichtbar und werden im Text nicht erwähnt. `node test/film.mjs [-v]` prüft das für alle Aufträge, dazu freie Sicht, Sprechzeit und Rückstellung. Nach einem Fehlversuch läuft die Eröffnung nicht noch einmal.
 
+## Webfassung
+
+`sh tools/pages.sh` baut `dist-web/` und legt es auf den Zweig `gh-pages`. GitHub Pages zeigt ihn unter https://guevenkarakuzu.github.io/close_protection/. Änderungen auf `main` gehen erst mit diesem Aufruf online. Die Schrift Archivo (OFL) liegt bei, die Seite lädt nichts von fremden Servern.
+
 ## Gedächtnis der Schutzpersonen
 
 `js/kennt.js` merkt sich je Klient den letzten Einsatz (`set.kennt`): Verletzung, zu großer Abstand, Grobheit, abgebrochene Gespräche, abgefangene Schläge, Ruhe oder Scheitern. In der nächsten Eröffnung kommt das zur Sprache. Bei schlechten Erinnerungen gibst du ein Versprechen, am Ende sagt die Person, ob du es gehalten hast. Vertrauen von -3 bis 3 verändert Widerspruch (`trotz`), Startlaune und Schreckhaftigkeit (`ruhe`). Wer dich nicht kennt, spricht deinen Ruf an. Test: `node test/kennt.mjs`. Aufträge mit festem Vertrauen prüfen: `BILD='{"v":-3}' node test/akt.mjs <auftrag> klug 4`.
