@@ -146,6 +146,8 @@ EFFEKT = { # gilt überall: Waffen, Technik, Fahrzeuge
   'hammer': ('Hammer blows on steel at a construction site, some distance', 2.5, 2, .12),
   'bohren': ('Rotary hammer drill on concrete for two seconds, some distance', 2.5, 2, .11),
   'pyro': ('Stage pyrotechnic spark fountain fires on a concert stage, sharp hiss and burst, short', 2.2, 2, .2),
+  'feuerwerk': ('Two firework rockets rise with a whistle and burst over a city at some distance, deep boom, soft crackle, echo off houses, no voices', 4.5, 3, .17),
+  'heli': ('Police helicopter circles at medium distance over a city at night, steady rotor chop, approaches slightly and recedes, no voices', 9, 2, .13),
   'eule': ('Owl calls twice at night in a garden, distant', 3, 1, .1),
   'tropfen': ('Single water drip in a large underground garage, long echo', 2, 2, .1),
 }

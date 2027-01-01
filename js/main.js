@@ -241,9 +241,12 @@ function minimap(w, h) {
 }
 const line = (a, b) => { const L = FOLK[a][b]; return L[Math.random() * L.length | 0]; }, folk = (e, a, b, gilt) => say(e === sim.lenz ? 'Anwalt des Konzerns' : FOLK.who[view.rigs.get(e.id)?.f ? 0 : 1], line(a, b), { e, g: 'fan', bei: 1, gilt }), word = k => FOLK[k][Math.random() * FOLK[k].length | 0];
 // Aufgenommene Altstadt: Enge Gassen erkennt man an der Breite der nächsten Straße
+const MOMENTKLANG = { wiegen: ['kameras', 6], zeugin: ['kameras', 6], ankunft: ['kameras', 6], staatsbesuch: ['kameras', 6], keynote: ['kameras', 9], hochzeit: ['kameras', 9], wahlabend: ['feuerwerk', 5], krone: ['heli', 15, 1], finale: ['kameras', 8] }; let moKlang = 2;
 let engT = 0, eng = false; function stadtklang(dt) {
   const vl = view.voegel.laut; if (!snd.bus) return void (vl.length = 0); for (const q of vl) snd.kl(q.k, { ...q, ref: q.k === 'tauben' ? 6 : 3.4, hall: .6 }); vl.length = 0; snd.ohr(sim.player, view.yaw); snd.sprich(); const p = sim.player;
   if ((engT -= dt) < 0) { engT = .4; let b = 1e9; for (const e of EDGES) { const [ax, az] = NODES[e.a], [bx, bz] = NODES[e.b], t = clamp(((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / (e.len * e.len), 0, 1), d = Math.hypot(ax + (bx - ax) * t - p.x, az + (bz - az) * t - p.z) - e.w / 2; if (d < b) { b = d; eng = e.w <= 5; } } }
+  // Was man glitzern sieht, hört man auch: Kameras, Feuerwerk, Hubschrauber
+  { const k = MOMENTKLANG[M.id]; if (k && (view.moment > .5 || k[2]) && !sim.over && !(sim.scene && k[0] === 'kameras')) { moKlang -= dt; if (moKlang < 0) { moKlang = k[1] * (.7 + Math.random() * .6); const w = Math.random() * 6.28; snd.kl(k[0], { x: p.x + Math.sin(w) * 12, z: p.z + Math.cos(w) * 12, ref: 8, v: sim.alarm ? .35 : .7, hall: .7 }); } } }
   const drin = sim.drin && sim.ort !== 'stadt', nah = sim.feuer?.length && sim.feuer.reduce((a, b) => dist(a, p) < dist(b, p) ? a : b); snd.stadt(sim, dt, { ort: drin ? sim.ort : sim.inside ? M.club ? 'disko' : M.gastro ? 'lokal' : 'halle' : M.site ? 'bau' : { evening: 'abend', night: 'nacht', rain: 'regen' }[M.time], drin: drin || sim.inside, drohne: sim.flug, feuer: nah, angst: sim.alarm ? 0 : sim.tense || 0, kampf: !!sim.alarm, eng, publikum: M.weigh ? { x: SCALE.x + 5, z: SCALE.z } : null, neben: NEBENBEI, frau: e => !!view.rigs.get(e.id)?.f });
 }
 // Jubel: viele kurze Rauschstöße, dazu ein paar Rufe
