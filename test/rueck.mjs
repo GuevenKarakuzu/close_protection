@@ -1,6 +1,8 @@
 // Auswertung: Jeder Einsatz liefert stimmige Einträge. node test/rueck.mjs [0 grob | 1 klug]
 import { Nav, buildProps, dist, yawTo } from '../js/world.js'; import { Walk } from '../js/walk.js'; import { solids, without } from '../js/places.js'; import { MISSIONS } from '../js/missions.js'; import { planOf } from '../js/auftrag.js'; import { auswertung, ausschnitt } from '../js/rueck.js';
 let bad = 0; const err = (...a) => { bad++; console.log('FEHLER', ...a); }, Z = {};
+// Jede Mission muss sich auswerten lassen, auch die ohne Baukasten und die Probefahrt ohne Auftrag
+for (const M of [null, ...Object.values(MISSIONS)]) for (const win of [true, false]) { const s = new Walk({ nav: new Nav([...buildProps(), ...(M ? solids(M) : [])], M ? without(M) : undefined), seed: 3, mission: M?.legs ? M : null, plan: M?.akt ? planOf(M, {}) : undefined, crowd: 4 }); for (let n = 0; n < 60; n++) s.step(1 / 60, { mx: 0, mz: 0, yaw: 0 }); s.end(win, win ? '' : 'vip'); try { auswertung(s); if (!s.name) err(M?.id, 'kein Name'); } catch (e) { err(M?.id || 'ohne Auftrag', e.message); } }
 for (const [id, M] of Object.entries(MISSIONS)) {
   if (!M.akt) continue; for (const klug of process.argv[2] ? [+process.argv[2]] : [0, 1]) {
     const s = new Walk({ nav: new Nav([...buildProps(), ...solids(M)], without(M)), seed: 11 + klug, mission: M, plan: planOf(M, {}), crowd: M.crowd }), p = s.player, v = s.vip, i = { mx: 0, mz: 0, yaw: 0 }; s.karte = 'x';

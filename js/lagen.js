@@ -37,7 +37,7 @@ const S = {
     if (!e) { const q = this.hide(a, b, o.loose); if (!q) return null; const W = this.suspect; e = real ? this.ent('foe', q.x, q.z, { n: W?.back ? W.n : ++this.nfoe, known: W?.back && W.known, ...this.look(W?.back) }) : this.m.site ? this.worker(q.x, q.z) : this.ent('civ', q.x, q.z, { state: 'walk' }); e.yaw = yawTo(this.vip.x - q.x, this.vip.z - q.z); }
     if (e.spot != null) { this.taken.delete(e.spot); e.spot = null; } Object.assign(e, { lage: 1, obs: 0, trig: 5, path: null, pt: 0, gest: null }); if (real) e.state = 'lage'; const c = this.info(k).cue; if (c) e.cue = (c[real ? 1 : 0] || c[0]).map(t => t.replace('{n}', this.name)); return e;
   },
-  get name() { return this.m.name; },
+  get name() { return this.m?.name || 'Frau Sommer'; },
   // Fremde auf der Baustelle tragen Arbeitskleidung, die sonst keiner trägt
   look(back) { return this.m.site ? { model: this.fm[back ? 0 : 1], hat: this.hat } : {}; },
   begin(k, real) {
