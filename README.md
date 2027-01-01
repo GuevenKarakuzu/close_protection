@@ -167,6 +167,8 @@ Jeder Auftrag hat eine Eröffnung, die letzten Aufträge der Stufen einen Epilog
 
 `python3 -m http.server 8123`, dann `node test/browser.cjs <auftrag> …`. Spielt jeden Auftrag im Schnelldurchlauf durch die echte Anzeige bis zur Auswertung und meldet Fehler und fehlende Stimmen. Mit `VERLIER=1` wird jeder Einsatz verloren.
 
+`node test/varianten.cjs <auftrag> …` spielt jede Planwahl an und prüft, ob in jeder Etappe die Kulisse steht. `node test/schauplatz.mjs` prüft ohne Browser, ob alle wählbaren Orte geladen werden.
+
 ## Webfassung
 
 `sh tools/pages.sh` baut `dist-web/` und legt es auf den Zweig `gh-pages`. GitHub Pages zeigt ihn unter https://guevenkarakuzu.github.io/close_protection/. Änderungen auf `main` gehen erst mit diesem Aufruf online. Die Schrift Archivo (OFL) liegt bei, die Seite lädt nichts von fremden Servern. Während der Testphase ist sie für Suchmaschinen gesperrt (`robots` in `tools/dist.py`), das kommt zum Launch wieder heraus.

@@ -117,6 +117,8 @@ const S = {
     const w = h.t; h.t -= dt; const T = this.m.akt.rettung || []; if (s && (s.t -= dt) < 0) { s.e.gone = 1; this.schuetze = null; } if (w > 3.3 && h.t <= 3.3 && T[0]) this.sag(this.name, T[0]); if (w > 1.7 && h.t <= 1.7 && T[1]) this.ev('du', { t: T[1] }); h.lage = ease(clamp(h.t / 1.5, 0, 1)); p.crouch = h.t < 1.5 && h.t > .35 ? 1 : 0; if (h.t < 1.2) this.turn(p, yawTo(v.x - p.x, v.z - p.z), 5, dt); if (v.mv?.k === 'getup' && v.mv.t < 1.6) v.mv.t = 1.6;
     if (h.t > 0 || v.mv && h.t > -2) return; const X = this.scene; this.hecht = null; p.fixed = 0; p.crouch = 0; p.y = h.a[2]; [p.x, p.z] = [h.a[0], h.a[1]]; v.mv = null; this.liked(12); if (X) { X.wo = [v.x, v.z]; X.jubel = [...(X.jubel || []), [X.t, X.t + 5]]; } this.ev('schnitt'); if (T[2]) this.sag(this.name, T[2]);
   },
+  // Mit der Pistole getroffen: Er bleibt liegen, die Gefahr ist vorbei
+  schuetzeAus(e) { const s = this.schuetze; if (!s || s.e !== e) return; if (!this.struck) { this.struck = 1; this.stats.fights++; this.stats.ready++; } this.stats.prevented++; if (this.hecht) { s.st = 'weg'; s.t = .1; } else this.schuetze = null; },
   schuetzeWeg() { const s = this.schuetze; if (!s || s.st === 'weg') return; s.st = 'weg'; s.t = 1.6; s.e.known = 1; this.stats.prevented++; if (!this.struck) { this.struck = 1; this.stats.fights++; this.stats.ready++; } this.ev('gemeldet'); },
   trifft(e, n) { e.hp -= n * (e === this.player ? 1 - this.kit.vest : 1); e.jolt = 1; e.stag = .6; if (e === this.vip) { this.stats.hits++; this.ev('hurt', { x: e.x, z: e.z }); } else { this.ev('phurt', { x: e.x, z: e.z }); if (e.hp <= 0) { this.move1(e, 'fall'); this.end(false, 'down'); } } },
   // Drohne: im Fadenkreuz halten, dann verliert sie die Verbindung

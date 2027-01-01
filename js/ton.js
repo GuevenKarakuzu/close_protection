@@ -55,7 +55,8 @@ export class Ton extends Sound {
   // Geräusch mit Varianten, nie zweimal dieselbe hintereinander. Liefert false, wenn es keine Aufnahme gibt
   kl(n, o = {}) { if (!this.bus || !this.hat(n)) return false; let N = 0; while (bank.has(n + '.' + N)) N++; const L = this.letzt ??= {}; let i = Math.random() * N | 0; if (N > 1 && i === L[n]) i = (i + 1) % N; L[n] = i; const a = this.puffer(n + '.' + i), f = b => b && this.spiel(b, 'klang', { rate: 1 + (Math.random() - .5) * (o.streu ?? .08), ...o }); a?.then ? a.then(f) : f(a); return true; }
   // Welche Aufnahme gehört zu dieser Person? Sie behält ihre Stimme
-  stimme(text, w, id = 0, rolle = '') { const L = this.txt?.[rolle + '|' + text] || this.txt?.[text]; if (!L && this.txt && this.fehlt) this.fehlt.add(rolle + '|' + text); if (!L) return null; const P = L.filter(q => !q[0] || q[0] === (w ? 'w' : 'm')), U = P.length ? P : L; return U[Math.abs(id | 0) % U.length][1]; }
+  // wen: Kennung der Schutzperson, falls ein Auftrag zwei mögliche hat
+  stimme(text, w, id = 0, rolle = '', wen = '') { const L = this.txt?.[wen + '|' + text] || this.txt?.[rolle + '|' + text] || this.txt?.[text]; if (!L && this.txt && this.fehlt) this.fehlt.add(rolle + '|' + text); if (!L) return null; const P = L.filter(q => !q[0] || q[0] === (w ? 'w' : 'm')), U = P.length ? P : L; return U[Math.abs(id | 0) % U.length][1]; }
   // Zeile einreihen. zeig() blendet den Untertitel ein, wenn wirklich gesprochen wird
   sag(o) { if (!this.bus || !o.k) return false; o.t0 = this.c.currentTime; if (o.neben) { this.neb.reihe.push(o); this.puffer(o.k); return true; } if (o.vor) this.beiseite(); if (o.eil) { this.reihe.length = 0; this.neb.reihe.length = 0; if (this.redet) { this.redet.g.gain.setTargetAtTime(0, this.c.currentTime, .04); this.redet = null; } } this.reihe.push(o); this.puffer(o.k); return true; }
   get spricht() { return !!(this.bus && (this.redet && this.c.currentTime < this.redet.bis || this.reihe.length)); }

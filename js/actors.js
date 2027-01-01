@@ -53,7 +53,7 @@ export async function loadActors() {
     M.tools = () => new THREE.MeshStandardMaterial({ map: Object.assign(tex('assets/chars/Construction_Male_01_tools_color.webp', true), { flipY: false }), roughness: .7 }); s.updateMatrixWorld(true); let head = null; s.traverse(o => { if (o.name === 'Bip01_Head') head = o; });
     const made = {}, drop = []; s.traverse(o => { if (!o.isMesh) return; if (o.material.name.includes('helmet')) { HATS[id] = bake(o, head); return drop.push(o); } const k = Object.keys(M).find(k => o.material.name.includes(k)) || 'body'; if (k !== 'body' && BODY.has(id) || k === 'opacity' && id === 'Construction_Male_01') return drop.push(o); // Das Schweißvisier bleibt weg
       o.material = made[k] ??= M[k](); o.userData.part = k; o.castShadow = o.receiveShadow = true; }); for (const o of drop) o.removeFromParent();
-    proto[id] = s;
+    if (FUELLE[id]) volumen(s, FUELLE[id]); proto[id] = s;
   }; await Promise.all([...new Set([MODELS.player, ...MODELS.vips, MODELS.ally, ...MODELS.foes, ...MODELS.crowd])].map(load));
   // Schrittphase angleichen: Bei Phase 0 steht der linke Fuß am weitesten vorn
   const r = new Rig(MODELS.player), foot = r.b('Bip01_L_Foot'), p = new V();
@@ -121,6 +121,21 @@ export async function boxer() { const id = 'Kevin_Ring'; if (proto[id]) return i
   zone(s, 'hose'); return id; }
 // Boxhandschuh an der Hand: Polster, Daumen, Stulpe
 const gm = {}; export function glove(c) { const g = new THREE.Group(), m = gm[c] ??= [new THREE.MeshPhysicalMaterial({ color: c, roughness: .32, clearcoat: .6, clearcoatRoughness: .25 }), new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: .7 })], add = (q, k) => { const o = new THREE.Mesh(q, m[k]); o.castShadow = true; g.add(o); }; add(new THREE.SphereGeometry(1, 24, 18).scale(.098, .07, .074).translate(.082, .012, 0), 0); add(new THREE.SphereGeometry(1, 16, 12).scale(.05, .03, .028).translate(.05, .03, .066), 0); add(new THREE.CylinderGeometry(.05, .046, .1, 20).rotateZ(Math.PI / 2).translate(-.02, 0, 0), 0); add(new THREE.CylinderGeometry(.0515, .0505, .035, 20).rotateZ(Math.PI / 2).translate(-.055, 0, 0), 1); return g; }
+// Mehr Fülle im Haar: Oberkopf und Hinterkopf rücken weich nach außen, Gesicht und Nacken bleiben. Werte in Metern: [oben, hinten, seitlich]
+const FUELLE = { Business_Female_03: [.022, .02, .009, [.062, .027, .017]] };
+// Strähnen für die aufgesetzten Haarflächen: laufen vom Scheitel nach unten, mit hellen und dunklen Partien und mattem Glanz
+function straehnen(m, farbe, haut) {
+  const o = m.clone(); o.onBeforeCompile = s => { s.uniforms.cH = { value: new THREE.Color(...farbe) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aH;varying vec3 vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=aH;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vH;uniform vec3 cH;float sH,wH;float hh(float n){return fract(sin(n*127.1)*43758.5453);}float hn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hh(i),hh(i+1.),f);}`).replace('#include <map_fragment>', `#include <map_fragment>
+      { float a=atan(vH.x,vH.z+.02)+vH.y*.9+sin(vH.y*38.)*.02,b=a+6.; sH=hn(b*9.)*.45+hn(b*34.+vH.y*3.)*.33+hn(b*110.)*.22; wH=${haut ? 'max(smoothstep(-.02,.015,vH.z),smoothstep(.03,.05,vH.y))*(1.-smoothstep(.07,.15,dot(diffuseColor.rgb,vec3(.3,.59,.11))))' : '1.'}; diffuseColor.rgb=mix(diffuseColor.rgb,cH*(.3+1.1*sH*sH+.4*sH)*mix(.65,1.05,smoothstep(-.12,.1,vH.y)),wH); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(.95,.62,sH),wH);'); }; o.customProgramCacheKey = () => 'straehnen' + !!haut; return o;
+}
+function volumen(s, [oben, hinten, seite, farbe]) {
+  s.updateMatrixWorld(true); let head; s.traverse(o => { if (o.name === 'Bip01_Head') head ??= o; }); const c = new V().setFromMatrixPosition(head.matrixWorld), v = new V(), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; c.y += .075;
+  s.traverse(o => { if (!o.isSkinnedMesh || !['head', 'opacity'].includes(o.userData.part)) return; const g = o.geometry = o.geometry.clone(), a = g.attributes.position, q = new Float32Array(a.count * 3), H = new Float32Array(a.count * 3), K = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]].map(k => o.applyBoneTransform(0, new V(...k)).applyMatrix4(o.matrixWorld)), inv = new THREE.Matrix4().makeBasis(K[1].sub(K[0]), K[2].sub(K[0]), K[3].sub(K[0])).setPosition(K[0]).invert();
+    for (let i = 0; i < a.count; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const x = v.x - c.x, y = v.y - c.y, z = c.z - v.z, l = Math.hypot(x, y, z) || 1; H.set([x, y, z], i * 3); const innen = ss(.05, .085, l); v.y += oben * ss(.045, .115, y) * innen * (.55 + .45 * ss(-.08, .02, z)); v.z -= hinten * ss(.0, .09, z) * ss(-.1, -.02, y) * innen; v.x += Math.sign(x) * seite * ss(.045, .075, Math.abs(x)) * ss(-.02, .05, z) * ss(-.08, .0, y); v.applyMatrix4(inv).toArray(q, i * 3); }
+    g.setAttribute('position', new THREE.BufferAttribute(q, 3)); g.setAttribute('aH', new THREE.BufferAttribute(H, 3)); o.material = straehnen(o.material, farbe, o.userData.part === 'head'); });
+}
 // Frisur unter den Helm drücken: Kopfpunkte oberhalb der Krempe, die durch die Schale ragen, rücken nach innen
 export function helmed(id) {
   const to = id + '_Helm'; if (proto[to]) return to; const s = clone(proto[id]); s.updateMatrixWorld(true); let head; s.traverse(o => { if (o.name === 'Bip01_Head') head ??= o; }); const H = HATS[HELMET].attributes.position, P = [], v = new V(); for (let i = 0; i < H.count; i++) P.push(new V().fromBufferAttribute(H, i).multiplyScalar(1.03).applyMatrix4(head.matrixWorld));
