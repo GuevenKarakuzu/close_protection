@@ -14,7 +14,7 @@ export function stil(leib, kopf = leib, R = Math.random, fest = false) {
   const S = STOFFE[leib] || [0, 0], K = STOFFE[kopf] || [0, 0, 0, 0], amt = leib.startsWith('Business'), o = {};
   if (amt) { const c = wahl(ANZUG, R); o.t = leib.endsWith('Male_06') || leib.endsWith('Male_07') ? spiel(wahl(OBEN.slice(0, 9), R), R) : spiel(c, R); o.b = leib.endsWith('Male_06') || leib.endsWith('Male_07') ? spiel(c, R) : o.t.clone().multiplyScalar(.92); }
   else { o.t = R() < .12 ? null : spiel(wahl(OBEN, R), R); do o.b = R() < .12 ? null : spiel(wahl(ROECKE.has(leib) && R() < .5 ? ROCK : UNTEN, R), R); while (o.t && o.b && nah(o.t, o.b)); }
-  if (kopf === 'Female_Adult_06') o.h = spiel(wahl(TUCH, R), R); else o.h = !fest && K[3] && R() < .55 ? spiel(wahl(K[3] > .04 ? HELL : HAAR, R), R) : null; if (!S[0]) o.t = null; if (!S[1]) o.b = null; return o;
+  if (kopf === 'Female_Adult_06') o.h = spiel(wahl(TUCH, R), R); else o.h = !fest && kopf !== 'Business_Female_03' && K[3] && R() < .55 ? spiel(wahl(K[3] > .04 ? HELL : HAAR, R), R) : null; if (!S[0]) o.t = null; if (!S[1]) o.b = null; return o;
 }
 // Umfärben über die Helligkeit des Stoffs: Falten, Nähte und Muster bleiben
 export const FARBE = 'vec3 um(vec3 c,vec3 z,float m,float k){ float l=dot(c,vec3(.3,.59,.11)); return min(z*min(pow((l+.006)/(m+.006),k),2.4),vec3(.8)); }';

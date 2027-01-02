@@ -111,6 +111,7 @@ Gamepad und Touch werden unterstützt.
 - `test/ziel.mjs` prüft, dass jede Mission endet, auch wenn die Angreifer vorher ausgeschaltet sind, und dass jeder Boden Aufnahmen hat
 - `test/reden.mjs` prüft die Gespräche: Dein Satz kommt sofort, Sätze beendeter Begegnungen entfallen, nichts läuft verspätet nach
 - `js/laeden.js` malt je Ladenart Rückwand und Auslage, das Schild bestimmt den Inhalt. Altstadt und Fahrstadt nutzen dieselben Bilder
+- `test/stoffe.cjs` zeichnet jeden Kopf auf jedem erlaubten Körper und meldet Shaderfehler, die Köpfe unsichtbar machen
 - `js/blitz.js` Kamerablitze: jeder sitzt an einem Handy in einer Hand, `test/blitz.cjs` prüft das
 - `js/glanz.js` Baukasten für Stimmung: Lichtstrahlen, Laser, Lichtflecken, Nebel, Konfetti, Blitzlicht, Feuerwerk, Fahnen, Laufschrift, Hubschrauber. Ein Element ist ein Zeichenaufruf und rechnet in der Grafikkarte
 - `js/glanzplan.js` legt je Auftrag und Ort fest, welche Elemente wo stehen und wann der große Moment ist. `js/raum.js` täfelt Innenräume, `GEDRAENGE` in `js/places.js` stellt Zuschauer an den Straßenrand
