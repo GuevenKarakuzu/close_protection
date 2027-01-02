@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Close Protection</title>
+<meta name="robots" content="noindex,nofollow,noimageindex"><meta name="description" content="Ein 3D-Actionspiel im Browser. Vom Aufpasser eines Boxers bis zum Schutz einer Präsidentin."><meta property="og:title" content="Close Protection"><meta property="og:description" content="Ein 3D-Actionspiel im Browser. Vom Aufpasser eines Boxers bis zum Schutz einer Präsidentin."><meta property="og:type" content="website"><meta property="og:url" content="https://guevenkarakuzu.github.io/close_protection/"><meta property="og:image" content="https://guevenkarakuzu.github.io/close_protection/assets/cover/cover.webp">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preload" as="fetch" crossorigin href="ton/o_titel.bin">
+<script src="js/lied.js"></script>
+<link rel="stylesheet" href="schrift/archivo.css">
+<link rel="preload" as="image" href="assets/cover/cover.webp">
+<meta name="packs" content="packs/0.bin:10837696,packs/1.bin:10838104,packs/2.bin:10837776,packs/3.bin:10837824,packs/4.bin:10837820">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="gl"></canvas><canvas id="hud"></canvas>
+<div id="load"><div><h1>Close Protection</h1><p id="loadt">Die Altstadt wird geladen …</p><i><b id="loadb"></b></i><small id="loadm">Klick oder tippe für das Titellied „Einen Schritt vor der Nacht“</small><button id="liedb" type="button">Titellied ausschalten</button></div></div>
+<main id="ui"></main>
+<section id="play" hidden>
+  <div id="vipbox"><b id="vn"></b><span id="vs"></span><i class="bar"><u id="vhp"></u></i><small id="vml">Bürgernähe</small><i class="bar"><u id="vfk"></u></i></div>
+  <div id="goal"><b id="gt"></b><div><i id="ga"></i><span id="gs"></span></div></div>
+  <div id="hint" hidden></div><div id="notes"></div><div id="subs"></div>
+  <div id="me"><i class="bar"><u id="php"></u></i><i class="bar thin"><u id="pst"></u></i></div><div id="wpn"></div>
+  <div id="mapw" hidden><canvas id="mmap"></canvas></div>
+  <div id="touch" hidden></div><div id="cmd"></div><div id="deal" hidden></div>
+  <div id="film"><p id="filmt"></p><button data-go="film">Überspringen<kbd>Leertaste</kbd></button></div>
+</section>
+<div id="pause" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

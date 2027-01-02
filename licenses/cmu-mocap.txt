@@ -1,0 +1,7 @@
+Kampfbewegungen (c_guard, c_jab, c_cross, c_upper, c_fall, c_getup in assets/chars/anim.bin)
+
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+Aufnahmen: 143_23, 90_18, 140_08. BVH-Umwandlung: Bruce Hahne.
+Die CMU erlaubt freie Nutzung, auch in kommerziellen Produkten; die Rohdaten selbst dürfen nicht weiterverkauft werden.
+Übertragen auf das Rocketbox-Skelett mit tools/mocap.py.
