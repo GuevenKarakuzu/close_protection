@@ -259,7 +259,7 @@ export class Rig {
     // Gerät im Handraum: GX rechte Kante, GY oben, GZ Bildschirm
     const zs = Math.sign(this.b(`Bip01_${H}_Finger1`).position.z - this.b(`Bip01_${H}_Finger4`).position.z) || 1, ys = zs * m; GY.set(c0, 0, s1 * zs); GX.set(-s1 * m, 0, c0 * zs * m); GZ.crossVectors(GX, GY); this.phone.quaternion.setFromRotationMatrix(M4.makeBasis(GX, GY, GZ)); this.phone.position.set(G.x, G.y * ys, G.z * zs);
     if (!talk) {
-      const y = this.root.rotation.y, k = this.k * this.root.scale.x, P = this.root.position, [f, sd, h, tilt] = tel ? [.3, .07, 1.2, .85] : [.4, .05, 1.5, .1], fx = -Math.sin(y), fz = -Math.cos(y);
+      const y = this.root.rotation.y, k = this.k * this.root.scale.x, P = this.root.position, [f, sd, h, tilt] = tel ? [.3, .07, 1.2, .85] : this.heb ? [.3, this.heb[1], 1.5 + this.heb[0], .1] : [.4, .05, 1.5, .1], fx = -Math.sin(y), fz = -Math.cos(y);
       // Zielhaltung: Bildschirm zur Figur, oben leicht nach vorn gekippt
       const X = new V(-fz, 0, fx), Y = new V(fx * Math.sin(tilt), Math.cos(tilt), fz * Math.sin(tilt)), Z = new V().crossVectors(X, Y), want = new Q().setFromRotationMatrix(M4.makeBasis(X, Y, Z)).multiply(this.phone.quaternion.clone().invert());
       h1.set(P.x + fx * f * k + X.x * sd * k, P.y + h * k, P.z + fz * f * k + X.z * sd * k).sub(new V().copy(this.phone.position).multiplyScalar(this.root.scale.x).applyQuaternion(want));
