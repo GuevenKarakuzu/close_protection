@@ -8,9 +8,10 @@ const V = THREE.Vector3, Q = THREE.Quaternion, ID = new Q();
 export const MODELS = {
   player: 'Business_Male_01', vip: 'Business_Female_02',
   ally: 'Business_Female_01', vips: ['Business_Female_02', 'Sports_Male_04', 'Female_Adult_13', 'Business_Male_07'],
-  // Gegner tragen Modelle, die nie als Passanten vorkommen. Je Einsatz erscheint jedes höchstens einmal.
-  foes: ['Male_Adult_10', 'Male_Adult_07', 'Male_Adult_18', 'Male_Adult_06', 'Male_Adult_11', 'Male_Adult_20'],
-  crowd: ['Female_Adult_01', 'Male_Adult_13', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Female_Adult_07', 'Male_Adult_14', 'Male_Adult_03'],
+  // Gegner ziehen aus demselben Kleiderschrank wie alle anderen. foes ist nur noch die Besetzung der Verfolgerwagen
+  foes: ['Male_Adult_10', 'Male_Adult_07', 'Male_Adult_06', 'Male_Adult_11'],
+  crowd: ['Female_Adult_01', 'Male_Adult_13', 'Male_Adult_05', 'Female_Adult_15', 'Male_Adult_16', 'Female_Adult_09', 'Business_Male_02', 'Female_Adult_17', 'Male_Adult_04', 'Female_Adult_02', 'Male_Adult_08', 'Female_Adult_06', 'Male_Adult_17', 'Female_Adult_14', 'Female_Adult_08', 'Male_Adult_02', 'Business_Female_03', 'Male_Adult_12', 'Female_Adult_11', 'Male_Adult_01', 'Female_Adult_04', 'Business_Male_04', 'Female_Adult_05', 'Female_Adult_07', 'Male_Adult_14', 'Male_Adult_03',
+    'Male_Adult_10', 'Female_Adult_12', 'Business_Male_03', 'Male_Adult_07', 'Business_Female_04', 'Male_Adult_06', 'Business_Male_05', 'Female_Adult_13', 'Male_Adult_09', 'Male_Adult_11', 'Business_Female_02', 'Business_Male_07', 'Male_Adult_20', 'Business_Male_06', 'Male_Adult_18'],
 };
 let LIB = null; const proto = {}, dresses = {}, HATS = {}, hatM = {};
 // Helm: starr am Kopf, Farbe frei. Figuren ohne eigenen Helm tragen den Standardhelm
@@ -26,10 +27,11 @@ export function kreuz(l, k) {
 // Alle Texturen der geladenen Figuren, zum Hochladen vor dem Einsatz
 export const texturen = () => { const T = new Set(); for (const k in proto) proto[k].traverse(o => { if (o.isMesh) for (const q of ['map', 'normalMap']) if (o.material[q]) T.add(o.material[q]); }); for (const x of kleiderMasken()) T.add(x); return T; };
 export const wardrobe = {
-  leib: {}, kopf: {}, worn: null, vip: null, cast: [], take(id) {
-    let v = null; if (id) { if (this.leib[id]) v = stil(id, id, Math.random, true); } else { const frei = k => k !== this.worn && k !== this.vip && !this.cast.includes(k), C = MODELS.crowd.filter(frei), l = rar(C, k => this.leib[k] || 0), k = rar(C.filter(q => passt(l, q)), q => (this.kopf[q] || 0) + (q === l ? 1.5 : 0)); id = kreuz(l, k); v = stil(l, k); }
+  leib: {}, kopf: {}, worn: null, vip: null, cast: [], take(id, w) { // w: true Frau, false Mann, sonst egal
+    let v = null; if (id) { if (this.leib[id]) v = stil(id, id, Math.random, true); } else { const frei = k => k !== this.worn && k !== this.vip && !this.cast.includes(k) && (w == null || k.includes('Female') === !!w), C = MODELS.crowd.filter(frei), l = rar(C, k => this.leib[k] || 0), k = rar(C.filter(q => passt(l, q)), q => (this.kopf[q] || 0) + (q === l ? 1.5 : 0)); id = kreuz(l, k); v = stil(l, k); }
     const [l, k] = teile(id); this.leib[l] = (this.leib[l] || 0) + 1; this.kopf[k] = (this.kopf[k] || 0) + 1; return [id, v || {}];
   },
+  nochmal(id) { const [l, k] = teile(id); this.leib[l] = (this.leib[l] || 0) + 1; this.kopf[k] = (this.kopf[k] || 0) + 1; },
   drop(r) { if (!r.civ) return; const [l, k] = teile(r.id); this.leib[l]--; this.kopf[k]--; },
 };
 function dress(id, base, hex) { // Farbe nur auf Stoff, Hauttöne bleiben
@@ -161,7 +163,7 @@ function addClip(c, t, w, wd = w) {
 }
 const q1 = new Q(), q2 = new Q(), q3 = new Q(), a = new V(), b = new V(), c = new V(), d = new V(), e = new V(), UP = new V(0, 1, 0);
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
-const LOCO = { m: ['m_idle_neutral_01', 'm_walk_neutral', 'm_run_neutral_01', 'm_run_fast_01'], f: ['f_idle_neutral_01', 'f_walk_neutral', 'f_run_neutral_01', 'm_run_fast_01'] };
+const LOCO = { m: ['m_idle_neutral_01', 'm_walk_neutral', 'm_run_neutral_01', 'm_run_fast_01'], f: ['f_idle_neutral_01', 'f_walk_neutral', 'f_run_neutral_01', 'm_run_fast_01'] }, GANG = { m: ['m_walk_neutral', 'm_walk_neutral', 'm_walk_neutral_01', 'm_walk_stroll_01', 'm_walk_fast_01'], f: ['f_walk_neutral', 'f_walk_neutral', 'f_walk_neutral_01'] };
 
 const h1 = new V(), M4 = new THREE.Matrix4(), GX = new V(), GY = new V(), GZ = new V();
 // Smartphone: gerundetes Gehäuse, leuchtender Bildschirm (+z), Kamerablock hinten. Maße in Metern
@@ -183,8 +185,8 @@ const GESICHT = ['MJaw', 'MBottomLip', 'MUpperLip', 'LMouthCorner', 'RMouthCorne
 // Wirkung je Schlag: Brust nach hinten, Drehung, Nacken, Kopf, Arme
 const HIEB = { jab: [-.26, .16, .42, .16, .18], cross: [-.3, .46, .26, .1, .34], upper: [-.44, .1, .62, .34, .5], eisen: [-.36, .5, .3, .14, .4] };
 export class Rig {
-  constructor(id, scale = 1, v = null) {
-    this.id = id; this.v = v; this.civ = !!v; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.setScalar(scale);
+  constructor(id, scale = 1, v = null, breit = 1) {
+    this.id = id; this.v = v; this.civ = !!v; this.f = id.includes('Female'); this.root = new THREE.Group(); this.body = clone(proto[id]); this.body.rotation.y = Math.PI; this.root.add(this.body); this.root.scale.set(scale * breit, scale, scale * breit);
     this.map = {}; this.body.traverse(o => { if (o.isBone || o.name.startsWith('Bip01')) this.map[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; if (o.userData.part !== 'body') (this.headMeshes ??= []).push(o); } else if (o.userData.part === 'neck') (this.headMeshes ??= []).push(o); });
     const [l, k] = teile(id); if (v?.t || v?.b || v?.h || v && l !== k) this.body.traverse(o => { const p = o.userData.part; if (o.isMesh && (p === 'body' || p === 'head' || p === 'opacity')) o.material = faerbe(o.material, p, l, k, v); });
     this.list = LIB.bones.map(n => this.map[n]); this.hip = this.list[LIB.bones.indexOf('Bip01')]; this.k = this.hip.position.y / .898;
@@ -215,7 +217,7 @@ export class Rig {
   }
   // s: { speed, back, act (Clipname), crouch 0..1, look {x,y,z}, near }
   update(dt, s) {
-    const C = LIB.clips, L = LOCO[this.f ? 'f' : 'm'].map(n => C[n]), dreh = Math.abs(s.turn || 0), sp = Math.max(0, s.speed, dreh > 1.1 && !s.shot && !/_sit_/.test(s.act || '') ? Math.min(.5, dreh * .14) : 0), V0 = [0, 1.35, 2.85, 5.6]; this.t += dt; if (this.zug) this.zug.t += dt; // Wer sich auf der Stelle dreht, setzt die Füße um
+    const C = LIB.clips, L = this.loco ??= LOCO[this.f ? 'f' : 'm'].map((n, i) => { const G = GANG[this.f ? 'f' : 'm']; return C[i === 1 && this.gang ? G[this.gang * G.length | 0] : n]; }), dreh = Math.abs(s.turn || 0), sp = Math.max(0, s.speed, dreh > 1.1 && !s.shot && !/_sit_/.test(s.act || '') ? Math.min(.5, dreh * .14) : 0), V0 = [0, 1.35, 2.85, 5.6]; this.t += dt; if (this.zug) this.zug.t += dt; // Wer sich auf der Stelle dreht, setzt die Füße um
     const g = [0, 0, 0, 0]; if (sp < .08) g[0] = 1; else if (sp < .7) { g[1] = clamp(sp / .7, 0, 1); g[0] = 1 - g[1]; } else if (sp <= V0[1] * 1.35) g[1] = 1; else if (sp <= V0[2]) { g[2] = (sp - V0[1] * 1.35) / (V0[2] - V0[1] * 1.35); g[1] = 1 - g[2]; } else { g[3] = clamp((sp - V0[2]) / (V0[3] - V0[2]), 0, 1); g[2] = 1 - g[3]; }
     let rate = 0, wl = 0; for (let i = 0; i < 4; i++) { this.w[i] = damp(this.w[i], g[i], 11, dt); if (i) { rate += this.w[i] * (sp / Math.max(.4, L[i].speed)) / L[i].dur; wl += this.w[i]; } }
     if (wl > .02) { this.ph += clamp(rate / wl, .35, 2.4) * dt * (s.back ? -1 : 1); this.ph -= Math.floor(this.ph); }
@@ -259,7 +261,7 @@ export class Rig {
     // Gerät im Handraum: GX rechte Kante, GY oben, GZ Bildschirm
     const zs = Math.sign(this.b(`Bip01_${H}_Finger1`).position.z - this.b(`Bip01_${H}_Finger4`).position.z) || 1, ys = zs * m; GY.set(c0, 0, s1 * zs); GX.set(-s1 * m, 0, c0 * zs * m); GZ.crossVectors(GX, GY); this.phone.quaternion.setFromRotationMatrix(M4.makeBasis(GX, GY, GZ)); this.phone.position.set(G.x, G.y * ys, G.z * zs);
     if (!talk) {
-      const y = this.root.rotation.y, k = this.k * this.root.scale.x, P = this.root.position, [f, sd, h, tilt] = tel ? [.3, .07, 1.2, .85] : this.heb ? [.3, this.heb[1], 1.5 + this.heb[0], .1] : [.4, .05, 1.5, .1], fx = -Math.sin(y), fz = -Math.cos(y);
+      const y = this.root.rotation.y, k = this.k * this.root.scale.y, P = this.root.position, [f, sd, h, tilt] = tel ? [.3, .07, 1.2, .85] : this.heb ? [.3, this.heb[1], 1.5 + this.heb[0], .1] : [.4, .05, 1.5, .1], fx = -Math.sin(y), fz = -Math.cos(y);
       // Zielhaltung: Bildschirm zur Figur, oben leicht nach vorn gekippt
       const X = new V(-fz, 0, fx), Y = new V(fx * Math.sin(tilt), Math.cos(tilt), fz * Math.sin(tilt)), Z = new V().crossVectors(X, Y), want = new Q().setFromRotationMatrix(M4.makeBasis(X, Y, Z)).multiply(this.phone.quaternion.clone().invert());
       h1.set(P.x + fx * f * k + X.x * sd * k, P.y + h * k, P.z + fz * f * k + X.z * sd * k).sub(new V().copy(this.phone.position).multiplyScalar(this.root.scale.x).applyQuaternion(want));

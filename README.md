@@ -57,7 +57,7 @@ Dann http://localhost:8080 öffnen. Jeder andere statische Webserver geht auch, 
 | Maus | Umsehen | Umsehen |
 | Umschalt | Rennen | |
 | Linke Taste | Schlagen, dreimal für die Kombination | |
-| C | Wegschubsen. Mit Anlauf fallen die meisten um, manche stehen auf und kämpfen weiter | |
+| C | Wegschubsen. Löst einen Griff, schlägt ein Messer aus der Hand, öffnet eine Deckung. Mit Anlauf fallen die meisten um | |
 | E, dann 1 bis 4 | Ansprechen und den Ton wählen: freundlich, bestimmt, scharf, Drohung | |
 | E | Person im Blick ansprechen oder abweisen | |
 | F | Gespräch oder Streit beenden, weiterführen | Ducken |
@@ -72,6 +72,9 @@ Gamepad und Touch werden unterstützt.
 ## Aufbau
 
 - `js/main.js` Ablauf, Eingabe, Anzeige
+- `js/kampf.js` Angreiferarten, Abwehr und Kraft beim Abschirmen
+- `js/zeichen.js` Beobachtungen ohne Urteil, harmlose Auffällige, Paare
+- `js/zubehoer.js` Brille, Mütze, Rucksack, Größe, Statur und Gang
 - `js/gespraech.js` Gespräche in mehreren Runden und Wegschubsen
 - `js/personal.js`: Personal an Ständen, Theken, Empfang und Kiosken
 - `js/waffe.js`: Pistole, Taser, Pfefferspray (Haltung in `actors.js`, `waffe`)
@@ -186,6 +189,14 @@ Jeder Auftrag hat eine Eröffnung, die letzten Aufträge der Stufen einen Epilog
 ## Auswertung nach dem Einsatz
 
 `js/rueck.js` zeichnet während des Einsatzes fünfmal pro Sekunde Wege und Blickrichtung auf und merkt sich je Gegner, wann er im Bild war, wann er erkannt wurde und wann er angriff. `auswertung(sim)` macht daraus Sätze, `js/rueckbild.js` zeigt sie mit Zeitleiste und Karte.
+
+## Jeder kann es sein
+
+Angreifer kommen aus demselben Kleiderschrank wie die Passanten, auch Frauen. Nur wo die Geschichte ein Kostüm verlangt, steht es als `kluft` im Auftrag, feste Männerrollen als `maenner`. Beobachtungen stehen in `js/zeichen.js`: Zwei passen auf Harmlose und Gegner, erst die dritte unterscheidet. Ein Urteil zeigt das Spiel nie an, beide Sorten werden gleich orange markiert. Wer Harmlose beschuldigt oder trifft, verliert Ruf (`abzug` in `js/career.js`, höchstens die Hälfte).
+
+## Nahkampf
+
+Fünf Arten von Angreifern, gemischt nach Karrierestufe (`MISCHUNG` in `js/kampf.js`): schlag, klammer (hält fest, Schubs löst), messer (nicht hineinschlagen, Schubs entwaffnet), profi (blockt von vorn), lockt (will nur weglocken). Abschirmen kostet Kraft (`KRAFT`). Die Testläufer antworten darauf über `test/kampfbot.mjs`.
 
 ## Lernender Gegner
 

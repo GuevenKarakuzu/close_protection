@@ -2,8 +2,9 @@
 // Nur Optik: Die Simulation kennt die Fläche als Hindernis, nicht die einzelnen Leute.
 import * as THREE from 'three';
 import { BLITZ, pause } from './blitz.js';
-import { Rig, kreuz, passt } from './actors.js'; import { stil, werte, FARBE, LEIB, KOPF as HAAR } from './kleider.js'; import { rng, BOUNDS, clamp, angDiff, yawTo } from './world.js';
-const V = THREE.Vector3, WER = ['Male_Adult_12', 'Female_Adult_01', 'Male_Adult_08', 'Female_Adult_05', 'Male_Adult_05', 'Female_Adult_14', 'Business_Male_04', 'Female_Adult_08', 'Male_Adult_13', 'Female_Adult_17', 'Male_Adult_16', 'Female_Adult_15'];
+import { MODELS, Rig, kreuz, passt } from './actors.js'; import { stil, werte, FARBE, LEIB, KOPF as HAAR } from './kleider.js'; import { rng, BOUNDS, clamp, angDiff, yawTo } from './world.js';
+// Wer heute in der Menge steht: 16 Figuren, halb Frauen, halb Männer, bei jedem Besuch neu aus dem ganzen Kleiderschrank gezogen
+const V = THREE.Vector3, WER = (() => { const z = f => MODELS.crowd.filter(k => k.includes('Female') === f).sort(() => Math.random() - .5).slice(0, 8), F = z(true), M = z(false); return F.flatMap((k, i) => [k, M[i]]); })();
 export const WER_N = WER.length;
 // Zu jedem Körper ein Kopf, der heute Abend dazu passt. Die Paare werden einmal je Sitzung gezogen
 let paare = null; const wer = w => (paare ??= (() => { const frei = [...WER].sort(() => Math.random() - .5); return WER.map(l => { const i = frei.findIndex(k => k !== l && passt(l, k)), k = i < 0 ? l : frei.splice(i, 1)[0]; return kreuz(l, k); }); })())[w];
@@ -68,7 +69,7 @@ export class Masse {
     const R = this.R = rng(o.seed || 7); this.o = o; this.L = []; this.feld = null; for (const z of o.zonen || []) for (const q of streu(z.r, z, R)) if (!(o.sperr || []).some(r => q.x > r[0] && q.x < r[2] && q.z > r[1] && q.z < r[3])) this.dazu({ ...q, art: z.tanz ? 'tanz' : 'warte', winkt: z.winkt, y: z.y || 0 }); for (const s of o.sitze || []) this.dazu({ ...s, art: 'sitz' });
     const satz = ['steh', 'schau', 'red', 'tipp', 'foto', ...(o.licht ? ['licht'] : []), 'klatsch', 'jubel', 'duck', 'geh', 'renn', ...(o.sitze?.length ? ['sitz', ...Object.keys(SITZ)] : []), ...(o.zonen?.some(z => z.tanz) ? TANZ : [])]; this.G = WER.map((id, w) => { const n = this.L.filter(a => a.w === w).length; if (!n) return null; const M = modell(wer(w), satz); for (const a of this.L) if (a.w === w) a.f = stil(M.leib, M.kopf, R); return { M, near: new Gruppe(root, M.near, n, M, o.schatten), far: new Gruppe(root, M.far, n, M, o.schatten), tel: new Gruppe(root, M.tel, n, M) }; });
   }
-  dazu(q) { const R = this.R, a = { y: 0, ...q, hx: q.x, hz: q.z, hy: q.y || 0, hw: q.yaw, w: R.int(0, WER_N - 1), s: R.range(.94, 1.05), f: null, r: R(), t: R() * 9, bt: R() * 9, mix: 0, spd: 0 }; this.L.push(a); this.heim(a); }
+  dazu(q) { const R = this.R, a = { y: 0, ...q, hx: q.x, hz: q.z, hy: q.y || 0, hw: q.yaw, w: R.int(0, WER_N - 1), s: R.range(.92, 1.07), f: null, r: R(), t: R() * 9, bt: R() * 9, mix: 0, spd: 0 }; this.L.push(a); this.heim(a); }
   heim(a) { Object.assign(a, { x: a.hx, y: a.hy, z: a.hz, yaw: a.hw, st: 'da', wart: this.R.range(0, 9), k: null, alt: null, mix: 0, spd: 0, weg: 0, da: 0 }); this.act(a, this.wahl(a)); a.mix = 0; }
   reset() { this.feld = null; for (const a of this.L) this.heim(a); }
   wahl(a) { const r = this.R(); if (this.hell > .3 && a.r < .62 && a.art === 'tanz') return 'licht'; if (a.foto && this.R() < .38 + BLITZ.stark() * .45) return a.art === 'sitz' ? 's_foto' : 'foto'; if (a.art === 'tanz') return r < .84 ? TANZ[r * 4 / .84 | 0] : r < .93 ? 'jubel' : 'steh'; if (a.art === 'sitz') return this.platz(a, r); if (a.gr) return r < .5 ? 'red' : r < .8 ? 'steh' : 'schau'; return a.winkt ? r < .34 ? 'jubel' : r < .5 ? 'klatsch' : r < .72 ? 'tipp' : r < .86 ? 'schau' : 'steh' : r < .4 ? 'steh' : r < .6 ? 'schau' : r < .8 ? 'tipp' : 'red'; }

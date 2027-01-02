@@ -53,12 +53,12 @@ const S = {
   },
   // Erst wenn die Lage spürbar wird, steht sie oben im Bild
   show(L, on) { if (!on || L.on) return; L.on = 1; L.t0 = this.t; this.ev('lage', { l: L.k, e: L.e, x: L.x ?? L.e?.x, z: L.z ?? L.e?.z }); },
-  solve(ok, t) { const L = this.lage; if (!L) return; this.stats.lagen++; if (ok) this.stats.solved++; this.liked(ok ? 4 : -5); this.ev('solved', { ok, l: L.k, t: (t || this.info(L.k)[ok ? 'ok' : 'bad']).replace('{n}', this.name) }); this.closeLage(); },
+  solve(ok, t) { const L = this.lage; if (!L) return; this.stats.lagen++; if (ok) this.stats.solved++; this.liked(ok ? 4 : -5); this.ev('solved', { ok, l: L.k, e: L.e, t: (t || this.info(L.k)[ok ? 'ok' : 'bad']).replace('{n}', this.name) }); this.closeLage(); },
   closeLage() { const L = this.lage; if (!L) return; this.lage = null; for (const e of L.F) { if (e.role === 'civ') this.walkOff(e); else e.lage = 0; } this.due = this.t + (this.m.site ? this.R.range(4, 8) : this.R.range(9, 17)); },
   // Zurück in den Alltag: zum nächsten Knoten und weiter
   walkOff(e) { if (e.site) return this.backToWork(e); const n = Object.keys(NODES).sort((a, b) => Math.hypot(NODES[a][0] - e.x, NODES[a][1] - e.z) - Math.hypot(NODES[b][0] - e.x, NODES[b][1] - e.z))[0]; Object.assign(e, { lage: 0, cue: null, gest: null, stand: null, path: null, obs: 0, from: n, to: this.R.pick(ADJ[n]).to, pace: e.bags ? 1.2 : clamp(e.pace || 1.1, .9, 1.3) }); this.aim(e); },
   // Der eine Angriff. Wer ihn vorher erkannt hat, ist im Vorteil
-  rush(e, duel = 0) { if (e.state === 'rush') return; e.state = 'rush'; e.gest = null; e.stand = null; e.bags = e.bags ? 0 : e.bags; if (e.prop === 'board') e.prop = null; e.lage = 0; e.duel = duel; e.wind = .5; this.stats.fights++; this.struck = 1; if (e.known) this.stats.ready++; const L = this.lage; if (L) { this.stats.lagen++; if (e.known) this.stats.solved++; this.closeLage(); } this.ev('alarm', { x: e.x, z: e.z, known: !!e.known }); },
+  rush(e, duel = 0) { if (e.state === 'rush') return; e.state = 'rush'; e.gest = null; e.stand = null; e.bags = e.bags ? 0 : e.bags; if (e.prop === 'board') e.prop = null; e.lage = 0; e.duel = duel; e.wind = .5; this.stats.fights++; this.struck = 1; if (e.known || e.gemerkt) this.stats.ready++; const L = this.lage; if (L) { this.stats.lagen++; if (e.known || e.gemerkt) this.stats.solved++; this.closeLage(); } this.ev('alarm', { x: e.x, z: e.z, known: !!(e.known || e.gemerkt), e }); },
   tip() { return (this.m.tips || TIP)[this.real.k]; },
   // Bei jedem Schritt: nächste Lage ansetzen, laufende beurteilen, Anspannung nachführen
   lageStep(dt) {
@@ -74,7 +74,7 @@ const S = {
   },
   judge(L, dt) {
     const v = this.vip, p = this.player, e = L.e, d = e ? dist(e, v) : 0, k = L.k, read = q => (q?.obs || 0) >= 2.4; L.t += dt; L.hold = 0; const on = L.on ? this.t - L.t0 : 0; if (e?.gone || L.t > 60) return L.real ? this.closeLage() : this.solve(false);
-    if (L.real) { const f = L.foe || e; if (f.state !== 'lage') return; if (!L.on && (k === 'way' ? dist(e, p) < 5 : d < 13)) this.show(L, 1); if (f.obs >= 2.4 && !f.known) { f.known = 1; this.stats.spotted++; } if (k === 'van' && near(p, f, 2.7)) { f.known = 1; return this.rush(f, 5); } const r = { runner: 3, gift: 1.9, way: 3, hand: 4.4, van: 4.2 }[k]; if (dist(f, v) < r) return this.rush(f); if (k === 'van') L.hold = this.vanHold(L, dt); if (L.t > 40) { this.closeLage(); f.state = 'stalk'; f.hurry = 1; this.coming = 1; } return; }
+    if (L.real) { const f = L.foe || e; if (f.state !== 'lage') return; if (!L.on && (k === 'way' ? dist(e, p) < 5 : d < 13)) this.show(L, 1); if (f.obs >= 2.4 && !f.gemerkt) { f.gemerkt = 1; this.stats.spotted++; } if (k === 'van' && near(p, f, 2.7)) { f.known = 1; return this.rush(f, 5); } const r = { runner: 3, gift: 1.9, way: 3, hand: 4.4, van: 4.2 }[k]; if (dist(f, v) < r) return this.rush(f); if (k === 'van') L.hold = this.vanHold(L, dt); if (L.t > 40) { this.closeLage(); f.state = 'stalk'; f.hurry = 1; this.coming = 1; } return; }
     if (k === 'load' || k === 'loader') return this.judgeSite(L); if (k === 'runner') { if (d < 2.4) { L.by = 1; if (near(p, v, 2.7) && (this.shield || dist(p, e) < d + .15)) L.ok = 1; } if (L.by && d > 7 || L.t > 16) this.solve(!!L.ok || read(e)); }
     else if (k === 'gift') { this.show(L, d < 9); if (d < 1.9) { L.hold = 1; L.g = (L.g || 0) + dt; if (L.g > 4.5) { if (read(e)) return this.solve(true, 'Angesehen und für harmlos befunden'); this.ev('given'); this.solve(false); } } else if (L.t > 34) this.solve(true, 'Er hat es sich anders überlegt'); }
     else if (k === 'way') { this.show(L, near(e, p, 4)); if (L.on && on > 11) this.solve(near(p, v, 8), near(p, v, 8) ? 'Nicht aufhalten lassen' : null); else if (L.t > 34) this.closeLage(); }

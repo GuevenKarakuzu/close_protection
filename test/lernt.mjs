@@ -1,12 +1,12 @@
 // Lernender Gegner. node test/lernt.mjs: Gewohnheit entsteht, wird ausgenutzt und verschwindet wieder
-import { Nav, buildProps, dist, yawTo } from '../js/world.js'; import { Walk } from '../js/walk.js'; import { solids, without } from '../js/places.js'; import { MISSIONS } from '../js/missions.js'; import { planOf } from '../js/auftrag.js'; import { merke, gewohnheiten, hoert, weiss } from '../js/lernt.js';
+import { schlag, ziel } from './kampfbot.mjs'; import { Nav, buildProps, dist, yawTo } from '../js/world.js'; import { Walk } from '../js/walk.js'; import { solids, without } from '../js/places.js'; import { MISSIONS } from '../js/missions.js'; import { planOf } from '../js/auftrag.js'; import { merke, gewohnheiten, hoert, weiss } from '../js/lernt.js';
 let bad = 0; const ok = (b, ...a) => { if (!b) bad++; console.log(b ? 'ok ' : 'FEHLER', ...a); }, props = buildProps(), stadt = new Nav(props);
 // Spieler hält Abstand quer (seite) und längs (vorn) zur Schutzperson
 function lauf(M, akte, seite, vorn, seed) {
   const nav = M ? new Nav([...props, ...solids(M)], without(M)) : stadt, s = new Walk({ nav, seed, mission: M, plan: M ? planOf(M, {}) : undefined, crowd: 12, akte }), p = s.player, v = s.vip, i = { mx: 0, mz: 0, yaw: 0 }, A = [], da = new Set();
   for (let n = 0; n < 60 * 300 && !s.over; n++) {
-    if (s.scene?.k === 'fahrt') { s.gefahren(90); continue; } if (s.scene?.opts) s.pick(0); const R = s.foes().find(f => f.state === 'rush'); let g; if (R) g = R; else { const hx = v.hx ?? -1, hz = v.hz ?? 0; g = { x: v.x + hx * vorn - hz * seite, z: v.z + hz * vorn + hx * seite }; if (!s.nav.free(g.x, g.z)) g = v; } const D = dist(p, g), P = s.nav.walkLine(p.x, p.z, g.x, g.z) ? null : s.nav.path(p.x, p.z, g.x, g.z), q = P?.find(o => Math.hypot(o.x - p.x, o.z - p.z) > .7) || g;
-    i.strike = !!R && D < 2.4 && n % 12 === 0; if (D > .25) i.yaw = yawTo(q.x - p.x, q.z - p.z); i.mz = D > (R ? 1 : g === v ? 1.5 : .3) ? Math.min(1, D) : 0; i.sprint = D > 3.5; s.step(1 / 60, i); s.events.length = 0;
+    if (s.scene?.k === 'fahrt') { s.gefahren(90); continue; } if (s.scene?.opts) s.pick(0); const R = ziel(s); let g; if (R) g = R; else { const hx = v.hx ?? -1, hz = v.hz ?? 0; g = { x: v.x + hx * vorn - hz * seite, z: v.z + hz * vorn + hx * seite }; if (!s.nav.free(g.x, g.z)) g = v; } const D = dist(p, g), P = s.nav.walkLine(p.x, p.z, g.x, g.z) ? null : s.nav.path(p.x, p.z, g.x, g.z), q = P?.find(o => Math.hypot(o.x - p.x, o.z - p.z) > .7) || g;
+    i.strike = i.shove = false; if (R) schlag(s, i, R, n); if (D > .25) i.yaw = yawTo(q.x - p.x, q.z - p.z); i.mz = D > (R ? 1 : g === v ? 1.5 : .3) ? Math.min(1, D) : 0; i.sprint = D > 3.5; s.step(1 / 60, i); s.events.length = 0;
     for (const e of s.ents) if (e.role === 'foe' && !da.has(e.id) && (e.state === 'stalk' || s.squad?.includes(e))) { da.add(e.id); const hx = v.hx ?? -1, hz = v.hz ?? 0; A.push([(e.z - v.z) * hx - (e.x - v.x) * hz, (e.x - v.x) * hx + (e.z - v.z) * hz]); }
   } return { s, A };
 }

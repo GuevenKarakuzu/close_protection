@@ -10,7 +10,7 @@ export const STUFE3 = {
     about: [['Klient', 'Viktor Kral, 61. Ihm gehört das halbe Hafenviertel, auf dem Papier aber nur ein Restaurant. Höflich, solange man ihn nicht anlügt.'], ['Was man hört', 'Drei Leute haben sich vor dir auf die Stelle beworben. Einer ging freiwillig.'], ['Worauf es ankommt', 'Kral mag weder Angeber noch Ja-Sager. Und an seinem Tisch ist nicht jeder, was er scheint.']],
     end: { win: 'Du hast die Stelle.', lost: 'Kral liegt am Boden. Und du bist arbeitslos.' }, lines: { start: ['Komm mit. Wir essen. Du siehst zu.', 'Vom Eingang bis zum Tisch sind es zwanzig Schritte. Zähl die Hände.'] }, legs_say: { 1: ['So. Und jetzt zeig mir, dass du nicht nur reden kannst.'], 2: ['Ich gehe gern zu Fuß. Da sieht man, wer sich umdreht.'] }, talk: UNTEN,
     akt: {
-      men: 3, laune: 50, leute: { kral: 11 }, wer: 'Gast', cast: ['Male_Adult_01'], gegner: ['Male_Adult_10', 'Male_Adult_18', 'Business_Male_07', 'Male_Adult_01'],
+      men: 3, laune: 50, leute: { kral: 11 }, wer: 'Gast', cast: ['Male_Adult_01'],
       plan: {
         map: 'Grundriss des Restaurants und der Weg durch die Altstadt', legend: ['Im Restaurant', 'Zum Wagen'],
         steps: [['ton', 'Dein Auftreten', 'Der erste Eindruck zählt doppelt.', { ruhig: { name: 'Ruhig', text: 'Wenig reden, alles sehen. Kral hat mehr Geduld mit dir.' }, hart: { name: 'Hart', text: 'Du zeigst, dass mit dir nicht zu spaßen ist. Das spricht sich im Raum herum.' } }, 'two'],
@@ -34,7 +34,7 @@ export const STUFE3 = {
     end: { win: 'Das Geld ist gezählt, der Koffer ist weg, und ihr seid es auch.', lost: 'Kral ist im Hafen geblieben.' }, lines: { start: ['Da vorne am Wasser wartet er. Koffer links, Hände rechts.', 'Riecht nach Diesel und Ärger.'] }, legs_say: { 1: ['Umdrehen und gehen. Nicht rennen.'] }, talk: UNTEN,
     hint: { lot: 'Waffe ziehen mit <kbd>G</kbd>, schießen mit <kbd>Maus links</kbd>. Wer in den Lauf sieht, gibt oft auf. Jeder Schuss kostet Diskretion.', tlot: '„Mittel“ zieht die Waffe, „Schlag“ schießt. Wer in den Lauf sieht, gibt oft auf. Jeder Schuss kostet Diskretion.' },
     akt: {
-      men: 4, laune: 50, leute: { hafen: 0 }, wer: 'Kowalski', cast: ['Business_Male_02', 'Male_Adult_01', 'Security_Male_01'], gegner: ['Male_Adult_18', 'Male_Adult_11', 'Male_Adult_01', 'Male_Adult_20'],
+      men: 4, laune: 50, leute: { hafen: 0 }, wer: 'Kowalski', cast: ['Business_Male_02', 'Male_Adult_01', 'Security_Male_01'],
       gaeste: { hafen: [[3.4, -15.2, { model: 'Business_Male_02', yaw: P / 2, fest: 1, cue: ['Hält einen flachen Koffer', 'Schaut auf die Uhr', 'Der Käufer'], sagt: ['Käufer', 'Ich rede nur mit Kral.'] }], [4.6, -13.6, { model: 'Male_Adult_01', yaw: P / 2, fest: 1, job: 'm_idle_look_around_01', cue: ['Steht hinter dem Käufer', 'Hat beide Hände vor dem Bauch', 'Sein Mann'] }]] },
       plan: {
         map: 'Lageplan des Containerhafens mit dem Weg zur Kaimauer', legend: ['Zur Übergabe', 'Zurück'],
@@ -62,7 +62,7 @@ export const STUFE3 = {
     end: { win: 'Es wurde getanzt. Und nur einer musste früher gehen.', lost: 'Die Hochzeit endet im Krankenwagen.', weg: 'Sie haben die Braut entführt.' }, lines: { start: ['Atmen. Ich muss nur atmen. Und du musst lächeln.', 'Sag mir, dass mein Kleid sitzt.'] }, legs_say: { 1: ['Verheiratet! Hast du das gesehen?'], 2: ['Durch die Küche? In diesem Kleid?'] },
     talk: { ...UNTEN, civ: ['Ist sie nicht schön?', 'Ich bin der Cousin zweiten Grades.', 'Das Buffet soll fantastisch sein.'], false: ['Ich bin der Patenonkel!', 'Ich habe die Torte gebacken!', 'Wie bitte? Ich bin der Organist.'], call: { photo: ['Katja! Ein Bild mit der Braut!'], chat: ['Katja, Liebes! Lass dich drücken!'] }, talk: { photo: ['Und jetzt alle zusammen!'], chat: ['Du siehst aus wie deine Mutter damals.'] }, bye: { photo: ['Wunderschön!'], chat: ['Alles Glück der Welt!'] }, vip: { photo: ['Aber schnell, der Schleier!'], chat: ['Tante Maria! Danke!'], cut: ['Ich muss, die warten alle!'], refuse: ['Später, die Braut muss zum Altar.'] } },
     akt: {
-      men: 4, laune: 60, leute: { kirche: 8, festsaal: 20 }, wer: 'Trauzeuge', abwehr: 'Schütz die Braut', cast: ['Business_Male_01', 'Male_Adult_05'], gegner: ['Business_Male_07', 'Business_Male_02', 'Male_Adult_10', 'Male_Adult_18'],
+      men: 4, laune: 60, leute: { kirche: 8, festsaal: 20 }, wer: 'Trauzeuge', maenner: [1], abwehr: 'Schütz die Braut', cast: ['Business_Male_01', 'Male_Adult_05'],
       cues: [['Tupft sich die Augen', 'Hält ein Taschentuch', 'Unauffällig'], ['Zupft am Anstecker', 'Übt eine Tischrede', 'Unauffällig'], ['Fotografiert die Blumen', 'Lächelt vor sich hin', 'Unauffällig'], ['Sucht den Sitzplan', 'Liest Namensschilder', 'Unauffällig']],
       gaeste: { kirche: [[-1.2, -17.3, { model: 'Business_Male_01', fest: 1, dreht: 1, yaw: -P / 2, cue: ['Knetet die Finger', 'Strahlt', 'Der Bräutigam'] }], [0, -18.0, { model: 'Male_Adult_05', fest: 1, dreht: 1, yaw: P, cue: ['Blättert in einem Buch', 'Räuspert sich', 'Der Pfarrer'] }]] },
       plan: {
@@ -88,7 +88,7 @@ export const STUFE3 = {
     about: [['Klient', 'Jonas Feld, 44, Buchhalter. Schläft nicht, zählt alles, hat noch nie jemanden geschlagen.'], ['Was man hört', 'Kral ist nicht der Einzige, der Feld sucht. Ein Kopfgeld liest sich schnell herum.'], ['Worauf es ankommt', 'Es gibt hier keine richtige Antwort, nur deine. Sie wird dich begleiten.']],
     end: { win: 'Feld ist dort, wo du ihn haben wolltest.', lost: 'Feld wird nichts mehr zählen.', weg: 'Sie haben Feld mitgenommen.' }, lines: { start: ['Zimmer vier. Ich habe die Tür mit dem Stuhl verkeilt.', 'Zwölf Autos auf dem Parkplatz. Gestern waren es elf.'] }, legs_say: { 1: ['Haben Sie sich entschieden? Sagen Sie es mir nicht. Doch, sagen Sie es.'], 2: ['Siebenundvierzig Stufen. Nein. Sechs. Ich bin nervös.'] }, talk: UNTEN,
     akt: {
-      men: 4, laune: 40, leute: { motel: 4, gericht: 9, villa: 4 }, zweige: ['ziel'], wer: 'Kopfgeldjäger', orte: ['motel', 'gericht', 'villa'], gegner: ['Male_Adult_11', 'Male_Adult_06', 'Male_Adult_18', 'Business_Male_07'],
+      men: 4, laune: 40, leute: { motel: 4, gericht: 9, villa: 4 }, zweige: ['ziel'], wer: 'Kopfgeldjäger', orte: ['motel', 'gericht', 'villa'],
       plan: {
         map: 'Lageplan des Motels und das mögliche Ziel', legend: ['Am Motel', 'Am Ziel'],
         steps: [['park', 'Am Motel', 'Wo stellst du den Wagen ab?', { weit: { name: 'An der Straße', text: 'Unauffällig, aber ein Stück zu laufen.' }, nah: { name: 'Vor dem Zimmer', text: 'Kurzer Weg. Jeder sieht, zu wem du willst.' } }, 'two'],
@@ -116,7 +116,7 @@ export const STUFE3 = {
     about: [['Lage', 'Seit gestern spricht niemand mehr ans Telefon. Das ist in dieser Familie ein schlechtes Zeichen.'], ['Was man hört', 'Die Kowalskis haben sich Leute geliehen. Sie kennen das Haus nicht, aber die Straßen.'], ['Worauf es ankommt', 'Heute geht es nicht um Sieg. Es geht darum, schneller weg zu sein als sie da.']],
     end: { win: 'Das Boot legt ab. Die Stadt bleibt zurück.', lost: 'Die Krone ist gefallen.' }, lines: { start: ['Hörst du das? Das sind keine Böller.', 'Dreißig Jahre dieses Haus. Los jetzt.'] }, legs_say: { 1: ['Neuer Wagen. Schnell.'], 2: ['Da ist das Boot. Fast.'] }, talk: UNTEN,
     akt: {
-      men: 5, laune: 50, leute: { villa: 0, motel: 3, hafen: 0 }, wer: 'Kowalski', abwehr: 'Wehr Kowalskis Leute ab', gegner: ['Male_Adult_18', 'Male_Adult_11', 'Male_Adult_01', 'Male_Adult_20', 'Male_Adult_10'], cast: ['Male_Adult_01'],
+      men: 5, laune: 50, leute: { villa: 0, motel: 3, hafen: 0 }, wer: 'Kowalski', abwehr: 'Wehr Kowalskis Leute ab', cast: ['Male_Adult_01'],
       klient: c => (c.moral || 0) > 0 ? ['ilona', 'Frau Kral', 'Sie'] : ['viktor', 'Kral', 'Er'],
       plan: {
         map: 'Die drei Stationen der Nacht: Villa, Motel, Hafen', legend: ['Flucht', 'Zum Boot'],

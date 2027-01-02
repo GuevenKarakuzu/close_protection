@@ -85,7 +85,7 @@ const S = {
     if (e.krug) { this.ev('talk', { e, r: 'krug' }); return true; } if (e.state === 'lot') { e.known = 1; this.ev('talk', { e, r: 'attack' }); this.spring(e); return true; }
     if (e.rocco && e.state === 'spy') { if (this.scene?.back) this.roccoBack(); else this.ev('talk', { e, r: 'rocco' }); return true; }
     if (e.state === 'spy') { e.known = 1; this.men[1].gone = 1; this.stats.prevented++; this.stats.spotted++; e.state = 'leave'; e.gest = null; e.stand = null; e.gx = B.door.x; e.gz = B.door.z; this.ev('talk', { e, r: 'spy' }); return true; }
-    if (e.role === 'civ' && e.aud) { if (!e.fixed) e.wait2 = 1.6; e.obs = 9; if (e.club !== 'x' || e.asked) this.ev('talk', { e, r: 'civ' }); else { e.asked = 1; this.stats.false++; this.liked(-4); this.ev('talk', { e, r: 'false' }); } return true; } return false;
+    if (e.role === 'civ' && e.aud) { if (!e.fixed) e.wait2 = 1.6; e.obs = 9; e.gemerkt = 0; if (e.club !== 'x' || e.asked) this.ev('talk', { e, r: 'civ' }); else { e.asked = 1; this.stats.false++; this.liked(-4); this.ev('talk', { e, r: 'false' }); } return true; } return false;
   },
   gastroSpy(e, dt) {
     const v = this.vip, S = e.stand, s = this.t % 11; e.look = s < 6 ? v : s < 8 ? { x: this.player.x, z: this.player.z } : null; if (dist(e, S) > .5) { e.gest = null; return void this.go(e, S.x, S.z, e.pace || 1.4, dt, .35, 6); } this.steer(e, 0, 0, dt, 9); e.gest = e.rocco ? s > 7 ? 'm_idle_angry_01' : 'm_idle_neutral_01' : s > 8 ? 'm_idle_look_around_01' : 'm_idle_neutral_01'; this.turn(e, e.rocco ? S.yaw : yawTo(v.x - e.x, v.z - e.z), 4, dt);

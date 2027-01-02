@@ -33,7 +33,9 @@ function truck() {
 }
 // Funkmikrofon in der Faust, Kopf zeigt nach oben
 function mikro() { const g = new THREE.Group(); g.add(mesh([col(new THREE.CylinderGeometry(.016, .012, .16, 14), 0x15161a), col(new THREE.SphereGeometry(.026, 16, 12).translate(0, .098, 0), 0xc9ced8)], { metalness: .4, roughness: .35 })); return g; }
-const MAKE = { mikro, truck, van, bag, flowers, iron, board, box: crate };
+// Kurzes Messer: Griff in der Faust, Klinge nach oben
+function messer() { const g = new THREE.Group(); g.add(mesh([box(.022, .1, .016, 0, 0, 0, 0x1b1c20), box(.03, .008, .02, 0, .053, 0, 0x8b9096)], { roughness: .6 }), mesh([box(.019, .1, .003, 0, .105, 0, 0xd5dadf), col(new THREE.CylinderGeometry(0, .0134, .03, 4).scale(1, 1, .16).translate(0, .17, 0), 0xd5dadf)], { metalness: .85, roughness: .22 })); return g; }
+const MAKE = { messer, mikro, truck, van, bag, flowers, iron, board, box: crate };
 // Gasflasche der Baustelle: Modell aus der Bibliothek
 let gas = null; export const loadThings = async () => { const [{ loadParts, propMat }] = await Promise.all([import('./assets.js')]); gas ??= await loadParts('assets/props/propane_tank.glb').then(P => P.map(p => [p.geo, propMat(p.name)])); };
 export const thing = k => { if (k !== 'gas') return MAKE[k](); const g = new THREE.Group(); for (const [geo, m] of gas || []) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } return g; };

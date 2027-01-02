@@ -227,6 +227,8 @@ export const STREET = {
   runner: ['Halt! Warten! Mein Bus!', 'Vorsicht, ich muss durch!'], way: ['Entschuldigung, wo geht es zum Rathaus?', 'Verzeihung, kennen Sie sich hier aus?'], group: ['Einmal ist keinmal! Prost, Tobi!', 'Platz da, der Bräutigam kommt!'], van: ['Moment noch, ich lade gerade ab!', 'Geht gleich weiter, zwei Kisten noch!'], vanfree: ['So, jetzt passt es. Danke!', 'Fertig. Ihr könnt durch.'],
   answer: { runner: 'Mein Bus! Lassen Sie mich!', gift: 'Schade. Dann eben nicht.', way: 'Ah, am Markt links. Danke!', shadow: 'Ich? Ich wohne hier vorne.', hand: 'Ich wollte nur ein Bild machen.' }, ask: { runner: 'Langsam! Hier lang, bitte.', gift: 'Danke, wir nehmen nichts an.', way: 'Am Markt links, dann sehen Sie es.', shadow: 'Kann ich Ihnen helfen?', hand: 'Hände bitte so, dass ich sie sehe.' },
 };
+// Was jede Schutzperson und ihr Umfeld im Zweifel sagt, wenn der Auftrag nichts Eigenes vorgibt
+export const GRUND = { ask: ['Kann ich Ihnen helfen?', 'Warten Sie auf jemanden?'], false: ['Ich warte hier nur. Ist das verboten?', 'Wie bitte? Ich stehe hier jeden Tag.'] };
 export const TALK = {
   reiter: {
     call: { photo: ['Frau Dr. Reiter! Ein Bild für die Zeitung!', 'Hierher schauen, bitte! Frau Doktor!'], chat: ['Frau Dr. Reiter?'], pushy: ['Frau Doktor. Ein Wort, bevor Sie da hineingehen.', 'Claudia. Schön, dass wir uns noch einmal sehen.'] },

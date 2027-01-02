@@ -5,7 +5,9 @@ const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, SEIL = RI
 // Runden in Sekunden nach Beginn der Szene, Kevins Niederschlag und das K. o.
 export const BOUT = { rounds: [[8, 24], [29, 46], [51, 63]], down: 38, ko: 62, end: 75 };
 const GUEST = [['Schaut gebannt zum Ring', 'Ruft Kevins Namen', 'Unauffällig'], ['Hält einen Becher', 'Zuckt bei jedem Treffer mit', 'Unauffällig'], ['Filmt den Kampf', 'Hat nur Augen für den Ring', 'Unauffällig'], ['Trägt einen Novak-Schal', 'Schimpft auf den Ringrichter', 'Laut, aber harmlos'], ['Ist zu spät gekommen', 'Sucht seinen Platz', 'Unauffällig']];
-const SPY = [['Schaut nicht zum Ring', 'Nickt Falk zu', 'Verdächtig'], ['Klatscht kein einziges Mal', 'Zählt die Schritte bis zur Kabine', 'Verdächtig'], ['Trägt Handschuhe in der warmen Halle', 'Beobachtet die Ausgänge', 'Verdächtig']];
+// Harmlos, aber auffällig
+const HALLE = [['Schaut nicht zum Ring', 'Nickt jemandem zu', 'Sucht seinen Platz und findet ihn nicht'], ['Klatscht kein einziges Mal', 'Schaut immer wieder zum Gang', 'Wartet auf jemanden mit zwei Bechern'], ['Trägt Handschuhe in der warmen Halle', 'Beobachtet die Ausgänge', 'Hat eine Bandage am Handgelenk und friert']];
+const SPY = [['Schaut nicht zum Ring', 'Nickt jemandem zu', 'Der andere ist Falk'], ['Klatscht kein einziges Mal', 'Schaut immer wieder zum Gang', 'Zählt die Schritte bis zur Kabine'], ['Trägt Handschuhe in der warmen Halle', 'Beobachtet die Ausgänge', 'Zieht sie fester, als Kevin vorbeigeht']];
 const S = {
   // Drei Männer warten später auf dem Parkplatz. Zwei davon stehen vorher in der Halle, einer als Ordner
   setupNight(plan) { if (this.m.club) return this.setupClub(plan); if (this.m.gastro) return this.setupGastro(plan); if (this.m.akt) return this.setupAkt(plan); this.men = [0, 1, 2].map(i => ({ n: (this.nfoe + i) % 6, gone: 0 })); this.nfoe += 3; this.stats.folk = 35; this.nw = 0; this.inside = 0; this.late = 0; this.fear = 0; this.real = { k: 'lot', leg: this.legs.length - 1, f: 9 }; this.dark = { ...LOT.dark, rot: Math.PI, on: 0, u: 0 }; },
@@ -27,7 +29,7 @@ const S = {
     P.forEach(([x, z], i) => {
       const yaw = yawTo(RING.x - x, RING.z - z), st = { x, z, yaw }; if (i < bad.length) { const m = bad[i], vest = m === 1; return this.ent('foe', x, z, { n: this.men[m].n, man: m, state: 'spy', stand: st, yaw, trig: 0, hall: 1, ...(vest ? { model: STEWARD, tint: VEST } : {}), cue: vest ? ['Trägt eine Ordnerweste', 'Weist niemanden ein, schaut nur zu Falk', 'Verdächtig'] : SPY[c] }); }
       if (i < 5) return this.guest(x, z, { model: STEWARD, tint: VEST, staff: 1, job: i % 2 ? 'm_idle_look_around_01' : '_idle_neutral_01', cue: [['Trägt eine Ordnerweste', 'Weist Leute auf ihre Plätze', 'Gehört zur Halle'], ['Trägt eine Ordnerweste', 'Hält den Gang frei', 'Gehört zur Halle'], ['Trägt eine Ordnerweste', 'Prüft Eintrittskarten', 'Gehört zur Halle']][i % 3] });
-      if (i < 10) { const g = G.splice(R() * G.length | 0, 1)[0]; this.guest(x, z, { cue: g, job: g[0].startsWith('Filmt') ? '_take_picture' : null, aud: 'fan' }); }
+      if (i < 8) return this.guest(x, z, { auff: 1, job: i % 2 ? 'm_idle_look_around_01' : 'm_idle_nervous_01', cue: HALLE[(c + i) % HALLE.length] }); if (i < 10) { const g = G.splice(R() * G.length | 0, 1)[0]; this.guest(x, z, { cue: g, job: g[0].startsWith('Filmt') ? '_take_picture' : null, aud: 'fan' }); }
     });
     this.novak = this.ent('civ', RING.x + 1.9, RING.z + 1.9, { fixed: 1, y: RING.h, box: 1, gloves: 0x2f6fb4, model: 'Sports_Male_01', state: 'ring', yaw: yawTo(-1, -1) }); this.ref = this.ent('civ', RING.x, RING.z - 2.2, { fixed: 1, y: RING.h, model: 'Business_Male_02', state: 'ring', yaw: Math.PI });
     if (this.leg < 1) this.falk = this.guest(-29.3, -40.9, { model: 'Falk', falk: 1, yaw: -Math.PI / 2, job: '_idle_neutral_01', cue: ['Teurer Mantel, keine Karte', 'Kennt hier offenbar jeden', 'Wartet auf Kevin'] }); this.ev('inside');
@@ -79,14 +81,14 @@ const S = {
     if (e.falk) { const s = this.scene; if (s?.k === 'falk' && !s.go && s.t > 3) { s.t = s.dur - 3; s.i = 99; s.cut = 1; this.liked(8); this.ev('falkout'); } else this.ev('talk', { e, r: 'falk' }); e.wait2 = 1; return true; }
     if (e.state === 'spy') { e.known = 1; this.men[e.man].gone = 1; this.stats.prevented++; this.stats.spotted++; e.state = 'leave'; e.gest = null; e.gx = DOOR.x; e.gz = DOOR.z; this.ev('talk', { e, r: 'spy', staff: !!e.model }); return true; }
     if (e.storm) return true; if (e.state === 'lot') { e.known = 1; this.ev('talk', { e, r: 'attack' }); this.ambush(e); return true; }
-    if (e.hall) { e.wait2 = 1.6; e.obs = 9; if (this.scene?.k !== 'bout' || e.asked) this.ev('talk', { e, r: 'civ' }); else { e.asked = 1; this.stats.false++; this.liked(-4); this.ev('talk', { e, r: 'false' }); } return true; }
+    if (e.hall) { e.wait2 = 1.6; e.obs = 9; e.gemerkt = 0; if (this.scene?.k !== 'bout' || e.asked) this.ev('talk', { e, r: 'civ' }); else { e.asked = 1; this.stats.false++; this.liked(-4); this.ev('talk', { e, r: 'false' }); } return true; }
     return false;
   },
   // ---------- Feier und Parkplatz ----------
   party() { for (const [x, z] of [[71.1, -7.6], [75.4, -8], [74.9, -12.6]]) { const yaw = yawTo(73.2 - x, -10 - z); this.guest(x, z, { party: 1, hall: 0, aud: 'fan', yaw, cue: ['Feiert Kevins Sieg', 'Hat die Eintrittskarte noch am Hut', 'Unauffällig'] }); } },
   lot() { this.squad = this.men.filter(m => !m.gone).map((m, i) => { const [x, z] = LOT.hide[i]; return this.ent('foe', x, z, { n: m.n, state: 'lot', trig: 0, yaw: yawTo(76 - x, -40 - z), crouch: 1, cue: ['Kauert hinter einem Wagen', 'Hat euch noch nicht bemerkt', 'Verdächtig'] }); }); },
   ambush(first) {
-    if (this.amb) return; this.amb = 1; const L = this.squad.filter(e => !e.gone && e.state === 'lot'), known = L.some(e => e.known); this.dark.on = 1; for (const e of L) { e.crouch = 0; e.known = e.known || known; } const a = first || L.sort((a, b) => dist(a, this.vip) - dist(b, this.vip))[0]; a.known = known || this.caught > 0; this.rush(a, first ? 5 : 0); for (const e of L) if (e !== a) Object.assign(e, { state: 'rush', wind: .6, duel: 0 }); this.ev('ambush', { n: L.length, known });
+    if (this.amb) return; this.amb = 1; const L = this.squad.filter(e => !e.gone && e.state === 'lot'), known = L.some(e => e.known || e.gemerkt); this.dark.on = 1; for (const e of L) { e.crouch = 0; e.known = e.known || known; } const a = first || L.sort((a, b) => dist(a, this.vip) - dist(b, this.vip))[0]; a.known = known || this.caught > 0; this.rush(a, first ? 5 : 0); for (const e of L) if (e !== a) Object.assign(e, { state: 'rush', wind: .6, duel: 0 }); this.ev('ambush', { n: L.length, known });
   },
   nightStep(dt) {
     if (this.alt) return this[this.alt + 'Step'](dt);

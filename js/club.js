@@ -67,7 +67,7 @@ const S = {
   },
   spring(first) {
     if (this.alt === 'akt') return this.los(first);
-    if (this.amb) return; this.amb = 1; const L = this.squad.filter(e => !e.gone && e.state === 'lot'), known = L.some(e => e.known); if (!L.length) return; for (const e of L) { e.crouch = 0; e.gest = null; e.known = e.known || known; } const a = first || [...L].sort((a, b) => dist(a, this.vip) - dist(b, this.vip))[0]; this.rush(a, first ? 5 : 0); for (const e of L) if (e !== a) Object.assign(e, { state: 'rush', wind: .6, duel: 0 }); this.ev('ambush', { n: L.length, known });
+    if (this.amb) return; this.amb = 1; const L = this.squad.filter(e => !e.gone && e.state === 'lot'), known = L.some(e => e.known || e.gemerkt); if (!L.length) return; for (const e of L) { e.crouch = 0; e.gest = null; e.known = e.known || known; } const a = first || [...L].sort((a, b) => dist(a, this.vip) - dist(b, this.vip))[0]; this.rush(a, first ? 5 : 0); for (const e of L) if (e !== a) Object.assign(e, { state: 'rush', wind: .6, duel: 0 }); this.ev('ambush', { n: L.length, known });
   },
   clubStep(dt) {
     const v = this.vip, p = this.player, Q = this.squad, last = this.leg === this.legs.length - 1; if (!this.alarm) this.black = this.black > 0 && !this.cutter ? Math.max(0, this.black - dt) : this.black;
@@ -83,7 +83,7 @@ const S = {
     if (e.falk) { const s = this.scene; if (s?.k === 'tisch' && !s.go && s.t > 3) { s.t = Math.max(s.t, s.dur - 3.6); s.i = 99; s.cut = 1; this.liked(8); this.ev('falkout'); } else this.ev('talk', { e, r: 'falk' }); return true; }
     if (e.state === 'spy') { e.known = 1; this.men[e.man].gone = 1; this.stats.prevented++; this.stats.spotted++; e.state = 'leave'; e.gest = null; const D = CLUBS[this.inside].door; e.gx = D.x; e.gz = D.z; this.ev('talk', { e, r: 'spy', fuse: e.man === 1 }); return true; }
     if (e.state === 'lot') { e.known = 1; this.ev('talk', { e, r: 'attack' }); if (e === this.chase) { this.chase = null; this.amb = 1; this.rush(e, 5); } else this.spring(e); return true; }
-    if (e.role === 'civ' && e.aud === 'club') { if (!e.fixed) e.wait2 = 1.6; e.obs = 9; if (e.staff || e.asked || e.club !== 'x') this.ev('talk', { e, r: 'civ' }); else { e.asked = 1; this.stats.false++; this.liked(-4); this.ev('talk', { e, r: 'false' }); } return true; } return false;
+    if (e.role === 'civ' && e.aud === 'club') { if (!e.fixed) e.wait2 = 1.6; e.obs = 9; e.gemerkt = 0; if (e.staff || e.asked || e.club !== 'x') this.ev('talk', { e, r: 'civ' }); else { e.asked = 1; this.stats.false++; this.liked(-4); this.ev('talk', { e, r: 'false' }); } return true; } return false;
   },
   clubSpy(e, dt) { const s = this.t % 11, v = this.vip; e.look = s < 5 ? v : s < 7.5 ? { x: this.player.x, z: this.player.z } : null; e.gest = s > 8 ? 'm_idle_look_around_01' : 'm_idle_neutral_01'; this.steer(e, 0, 0, dt, 9); this.turn(e, e.man === 1 ? e.stand.yaw + (s < 5 ? -1.4 : 0) : yawTo(v.x - e.x, v.z - e.z), 3, dt); },
   // Neben den Boxen hört Sami dich nur aus der Nähe
